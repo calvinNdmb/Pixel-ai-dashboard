@@ -83,6 +83,7 @@ def scene():
     return asm, prn, scr, parts + extra, (body, keys)
 
 
+SPEAKER = (0.16, 0.16, 0.18)
 SCR_COL = {"pcb": BLUE_PCB, "rings": BRASS, "dsi_connector": (0.85, 0.80, 0.70), "power_connector": WHITE_PART,
            "backlight_switch": WHITE_PART, "pi_standoffs": BRASS, "ribbon_fold": RIBBON, "power_wires": RED}
 
@@ -92,36 +93,37 @@ def screen_back(scr):
     return [(m, SCR_COL.get(k, BLUE_PCB)) for k, m in scr.items() if k not in ("glass", "tape")]
 
 
-def wires(cx=None, cz=None, yg=None, to_pi=True):
-    """Paths of the DSI ribbon and the two power wires, from the screen (to the Pi in the case)."""
-    if cx is None:
-        (cx, cz), yg = g.screen_box(), g.y_glass()
+def wires():
+    """Paths of the cables: the screen's short ribbon and its two 5 V wires to the Pi just behind it, and the three
+    cables that come up from the tower through the stand (power, Stream Deck, speaker)."""
+    (cx, cz), yg = g.screen_box(), g.y_glass()
     z0 = g.MON_Z0
     yb = yg + g.SCR_T
     sp = mocks.scr_spots()
     x0s, x1s, y0s, y1s = g.RIBBON_SLOT; ys = (y0s + y1s) / 2
+    pis = mocks.pi_blocks()
     dx, dz, dw = sp["dsi"][:3]
-    a = np.array([cx + dx - dw / 2 - 12.0, yb + 11.0, cz + dz])
-    pts = [a, (a[0] + 4, a[1] + 10, a[2] - 20)]
-    pi_dsi = np.array([*g.pi_xy(3.1, 27.5), g.PLATE_T + g.PI_STANDOFF + 1.4 + 5.0])
-    if to_pi:
-        pts += [(-20, ys - 8, z0 + 16), (-3, ys - 3, z0 + 12), (-3, ys - 3, g.CASE_H - 6), (30, ys + 25, 32),
-                (pi_dsi[0] - 6, pi_dsi[1], pi_dsi[2] + 10), pi_dsi]
-    else:
-        pts += [(a[0] + 8, a[1] + 16, a[2] - 45)]
-    out = [(tube(pts, 1.2), RIBBON)]
+    a = np.array([cx + dx - dw / 2, yb + 1.5, cz + dz])
+    pd = np.array(g.pi_world(3.1, 27.5, 5.5))
+    out = [(tube([a, a + [-9, 2, 0], (a[0] - 9, pd[1] + 6, a[2]), (pd[0], pd[1] + 6, pd[2]), pd], 1.2), RIBBON)]
     px_, pz_ = sp["pwr"][:2]
     for k, (p, c) in enumerate(zip(g.SCR_PWR_PINS, (RED, BLACK_WIRE))):
-        w0 = np.array([cx + px_ - 1.0 + 2.0 * k, yb + 3.0, cz - g.SCR_H / 2 + 1.0])
-        hx, hy = g.gpio_xy(p)
-        b = np.array([*g.pi_xy(hx, hy), g.PLATE_T + g.PI_STANDOFF + 1.4 + 2.5 + g.DUPONT[1] + 2.0])
-        pts = [w0, (w0[0], w0[1] + 8, w0[2] - 3)]
-        if to_pi:
-            pts += [(2.0 * k - 1, ys + 2, z0 + 11), (2.0 * k - 1, ys + 2, g.CASE_H - 6), (b[0] - 20, b[1] - 10, 36),
-                    (b[0], b[1], b[2] + 12), b]
-        else:
-            pts += [(w0[0] + 3, w0[1] + 14, w0[2] - 25)]
-        out.append((tube(pts, 0.75), c))
+        w0 = np.array([cx + px_ - 1.0 + 2.0 * k, yb + g.SCR_PWR[4], cz + pz_])
+        b = np.array(g.pi_world(*g.gpio_xy(p), 2.5 + g.DUPONT[1] + 8.0))
+        out.append((tube([w0, (w0[0], b[1] + 4, w0[2] - 4), (b[0], b[1] + 6, b[2] - 6), b], 0.75), c))
+    low = g.PLATE_T + 4.0
+    floor_m = z0 + g.WALL + 4.0
+    def up(x):                                                      # through the tower's top, the stand and the monitor's floor
+        return [(x, ys, low), (x, ys, g.CASE_H - 6), (x, ys, z0 + 12)]
+    pw = pis["plug_power"].bounds
+    end = (pw[0][0], (pw[0][1] + pw[1][1]) / 2, (pw[0][2] + pw[1][2]) / 2)
+    out.append((tube([(g.PWR_IN_X, g.CASE_Y1 + 30, low), (g.PWR_IN_X, g.CASE_Y1 - 2, low), (g.PWR_IN_X, g.PWR_TIE_Y, low), *up(-5.5),
+                      (end[0] - 4, ys, floor_m + 10), (end[0] - 6, end[1] + 10, end[2] - 20), (end[0] - 6, end[1], end[2]), end], g.PWR_CABLE_D / 2), BLACK_WIRE))
+    for name, x, c, start in (("streamdeck", 0.0, (0.25, 0.25, 0.3), [(g.SD_CABLE_X, g.CASE_Y0 + 4, low)]),
+                              ("speaker", 5.0, (0.35, 0.35, 0.4), [(g.spk_box()[0] - 3, g.spk_box()[2] + 20, low + 6)])):
+        pb = pis[f"plug_{name}"].bounds
+        end = ((pb[0][0] + pb[1][0]) / 2, (pb[0][1] + pb[1][1]) / 2, pb[0][2])
+        out.append((tube([*start, *up(x), (end[0], ys - 6, floor_m), (end[0], end[1], end[2] - 6), end], g.USB_CABLE_D / 2), c))
     return out
 
 
@@ -178,25 +180,46 @@ def do_inside(out_dir, ui_dir):
           (mv(asm["PixelMonitorBack"], dy=55, dz=45), BEIGE),
           (mv(asm["PixelKeyboardBase"], dy=-30), BEIGE2), (mv(body, dy=-30, dz=22), (0.12, 0.13, 0.15)),
           *[(mv(k, dy=-30, dz=22), c) for k, c in keys], (mv(asm["PixelKeyboardTop"], dy=-30, dz=48), BEIGE)]
-    ex += [(mv(m, dz=-30), c) for m, c in pi_parts()]
+    ex += [(mv(m, dy=8, dz=45), c) for m, c in pi_parts()]                  # the Pi: behind the screen, on its standoffs
+    ex += [(mv(mocks.speaker(), dz=-30), SPEAKER)]
     im3, p3 = render(ex, (0.60, 0.72, -0.36), S, light=(0.35, -0.65, 0.70))
 
     btn = mocks.power_button()
     solids = [p for p in parts if p[0] is not scr["glass"]] + [(scr["glass"], DARK)] + back + \
         [(btn["button_body"], METAL), (btn["button_nut"], METAL), (btn["button_wires"], RED)]
-    inside = pi_parts() + wires()
+    inside = pi_parts() + wires() + [(mocks.speaker(), SPEAKER)]
     xc = -60.0
     im4, p4 = render(cut(solids, xc) + cut([(m, c) for m, c in inside], xc), (0.88, 0.33, -0.34), S, light=(0.7, -0.3, 0.65))
     cx, cz = g.screen_box()
     x0s, x1s, y0s, y1s = g.RIBBON_SLOT
-    label(im4, p4, (60, 225, 20), "Raspberry Pi 4", 120, 150, (30, 130, 60))
-    label(im4, p4, (2, (y0s + y1s) / 2, g.CASE_H + 4), "Nappe de l'écran, 2 fils 5 V et GND\net 2 fils du bouton\ndans le pied", 160, -150, (200, 140, 30))
+    hs = mocks.pi_blocks()["heatsink"].bounds
+    label(im4, p4, (hs[0][0], hs[1][1], hs[1][2]), "Raspberry Pi 4,\nderrière l'écran", 150, -210, (30, 130, 60))
+    label(im4, p4, (2, (y0s + y1s) / 2, g.CASE_H + 4), "Dans le pied : les câbles\nd'alimentation, du Stream Deck\net de l'enceinte", 200, -90, (200, 140, 30))
+    label(im4, p4, (g.PWR_IN_X, g.CASE_Y1, 5), "Le câble d'alimentation\nentre en bas, à l'arrière", 60, 130, (30, 30, 30))
     label(im4, p4, (xc, g.y_glass() + 1, cz + 35), "Écran 7\" Freenove\n(carte bleue)", -60, -120, (40, 40, 40))
     bx, bz, _, _ = g.mon_btn()
     label(im4, p4, (bx, g.MON_F - 2, bz), "Bouton d'allumage 12 mm", 40, 160, (90, 90, 90))
     sp = mocks.scr_spots()
     label(im4, p4, (cx + sp["pwr"][0], g.y_pcb_back() + 6, cz + sp["pwr"][1]), "Prise blanche :\nfils 5 V et GND", -280, 80, (200, 50, 50))
     sheet(out_dir / "preview-inside.png", [im3, im4], ["Vue éclatée", "Vue en coupe : ce qu'il y a dedans"], S[0])
+
+
+def do_tower(out_dir):
+    """Inside the tower, seen from behind with its top cut off: the power cable's notch and zip tie, the three cables
+    going up to the slot, the speaker against the right wall behind the side vents."""
+    asm, *_ = scene()
+    walls = clip([(asm["PixelCase"], BEIGE)], g.slab(-500, 500, -500, 500, -5, 30.0))
+    cables = clip(wires(), g.slab(-500, 500, g.CASE_Y0, 500, -5, 58.0))
+    view = walls + [(asm["PixelCaseBottom"], BEIGE2), (mocks.speaker(), SPEAKER)] + cables
+    im, pr = render(view, (0.45, -0.62, -0.64), (1500, 1000), light=(0.3, 0.5, 0.8), pad=90)
+    sb = g.spk_box()
+    label(im, pr, ((sb[0] + sb[1]) / 2, (sb[2] + sb[3]) / 2, sb[5]), "Mini enceinte USB,\nface aux fentes du côté", -250, -250, (70, 70, 80))
+    label(im, pr, (g.PWR_IN_X, g.CASE_Y1, 6), "Encoche du câble\nd'alimentation", 150, 60, (30, 30, 30))
+    label(im, pr, (g.PWR_IN_X, g.PWR_TIE_Y, 6), "Collier de serrage\n(2 fentes dans le fond)", 250, -60, (30, 30, 30))
+    x0s, x1s, y0s, y1s = g.RIBBON_SLOT
+    label(im, pr, (0, (y0s + y1s) / 2, 56), "Vers le pied, puis le Pi :\nalimentation, Stream Deck, enceinte", -150, -170, (200, 140, 30))
+    label(im, pr, (g.SD_CABLE_X, g.CASE_Y0 + 4, 8), "Câble du Stream Deck", -60, -130, (60, 60, 70))
+    sheet(out_dir / "preview-tower.png", [im], ["Dans la tour (dessus enlevé, vue de l'arrière)"], 1500)
 
 
 def do_print(out_dir):
@@ -274,10 +297,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ui", type=Path, default=HERE / "ui", help="folder with the app screenshots")
     ap.add_argument("--out", type=Path, default=HERE.parent, help="where to write the PNG files")
-    ap.add_argument("--only", choices=["preview", "inside", "print", "posts", "sdtest", "v2"])
+    ap.add_argument("--only", choices=["preview", "inside", "tower", "print", "posts", "sdtest", "v2"])
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
-    jobs = {"preview": lambda: do_preview(a.out, a.ui), "inside": lambda: do_inside(a.out, a.ui), "print": lambda: do_print(a.out),
+    jobs = {"preview": lambda: do_preview(a.out, a.ui), "inside": lambda: do_inside(a.out, a.ui), "tower": lambda: do_tower(a.out), "print": lambda: do_print(a.out),
             "posts": lambda: do_posts(a.out), "sdtest": lambda: do_sdtest(a.out), "v2": lambda: do_v2(a.out)}
     for k, job in jobs.items():
         if a.only in (None, k):

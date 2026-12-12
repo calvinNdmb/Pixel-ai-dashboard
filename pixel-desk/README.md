@@ -2,11 +2,26 @@
 
 Un petit PC beige des années 90… qui est en réalité un Raspberry Pi 4.
 
-- **Le moniteur cathodique** contient l'écran tactile **7"** Freenove à carte bleue (800 × 480, DSI). Il a de grandes grilles perforées, comme un vrai tube.
-- **Le boîtier de bureau** cache le Pi 4. Sa façade a des lecteurs, des boutons et des voyants **gravés** : du décor pour la v1.
+- **Le moniteur cathodique** contient l'écran tactile **7"** Freenove à carte bleue (800 × 480, DSI) et, **juste derrière lui, le Pi 4**, vissé sur les 4 entretoises en laiton de l'écran. Il a de grandes grilles perforées, comme un vrai tube : le Pi respire par là.
+- **La tour** (le boîtier de bureau) ne contient plus de carte. Le **câble d'alimentation y entre en bas, à l'arrière**, puis monte par le pied jusqu'au Pi. Une **mini enceinte USB** se pose dedans, contre les fentes du côté droit. Sa façade a des lecteurs, des boutons et des voyants **gravés** : du décor pour la v1.
 - **Le clavier beige** contient le Stream Deck MK.2 : on sort son module de sa coque noire et on le met dans un clavier rétro imprimé. C'est réversible.
 
-**Aucune soudure, aucun fil à dénuder.** Il n'y a que quatre fils, sur le GPIO du Pi : le 5 V de l'écran (deux fils Dupont depuis sa prise blanche) et le bouton d'allumage du moniteur (deux fils, rallongés avec des Wago). Un seul câble sort de Pixel : l'alimentation USB-C du Pi.
+**Aucune soudure, aucun fil à dénuder.** Il n'y a que quatre fils, sur le GPIO du Pi : le 5 V de l'écran (deux fils Dupont depuis sa prise blanche) et le bouton d'allumage du moniteur (deux fils, rallongés avec des Wago). Un seul câble sort de Pixel : l'alimentation USB-C du Pi, en bas à l'arrière de la tour.
+
+## Comment tout est relié
+
+| Quoi | Par où ça passe |
+| --- | --- |
+| **Le Stream Deck** | un câble USB : prise coudée au dos du module, tunnel sous le clavier, trou en bas à gauche de la façade de la tour, puis il **monte par le pied** dans le moniteur, jusqu'à un port USB du Pi |
+| **L'alimentation** | le câble entre par l'**encoche en bas à l'arrière de la tour** (sous le « ventilateur » gravé), un collier de serrage le tient sur le fond, puis il monte par le pied jusqu'à la prise USB-C du Pi |
+| **L'enceinte** | posée dans la tour, son câble USB monte par le pied jusqu'au Pi ; le reste du câble s'enroule dans la tour |
+| **L'écran** | sa nappe courte et ses 2 fils (5 V, masse) vont au Pi, vissé dans son dos : ils font quelques centimètres |
+| **Le bouton d'allumage** | 2 fils, du bas du moniteur aux broches du Pi, juste au-dessus |
+| **Le micro** | un mini micro USB, directement sur un port USB du Pi, dans le moniteur |
+
+Le trou du pied (20 × 11 mm) laisse donc monter 3 câbles ronds. Leurs prises y passent une par une.
+
+![Dans la tour](preview-tower.png)
 
 ![Pixel rétro](preview.png)
 
@@ -29,8 +44,8 @@ Elles sont toutes dans `stl/`, déjà posées dans le bon sens, **sans supports*
 | `PixelMonitorFront.stl` | 186 × 138 × 26 | face avant sur le plateau (avec le trou du bouton d'allumage) | 91 g |
 | `PixelMonitorBack.stl` | 182 × 134 × 111 | dos sur le plateau, avec ses 4 poteaux | 271 g |
 | `PixelStand.stl` | Ø 72 × 10 | à l'envers | 16 g |
-| `PixelCase.stl` | 210 × 160 × 64 | à l'envers (dessus sur le plateau) | 239 g |
-| `PixelCaseBottom.stl` | 205 × 155 × 7 | à plat | 91 g |
+| `PixelCase.stl` | 210 × 160 × 64 | la tour, à l'envers (dessus sur le plateau) | 238 g |
+| `PixelCaseBottom.stl` | 205 × 155 × 14 | le fond de la tour, à plat (avec le muret de l'enceinte) | 97 g |
 | `PixelKeyboardTop.stl` | 136 × 96 × 8 | dessus du clavier, à l'envers. **À imprimer tôt** (voir plus bas) | 23 g |
 | `PixelKeyboardBase.stl` | 136 × 94 × 34 | socle du clavier, à plat | 102 g |
 | `PixelStreamDeckTray.stl` | 136 × 94 × 21 | *option* : plateau pour un Stream Deck resté entier, à la place des deux pièces du clavier | 72 g |
@@ -104,17 +119,23 @@ Les cotes du module du Stream Deck viennent du plan publié par le projet [Strea
 | Raspberry Pi 4 (4 Go ou plus) | 1 | tu l'as |
 | Stream Deck MK.2 | 1 | tu l'as. On en sort le module ; garde la coque et la face avant d'origine |
 | Écran tactile **Freenove 7"** 800 × 480, DSI, version à **carte bleue** | 1 | tu l'as. Vitre 164,5 × 98,5 mm |
-| Nappe DSI 15 broches, pas de 1 mm, **300 mm** | 1 | les nappes livrées sont trop courtes. Prends le même type de contacts que la nappe livrée : regarde de quel côté ils sont à chaque bout |
-| **2 fils Dupont**, un rouge et un noir, environ 40 cm | 2 | le 5 V et la masse de l'écran : de la prise blanche de l'écran aux broches 4 et 6 du Pi. Ceux que tu utilises déjà vont bien s'ils font au moins 30 cm |
+| Nappe DSI courte (celle livrée avec l'écran, 10 cm ou moins) | 1 | le Pi est juste derrière l'écran : plus besoin de la nappe de 300 mm |
+| **2 fils Dupont**, un rouge et un noir, 10 à 20 cm | 2 | le 5 V et la masse de l'écran : de la prise blanche de l'écran aux broches 4 et 6 du Pi, à 5 cm de là. Ceux que tu as vont bien |
+| Vis **M2,5 × 5** (ou celles livrées avec l'écran) | 4 | le Pi sur les 4 entretoises en laiton de l'écran |
 | **Bouton poussoir métal 12 mm**, momentané, IP65, **précâblé** (fils de 15 cm) | 1 | le bouton d'allumage, en bas à droite du moniteur. Tu l'as. Trou de 12,2 mm, écrou à l'intérieur |
 | [Fils Dupont **femelle-mâle**, 20 cm](https://www.amazon.fr/s?k=c%C3%A2bles+dupont+femelle+m%C3%A2le+20cm) | 2 | rallonges pour le bouton : le bout femelle sur le Pi, le bout mâle dans le Wago (ou femelle-femelle avec un bout coupé et dénudé) |
 | [Connecteurs à levier **Wago 221**, 2 entrées](https://www.amazon.fr/s?k=wago+221+2+entr%C3%A9es) | 2 | relient les fils du bouton aux rallonges, sans soudure |
-| **Câble USB-C coudé à 90° → USB-A**, environ 30 cm | 1 | pour le Stream Deck : la prise est au dos du module. La tête coudée doit faire 8 mm d'épaisseur maximum |
-| Alimentation officielle Raspberry Pi 4, USB-C 5,1 V 3 A | 1 | le seul câble |
+| **Câble USB-C coudé à 90° → USB-A**, **50 cm** | 1 | pour le Stream Deck : la prise est au dos du module. La tête coudée doit faire 8 mm d'épaisseur maximum. 30 cm ne suffisent plus : il monte jusqu'au Pi, dans le moniteur |
+| Alimentation officielle Raspberry Pi 4, USB-C 5,1 V 3 A | 1 | le seul câble. Environ 45 cm sont dans Pixel : il en reste 1 m dehors |
+| [**Adaptateur USB-C coudé à 90°**, mâle-femelle, 3 A](https://www.amazon.fr/s?k=adaptateur+USB-C+coud%C3%A9+90+m%C3%A2le+femelle) | 1 | sur la prise USB-C du Pi : au-dessus d'elle, il n'y a que 32 mm, trop peu pour une prise droite et son câble |
+| [**Adaptateurs USB-A coudés à 90°**, mâle-femelle](https://www.amazon.fr/s?k=adaptateur+USB+A+coud%C3%A9+90+m%C3%A2le+femelle) (gauche ou droite) | 2 | sur les ports USB du Pi, pour le Stream Deck et l'enceinte : il n'y a que 38 mm entre les ports et la paroi du moniteur. Tourne-les vers le bas |
+| [**Mini enceinte stéréo USB**, 84 × 43 × 32 mm](https://www.kiwi-electronics.com/en/usb-speaker-2x2w-4-ohm-10753) | 1 | le son et le courant par sa seule prise USB, 2 × 2 W. Vendue pour le Pi (« Mini External USB Stereo Speaker » : Adafruit 3369, The Pi Hut, Kiwi Electronics) |
+| [Colliers de serrage](https://www.amazon.fr/s?k=colliers+de+serrage+2.5+mm+100+mm), 2,5 × 100 mm | 1 | tient le câble d'alimentation sur le fond de la tour |
 | Radiateur passif pour Pi 4 (25 mm de haut maximum) | 1 | |
-| Mini micro USB | 1 | |
+| Mini micro USB (24 mm de long au plus) | 1 | |
 | Carte microSD (32 Go ou plus) | 1 | |
-| Patins caoutchouc Ø 10 mm | 8 | 4 sous le boîtier, 4 sous le clavier |
+| Patins caoutchouc Ø 10 mm | 8 | 4 sous la tour, 4 sous le clavier |
+| Mousse adhésive double face | un morceau | *option* : sous l'enceinte, si elle vibre |
 | Mousse adhésive de 0,5 mm | une bande de 2,5 mm de large | sur le rebord qui porte le module, pour le serrer |
 | [Pastilles adhésives en feutre ou caoutchouc, **1 mm**, Ø 5 mm environ](https://www.amazon.fr/s?k=pastilles+feutre+adh%C3%A9sives+1mm) | 4 | *option* : une au fond de chaque coupelle, seulement si l'écran a du jeu une fois le moniteur fermé |
 
@@ -125,12 +146,11 @@ Les liens sont des recherches Amazon.fr. Comme outil : un petit tournevis crucif
 | Vis | Qté | Usage |
 | --- | --- | --- |
 | M2,5 × 8 | 4 | l'arrière du moniteur sur le cadre : 2 par le dessus, 2 par le dessous |
-| M2,5 × 6 | 4 | le Pi sur le fond du boîtier |
-| M2,5 × 8 | 4 | le fond sur le boîtier |
-| M2,5 × 8 | 4 | le pied sur le boîtier (vissées depuis l'intérieur) |
+| M2,5 × 8 | 4 | le fond sur la tour |
+| M2,5 × 8 | 4 | le pied sur la tour (vissées depuis l'intérieur) |
 | M2,5 × 10 | 4 | le moniteur sur le pied (vissées depuis l'intérieur du pied) |
 | M2,5 × 10 | 4 | le dessus du clavier sur son socle (vissées par en dessous, au fond des puits) |
-| M2,5 × 12 | 2 | le clavier contre le boîtier (vissées depuis l'intérieur) |
+| M2,5 × 12 | 2 | le clavier contre la tour (vissées depuis l'intérieur) |
 
 ## Montage, sans soudure
 
@@ -143,30 +163,38 @@ Les liens sont des recherches Amazon.fr. Comme outil : un petit tournevis crucif
    2. Branche le fil **rouge** sur le **5V** de la prise blanche et le fil **noir** sur le **GND**.
    3. Laisse l'interrupteur « Backlight » sur marche.
    4. **Le bouton :** mets un Wago sur chacun de ses 2 fils, et une rallonge Dupont de 20 cm dans chaque Wago (le bouton n'a pas de sens : n'importe quel fil sur n'importe quelle broche).
-3. **Le moniteur :**
-   1. Fais descendre la nappe, les 2 fils de l'écran et les 2 rallonges du bouton jusqu'au trou du fond, au-dessus du pied. Laisse les Wago dans le moniteur.
-   2. **Ferme l'arrière :** accroche-le par ses deux languettes du haut, puis rabats-le vers le bas. Les 4 poteaux viennent appuyer sur les 4 bagues en laiton de l'écran.
-   3. Visse l'arrière sur le cadre : 2 vis M2,5 × 8 par le dessus, 2 par le dessous (elles vont dans 4 pattes du cadre).
-   4. Secoue doucement : l'écran ne doit pas bouger. S'il a du jeu, colle une pastille de feutre de 1 mm au fond de chaque coupelle.
-4. **Le pied :** passe la nappe et les 4 fils dans le trou du pied. Visse le pied sous le moniteur avec 4 × M2,5 × 10, depuis l'intérieur du pied. Ces vis tiennent aussi l'arrière du moniteur.
-5. **Sur le boîtier :** passe la nappe et les 4 fils dans le trou du dessus du boîtier. Visse le pied avec 4 × M2,5 × 8, depuis l'intérieur du boîtier.
-6. **Dans le boîtier :**
-   1. Visse le Pi sur le fond (4 × M2,5 × 6), prise USB-C vers l'arrière.
+3. **Le Pi derrière l'écran :**
+   1. Pose le Pi sur les 4 entretoises en laiton de la carte bleue, composants vers toi : la carte microSD du côté de la prise de la nappe, les ports USB de l'autre côté, la prise USB-C vers le haut de l'écran. Visse-le (4 × M2,5 × 5).
    2. Branche la nappe sur la prise **DISPLAY** du Pi.
    3. Branche le fil rouge sur la **broche 4 (5 V)** du Pi et le fil noir sur la **broche 6 (GND)**. Sur le connecteur du Pi, ce sont la 2e et la 3e broche de la rangée du bord, en partant du coin le plus proche de la carte microSD.
    4. Branche les 2 rallonges du bouton sur la **broche 5 (GPIO 3)** et la **broche 9 (GND)** : la 3e et la 5e de la rangée intérieure, depuis le même coin.
-   5. Sur la carte microSD, ajoute cette ligne à la fin de `/boot/firmware/config.txt` :
+   5. Mets l'adaptateur USB-C coudé sur la prise d'alimentation du Pi, et les 2 adaptateurs USB-A coudés sur les 2 ports USB noirs, tournés vers le bas. Branche le micro sur un port USB bleu.
+   6. Sur la carte microSD, ajoute cette ligne à la fin de `/boot/firmware/config.txt` :
       ```
       dtoverlay=gpio-shutdown,gpio_pin=3   # le bouton éteint Pixel ; un 2e appui le rallume
       ```
-   4. Branche le micro sur un port USB.
+4. **Les 3 câbles, de la tour vers le moniteur.** La tour est ouverte, sans son fond ; le pied et l'arrière du moniteur ne sont pas encore vissés. Fais monter, une prise après l'autre, par le trou du dessus de la tour, puis celui du pied, puis celui du fond de l'arrière du moniteur :
+   1. la prise USB-C de l'**alimentation** ;
+   2. la prise USB-A du câble du **Stream Deck** (son bout coudé reste dans la tour : il ira dans le clavier) ;
+   3. la prise USB-A de l'**enceinte**.
+5. **Fermer le moniteur :**
+   1. Branche l'alimentation dans l'adaptateur USB-C du Pi, le Stream Deck et l'enceinte dans les 2 adaptateurs USB-A. Laisse les Wago du bouton au fond du moniteur.
+   2. **Ferme l'arrière :** accroche-le au cadre par ses deux languettes du haut, puis rabats-le vers le bas, en tirant doucement le mou des câbles vers la tour. Les 4 poteaux viennent appuyer sur les 4 bagues en laiton de l'écran.
+   3. Visse l'arrière sur le cadre : 2 vis M2,5 × 8 par le dessus, 2 par le dessous (elles vont dans 4 pattes du cadre).
+   4. Secoue doucement : l'écran ne doit pas bouger. S'il a du jeu, colle une pastille de feutre de 1 mm au fond de chaque coupelle.
+6. **Le pied, puis la tour :**
+   1. Visse le pied sous le moniteur avec 4 × M2,5 × 10, depuis l'intérieur du pied. Ces vis tiennent aussi l'arrière du moniteur.
+   2. Pose le tout sur la tour et visse le pied avec 4 × M2,5 × 8, depuis l'intérieur de la tour.
 7. **Sortir le module du Stream Deck :** débranche-le. Soulève un coin de sa face avant jusqu'au clic, puis l'autre coin (c'est la méthode d'Elgato pour changer la face). Retire la face, retourne la coque : le module tombe tout seul. Range la coque et la face d'origine, pour pouvoir le remonter.
 8. **Le clavier :**
    1. Branche le câble coudé sur la prise au dos du module et fais-le passer par le tunnel du socle.
    2. Colle la bande de mousse sur le rebord, puis pose le module, touches vers le haut et prise vers l'arrière gauche.
    3. Pose le dessus et visse-le par en dessous (4 × M2,5 × 10).
-9. **Contre le boîtier :** fais passer le câble du Stream Deck par le trou en bas à gauche de la façade. Branche-le sur le port USB de devant du Pi. Visse le clavier contre le boîtier avec 2 × M2,5 × 12, depuis l'intérieur.
-10. **Fermer :** visse le fond du boîtier (4 × M2,5 × 8) et colle les patins.
+9. **Contre la tour :** fais passer le bout coudé du câble du Stream Deck par le trou en bas à gauche de la façade, de l'intérieur vers le clavier (étape 8). Visse le clavier contre la tour avec 2 × M2,5 × 12, depuis l'intérieur.
+10. **Dans la tour :**
+    1. Pose l'enceinte sur le fond, **debout sur son grand côté, ses haut-parleurs vers la paroi de droite**, entre le muret et les deux butées. Enroule son câble en trop à côté.
+    2. Passe le collier de serrage dans les 2 fentes du fond, près de l'arrière.
+11. **Fermer :** retourne la tour sur son fond en couchant le **câble d'alimentation dans l'encoche**, en bas de la paroi arrière. Serre le collier autour du câble, visse le fond (4 × M2,5 × 8) et colle les patins.
 
 *Option sans ouvrir le Stream Deck :* imprime `PixelStreamDeckTray.stl` à la place des deux pièces du clavier. Pose le Stream Deck entier dedans, sans son pied, et branche-le avec le même câble coudé.
 
@@ -178,7 +206,7 @@ La vitre (164,5 × 98,5), l'épaisseur (10 mm) et le bord noir du haut et des c�
 2. **Les bagues en laiton** des coins : leur diamètre → `SCR_NUT_D` (5) et leur hauteur au-dessus de la carte bleue → `SCR_NUT_H` (3). Les poteaux appuient dessus : c'est la cote la plus importante. `ScreenPostTest` la vérifie.
 3. **Le serrage :** les poteaux enfoncent la bague de 0,3 mm (`SCR_SQUEEZE`). Si l'écran force trop, baisse-le ; s'il a du jeu, mets les pastilles de feutre (`TAKEUP_T`, 1 mm).
 4. **Les prises :** la place de la prise de la nappe (`SCR_DSI`), de la prise blanche avec sa fiche (`SCR_PWR`) et de l'interrupteur « Backlight » (`SCR_SWITCH`), vue de face, depuis le centre de la vitre. Elles ne changent pas les pièces : tout le dos de la carte reste libre sur 12 mm (`SCR_BACK_FREE`), sauf aux 4 coins des poteaux. Elles servent aux vérifications (qui testent l'écran dans les deux sens).
-5. **Les entretoises du Pi** sur la carte bleue (`SCR_PI_POSTS`, 6 mm de haut supposés) : seulement pour les vérifications.
+5. **Les entretoises du Pi** sur la carte bleue (`SCR_PI_POSTS` : leur place, et 6 mm de haut supposés). Le Pi se visse dessus : s'il n'est pas à cet endroit sur ton écran, corrige ces cotes et relance les vérifications, qui placent le Pi et ses prises à partir d'elles.
 
 Ensuite, dans le dossier `pixel-desk` :
 
@@ -195,31 +223,38 @@ Si une vérification échoue, la ligne dit ce qui touche quoi. Le moniteur suit 
 
 - **Collisions :** aucune entre les pièces. Aucune non plus avec les éléments réels :
   - l'écran, posé dans un sens ou dans l'autre : vitre, carte bleue, bagues en laiton, prise et pli de la nappe DSI, prise blanche avec sa fiche et ses fils, interrupteur « Backlight », entretoises du Pi ;
-  - le Pi 4 (prises USB comprises) avec ses fiches : Stream Deck, micro, USB-C et les 2 fils de l'écran ;
+  - le Pi 4 derrière l'écran (ports, radiateur de 25 mm, carte microSD) avec tout ce qui s'y branche : le Stream Deck et l'enceinte sur leurs adaptateurs USB coudés, le micro, l'alimentation sur son adaptateur USB-C coudé, les 4 fils Dupont. Il ne touche ni le cadre, ni l'arrière du moniteur et ses 4 poteaux, ni l'écran ;
+  - la mini enceinte USB dans la tour, les 3 câbles dans le trou du pied ;
   - le module du Stream Deck, ses 15 touches, sa prise USB-C et la prise coudée ; le plateau en option avec un Stream Deck entier ;
-  - en v2 : les boutons, les supports de LED, le haut-parleur, le ruban LED et la barre translucide.
+  - en v2 : les boutons, les supports de LED, le ruban LED et la barre translucide.
 - **L'écran :** logement de 168 × 102 mm (2 mm de plus que la première version, trop juste au test), avec 8 nervures qui laissent 1,45 mm autour de la vitre mesurée. 12 mm libres derrière la carte, sauf aux 4 coins. Pas de vis dans l'écran, pas de ruban, pas de faux Pi. La vitre est 1 mm plus haut qu'avant (25 mm au-dessus du bas du moniteur), pour garder la place du bouton d'allumage.
 - **Les 4 poteaux :** une coupelle de 5,6 mm sur chaque bague (0,3 mm de jeu tout autour), qui l'enfonce de 0,3 mm. Le bord de la coupelle reste à 1,2 mm de la carte. Ils évitent la nappe, la prise blanche et ses fils, l'interrupteur et les entretoises, l'écran dans un sens ou dans l'autre. Ils sont nervurés et soudés aux parois de l'arrière (libres sur 2 mm seulement), et s'impriment sans support.
 - **L'arrière tient :** 4 vis dans 4 pattes du cadre. Le jeu des trous (0,15 mm) est plus petit que le serrage (0,3 mm) : les poteaux ne peuvent pas reculer.
 - **La fenêtre :** 152,5 × 84,5 mm, posée sur l'image. L'image (154,5 × 86,5) est décalée sur la vitre (2 mm vers la gauche et 2 mm vers le haut, vu de face) : la fenêtre la suit et en cache 1 mm sur chaque bord, pour que le bord noir ne se voie jamais. (La première version, centrée et plus grande, montrait jusqu'à 5 mm de noir à droite et en bas.) L'écran ne se monte donc que dans un sens. Le rebord tient la vitre tout autour : au moins 4 mm sur les côtés, 5 mm en haut et en bas (les poteaux la plaquent dessus). Près de la fenêtre, il garde 1,3 mm d'épaisseur droite (pas d'arête coupante).
-- **Le bouton d'allumage :** trou de 12,2 mm en bas à droite du cadre, caché par la tête. Devant, 2,4 mm de cadre pour l'écrou ; derrière, un creux de 19 mm. Le bouton et ses fils ne touchent ni la carte de l'écran, ni ses prises, ni les poteaux, ni le pied. Ses fils font environ 22 cm de chemin jusqu'au Pi : les 15 cm d'origine + 20 cm de rallonge suffisent.
+- **Le bouton d'allumage :** trou de 12,2 mm en bas à droite du cadre, caché par la tête. Devant, 2,4 mm de cadre pour l'écrou ; derrière, un creux de 19 mm. Le bouton et ses fils ne touchent ni la carte de l'écran, ni ses prises, ni les poteaux, ni le pied. Ses fils font environ 15 cm de chemin jusqu'au Pi, juste au-dessus : les 15 cm d'origine + 20 cm de rallonge suffisent.
 - **Les tests de l'écran :** même logement, mêmes nervures, même fenêtre que le vrai cadre ; bord 0,4 mm plus haut que la carte ; 21 g, environ 40 min. Et la même coupelle que les poteaux (1 g).
 - **Le test du Stream Deck :** mêmes 15 fenêtres que le vrai dessus (0,375 mm de jeu autour de chaque touche), même jeu de 0,25 mm autour du module que le socle, bord à la hauteur du rebord. Moins de 25 g, moins d'une heure.
-- **Le trou du pied** (20 × 11 mm) laisse passer la nappe de 16 mm et les 2 prises Dupont, à travers le moniteur, le pied et le boîtier.
-- **Les longueurs :** la nappe fait environ 240 mm de chemin (+ 40 mm pour les plis), donc 300 mm suffisent. Les fils font environ 265 mm de chemin : prends-les d'au moins 30 cm.
+- **Le trou du pied** (20 × 11 mm) laisse monter les 3 câbles côte à côte (alimentation, Stream Deck, enceinte), à travers la tour, le pied et le moniteur. Leurs prises y passent une par une : USB-A 16,5 × 8,5 mm, USB-C 12,5 × 7 mm.
+- **Les longueurs :** le câble du Stream Deck fait environ 26 cm de chemin (+ 4 cm) : prends-le de 50 cm, 30 cm ne suffisent plus. Environ 45 cm du câble d'alimentation sont dans Pixel : il en reste 1 m dehors. Le câble de l'enceinte (1,17 m) arrive largement au Pi. La nappe de l'écran fait 5 cm de chemin, ses 2 fils aussi.
+- **La place des prises :** 38 mm entre les ports USB du Pi et la paroi du moniteur, 32 mm au-dessus de sa prise USB-C. Une prise droite et son câble en demandent environ 40 : d'où les 3 adaptateurs coudés. Avec eux, il reste 14 mm jusqu'à la paroi et 21 mm sous le dessus.
+- **L'entrée du câble d'alimentation :** une encoche de 6 × 9 mm en bas de la paroi arrière de la tour, sous le « ventilateur » gravé, ouverte vers le bas : le câble s'y couche avant de visser le fond, quelle que soit sa prise. Un collier le tient 16 mm plus loin, dans 2 fentes du fond. L'ancienne ouverture USB-C de la paroi arrière n'existe plus.
+- **L'enceinte :** 84 × 43 × 32 mm, debout sur le fond de la tour, entre un muret et 2 butées (1 mm de jeu), sa face contre les fentes du côté droit (14 fentes devant elle).
 - **L'impression :** chaque pièce tient sur la P2S. Chaque fichier est un seul objet fermé, propre. Aucun surplomb n'a besoin de support. Aucune paroi ni aucun fond ne fait moins de 1,2 mm. Les seules exceptions : de fines arêtes au bord de parties épaisses (entre deux gravures, ou là où deux formes se rejoignent), sans importance, et la barre translucide de la v2, fine exprès.
-- **Stabilité :** Pixel pèse environ 1,3 kg. Il faut pousser d'environ **6,6 N** vers l'arrière, en haut de l'image, pour le faire basculer. Un toucher normal fait environ 1 N.
+- **Stabilité :** Pixel pèse environ 1,4 kg. Il faut pousser d'environ **7,1 N** vers l'arrière, en haut de l'image, pour le faire basculer. Un toucher normal fait environ 1 N.
 - Rien n'a encore été imprimé.
 
 ## À savoir
 
 - **Si l'écran ne s'allume pas :** vérifie les 2 fils (rouge sur 5V et broche 4, noir sur GND et broche 6), la nappe (contacts dans le bon sens aux deux bouts) et l'interrupteur « Backlight ».
-- **Ressortir l'écran :** dévisse les 4 vis de l'arrière, ouvre-le : l'écran sort tout seul.
+- **Ressortir l'écran, ou changer la carte microSD :** dévisse les 4 vis de l'arrière du moniteur et ouvre-le. L'écran sort avec le Pi vissé dans son dos ; la carte microSD est sur le bord gauche du Pi, vu de derrière à droite.
 - **Si l'écran a du jeu** même avec les pastilles : augmente `SCR_SQUEEZE` (0,3) de 0,2 mm et réimprime l'arrière.
 - **Si l'image est à l'envers** (l'écran, lui, doit rester dans le bon sens : bord noir le plus large en bas) : tourne-la de 180° dans le système, par exemple dans les réglages d'écran du bureau, ou avec `video=DSI-1:800x480@60,rotate=180` dans `/boot/firmware/cmdline.txt`.
 - **Éteindre :** appuie sur le bouton d'allumage du moniteur : Pixel s'éteint proprement. Un 2e appui le rallume (tant que l'alimentation est branchée).
 - **Le courant :** l'alimentation de 3 A suffit pour le Pi, l'écran et le Stream Deck.
-- **La chaleur :** le Pi respire par le fond, les côtés, le « ventilateur » perforé à l'arrière et les fentes du dessus.
+- **La chaleur :** le Pi est dans le moniteur, derrière l'écran. Il respire par les grandes grilles des côtés et du dessus. Garde un radiateur dessus (25 mm de haut au plus).
+- **Le micro** est dans le moniteur, lui aussi : il entend par les grilles. S'il t'entend mal, mets-le au bout d'une petite rallonge USB, contre une grille.
+- **Le réseau :** la prise Ethernet du Pi n'est plus accessible, Pixel passe par le Wi-Fi.
+- **Si tu avais déjà imprimé des pièces :** seuls `PixelCase.stl` et `PixelCaseBottom.stl` ont changé. Le moniteur, le pied, le clavier et les pièces de test sont exactement les mêmes.
 
 ## Pour la v2
 
@@ -239,7 +274,6 @@ Plus tard, les vrais boutons et les vrais voyants (le bouton d'allumage, lui, es
 | [**Bornier à vis pour GPIO**, avec nappe 40 broches](https://www.amazon.fr/s?k=bornier+%C3%A0+vis+GPIO+raspberry+pi+nappe+40) | 1 | tous les fils s'y vissent, sans soudure. Les 2 fils de l'écran vont alors sur ses vis 5V et GND |
 | [Connecteurs à levier (type Wago 221)](https://www.amazon.fr/s?k=wago+221+connecteur+levier) | 1 petit lot | pour relier deux fils sans soudure |
 | [Fils Dupont femelle-femelle](https://www.amazon.fr/s?k=c%C3%A2bles+dupont+femelle+femelle) | 1 lot | pour les pattes de la LED RVB |
-| [Mini haut-parleur USB](https://www.amazon.fr/s?k=mini+haut-parleur+USB+raspberry+pi) | 1 | sous les fentes du dessus du boîtier, branché sur un port USB |
 | Pince à dénuder | 1 | pour visser les fils dans le bornier |
 
 Les branchements prévus (numéros des broches du Pi, 1 à 40) :

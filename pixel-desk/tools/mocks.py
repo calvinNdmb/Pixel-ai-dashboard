@@ -102,77 +102,90 @@ def monitor_screen(flip=False):
     return parts
 
 
-def ribbon_bundle():
-    """The DSI ribbon and 4 Dupont plugs going down through the slots (monitor floor, stand, case top): the
-    screen's 5 V and GND, and the power button's 2 wires."""
+def cable_bundle():
+    """The 3 cables that go up from the tower to the Pi through the slots (case top, stand, monitor floor): the power
+    supply's, the Stream Deck's and the speaker's."""
     x0, x1, y0, y1 = g.RIBBON_SLOT
     zb, zt = g.CASE_H - g.WALL - 3.0, g.MON_Z0 + 12.0
     ym = (y0 + y1) / 2
-    ribbon = g.slab(-8.0, 8.0, y0 + 2.0, y0 + 2.4, zb, zt)                       # 16 mm ribbon, flat
-    plugs = g.U([g.slab(x - 1.25, x + 1.25, ym + 1.0, ym + 3.5, zb, zt) for x in (-5.0, -1.5, 2.0, 5.5)])   # 2.5 mm housings
-    return {"ribbon_in_slot": ribbon, "dupont_in_slot": plugs}
+    return {"power_cable_in_slot": g.cyl(-5.5, ym, zb, zt, g.PWR_CABLE_D),
+            "streamdeck_cable_in_slot": g.cyl(0.0, ym, zb, zt, g.USB_CABLE_D),
+            "speaker_cable_in_slot": g.cyl(5.0, ym, zb, zt, g.USB_CABLE_D)}
 
 
-# ------------------------------------------------------------------ Raspberry Pi in the case
-def pi_blocks(with_plugs=True):
-    zb = g.PLATE_T + g.PI_STANDOFF; zt = zb + 1.4
-    def blk(x0, x1, y0, y1, z0, z1):
-        X0, Y0 = g.pi_xy(x1, y1); X1, Y1 = g.pi_xy(x0, y0)
-        return g.slab(X0, X1, Y0, Y1, z0, z1)
-    parts = {"board": blk(0, g.PI_L, 0, g.PI_W, zb, zt), "usb3": blk(66.0, 87.1, 2.0, 16.0, zt, zt + 16.0),
-             "usb2": blk(66.0, 87.1, 20.0, 34.0, zt, zt + 16.0), "eth": blk(64.5, 87.1, 38.0, 54.0, zt, zt + 13.5),
-             "usbc": blk(7.0, 15.4, -1.1, 6.0, zt, zt + 3.3), "hdmi0": blk(22.5, 29.5, -1.0, 6.5, zt, zt + 3.5),
-             "hdmi1": blk(36.0, 43.0, -1.0, 6.5, zt, zt + 3.5), "audio": blk(50.0, 57.0, -2.0, 12.0, zt, zt + 6.0),
-             "gpio": blk(7.0, 58.0, 49.5, 54.5, zt, zt + 8.5), "heatsink": blk(20.0, 45.0, 20.0, 45.0, zt, zt + 14.0),
-             "dsi": blk(1.1, 5.1, 16.0, 39.0, zt, zt + 5.5), "sdcard": blk(-2.5, 12.0, 22.0, 34.0, zb - 1.1, zb)}
+# ------------------------------------------------------------------ Raspberry Pi behind the screen
+def pi_box(hx0, hx1, hy0, hy1, hz0, hz1, flip=False):
+    """A box given in Pi-board coordinates (generate.pi_world), placed behind the screen."""
+    a, b = g.pi_world(hx0, hy0, hz0, flip), g.pi_world(hx1, hy1, hz1, flip)
+    return box(a[0], b[0], a[1], b[1], a[2], b[2])
+
+
+def pi_blocks(with_plugs=True, flip=False):
+    """The Pi 4 on the screen's 4 standoffs, components to the back, with what is plugged into it: the Stream Deck's
+    and the speaker's USB-A plugs on 90 deg adapters, the mini USB microphone, the power supply's USB-C plug on a 90 deg adapter (its
+    cable leaves along the board's top edge), the screen's 5 V and GND wires (pins 4 and 6) and the power button's
+    (pins 5 and 9)."""
+    T = g.PI_BOARD_T
+    blk = lambda *a: pi_box(*a, flip=flip)                                 # noqa: E731
+    parts = {"board": blk(0, g.PI_L, 0, g.PI_W, -T, 0), "usb3": blk(66.0, 87.1, 2.0, 16.0, 0, 16.0),
+             "usb2": blk(66.0, 87.1, 20.0, 34.0, 0, 16.0), "eth": blk(64.5, 87.1, 38.0, 54.0, 0, 13.5),
+             "usbc": blk(7.0, 15.4, -1.1, 6.0, 0, 3.3), "hdmi0": blk(22.5, 29.5, -1.0, 6.5, 0, 3.5),
+             "hdmi1": blk(36.0, 43.0, -1.0, 6.5, 0, 3.5), "audio": blk(50.0, 57.0, -2.0, 12.0, 0, 6.0),
+             "gpio": blk(7.0, 58.0, 49.5, 54.5, 0, 8.5), "heatsink": blk(20.0, 45.0, 20.0, 45.0, 0, 25.0),
+             "dsi": blk(1.1, 5.1, 16.0, 39.0, 0, 5.5), "sdcard": blk(-2.5, 12.0, 22.0, 34.0, -T - 1.1, -T)}
     if with_plugs:
-        parts["plug_streamdeck"] = blk(87.1, 87.1 + 36.0, 21.0, 33.0, zt + 1.0, zt + 8.0)
-        parts["plug_mic"] = blk(87.1, 87.1 + 18.0, 3.0, 15.0, zt + 1.0, zt + 7.0)
-        parts["plug_power"] = blk(7.5, 15.0, -26.0, -1.1, zt, zt + 3.4)
-        # the screen's 5 V and GND wires on GPIO pins 4 and 6, the monitor's power button's on pins 5 and 9
-        # (Dupont plugs + 10 mm of wire)
-        for p in g.SCR_PWR_PINS + g.BTN_PINS:
+        # a straight USB plug and its cable need about 40 mm: there are 40 to the monitor's side wall. So the two cables
+        # go through 90 deg USB-A adapters (20 mm out of the port), their plugs turned down, towards the slot
+        for name, z0, z1 in (("streamdeck", 9.0, 16.0), ("speaker", 1.0, 8.0)):        # upper and lower USB 2 ports
+            parts[f"plug_{name}_adapter"] = blk(87.1, 87.1 + 20.0, 20.0, 34.0, z0, z1)
+            # (towards the monitor's floor whichever way up the screen is; 40 mm: the plug and the start of its cable)
+            parts[f"plug_{name}"] = blk(87.1 + 4.0, 87.1 + 20.0, 20.0 - 40.0, 20.0, z0, z1) if flip else \
+                blk(87.1 + 4.0, 87.1 + 20.0, 34.0, 34.0 + 40.0, z0, z1)
+        parts["plug_mic"] = blk(87.1, 87.1 + 24.0, 3.0, 15.0, 1.0, 8.0)                # the mini USB microphone, a USB 3 port
+        # the 90 deg USB-C adapter in the Pi's power port, and the supply's plug in it, lying along the top edge
+        parts["plug_power_adapter"] = blk(4.0, 18.0, -14.0, -1.1, -2.5, 6.0)
+        parts["plug_power"] = blk(-38.0, 4.0, -13.0, -4.5, -2.0, 5.5)
+        for p in g.SCR_PWR_PINS + g.BTN_PINS:                                           # Dupont plugs + 10 mm of wire
             hx, hy = g.gpio_xy(p)
-            parts[f"plug_dupont{p}"] = blk(hx - 1.25, hx + 1.25, hy - 1.25, hy + 1.25, zt + 2.5, zt + 2.5 + g.DUPONT[1] + 10.0)
+            parts[f"plug_dupont{p}"] = blk(hx - 1.25, hx + 1.25, hy - 1.25, hy + 1.25, 2.5, 2.5 + g.DUPONT[1] + 10.0)
     return parts
 
 
 def speaker():
-    """v2: 40 mm speaker under the slots of the case top."""
-    sx, sy = g.SPK_XY
-    return g.cyl(sx, sy, g.CASE_H - g.WALL - g.SPK_H, g.CASE_H - g.WALL - 0.2, g.SPK_D)
+    """The mini USB speaker in the tower: on the bottom plate, its face against the right wall, behind the side vents."""
+    return g.slab(*g.spk_box())
 
 
 def power_button():
     """The monitor's 12 mm power button: head in front of the bezel, body behind its front wall, hex nut on the
-    pocket's floor, and its 2 wires going over the stand block to the ribbon slot (they go down it with the ribbon:
-    see ribbon_bundle)."""
+    pocket's floor, and its 2 wires going along the monitor's floor, then up to the Pi's pins 5 and 9 (the Pi is just
+    above, behind the screen)."""
     x, z, yf, ye = g.mon_btn()
     f = g.MON_F
     out = {"button_head": g.cyl_y(x, z, f - g.BTN_HEAD_T, f - 0.02, g.BTN_HEAD_D),
            "button_body": g.cyl_y(x, z, f - 0.02, ye, g.BTN_BODY_D),
            "button_nut": g.cyl_y(x, z, yf + 0.02, yf + g.BTN_NUT_T, g.BTN_NUT_D, sections=6)}
-    sx, sy = btn_slot_xy()
-    zw0, zw1 = g.MON_Z0 + 12.5, g.MON_Z0 + 16.5                     # over the stand block and the ribbon
+    px, pz = btn_pin_xz()
+    zw0, zw1 = g.MON_Z0 + 12.5, g.MON_Z0 + 16.5                     # over the stand block
     out["button_wires"] = g.U([g.slab(x - 2.0, x + 2.0, ye - 0.5, ye + 2.5, min(z - 2.0, zw0), zw1),
-                               g.slab(min(x, sx) - 2.0, max(x, sx) + 2.0, ye, ye + 2.5, zw0, zw1),
-                               g.slab(sx - 2.0, sx + 2.0, ye, sy, zw0, zw1)])
+                               g.slab(min(x, px) - 2.0, max(x, px) + 2.0, ye, ye + 2.5, zw0, zw1),
+                               g.slab(px - 2.0, px + 2.0, ye, ye + 2.5, zw0, pz - 1.5)])
     return out
 
 
-def btn_slot_xy():
-    """Where the button's 2 wires go down the ribbon slot."""
-    x0, x1, y0, y1 = g.RIBBON_SLOT
-    return 3.75, (y0 + y1) / 2 + 2.25
+def btn_pin_xz():
+    """X of the Pi's pins 5 and 9 (between the two), and Z of the bottom of the GPIO header."""
+    a, b = g.pi_world(*g.gpio_xy(g.BTN_PINS[0])), g.pi_world(*g.gpio_xy(g.BTN_PINS[1]))
+    return (a[0] + b[0]) / 2, g.pi_world(0, 54.5)[2]
 
 
 def btn_wire_length():
     """Path of the button's wires, from the back of its body to the Pi's pins 5 and 9 (mm)."""
     x, z, _, ye = g.mon_btn()
-    sx, sy = btn_slot_xy()
+    px, pz = btn_pin_xz()
     zw = g.MON_Z0 + 13.0
-    pin = np.array([*g.pi_xy(*g.gpio_xy(g.BTN_PINS[0])), g.PLATE_T + g.PI_STANDOFF + 1.4 + 8.5 + g.DUPONT[1]])
-    path = [np.array([x, ye, z]), [x, ye + 1, zw], [sx, ye + 1, zw], [sx, sy, zw], [sx, sy, g.CASE_H - g.WALL - 1.0], pin]
+    pin = np.array(g.pi_world(*g.gpio_xy(g.BTN_PINS[1]), 8.5 + g.DUPONT[1]))
+    path = [np.array([x, ye, z]), [x, ye + 1, zw], [px, ye + 1, zw], [px, ye + 1, pz], pin]
     return sum(np.linalg.norm(np.subtract(path[i + 1], path[i])) for i in range(len(path) - 1))
 
 

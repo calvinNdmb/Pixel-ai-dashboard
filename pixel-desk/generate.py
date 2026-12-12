@@ -1,8 +1,11 @@
 """Pixel, retro edition: a beige 90s desktop PC that is really a Raspberry Pi 4.
 
-- The "CRT monitor" holds a 7" touch screen (Freenove 7", blue-board version, 800x480, DSI).
-- The "desktop case" holds the Raspberry Pi 4 and the wiring. Its front panel shows engraved fake buttons
-  and LEDs (v1) or holds real ones (v2, see V2_PANEL).
+- The "CRT monitor" holds a 7" touch screen (Freenove 7", blue-board version, 800x480, DSI) and, behind it, the
+  Raspberry Pi 4, screwed on the screen's own 4 brass standoffs (pi_world()).
+- The "desktop case" (the tower) holds no board any more: the power cable comes in at the bottom of its back wall
+  (a notch, PWR_IN_X) and goes up through the stand to the Pi; the Stream Deck's cable comes in through its front and
+  goes up the same way; a small USB speaker stands against its right wall, behind the side vents (SPK_BOX). Its front
+  panel shows engraved fake buttons and LEDs (v1) or holds real ones (v2, see V2_PANEL).
 - The "keyboard" is the inner module of a Stream Deck MK.2 in a printed retro keyboard.
 - The screen takes its 5 V from the Pi's GPIO with 2 Dupont wires (pins 4 and 6): no soldering anywhere.
 No moving parts. One cable: the Pi's USB-C power.
@@ -11,8 +14,8 @@ Parts (stl/), each exported in its print orientation, no supports needed:
     PixelMonitorFront.stl        bezel; the screen sits on its lip, centred by small ribs (prints face-down)
     PixelMonitorBack.stl         tapered CRT back with vents and 4 posts on the screen's brass rings (prints back-down)
     PixelStand.stl               round swivel foot under the monitor (prints top-down)
-    PixelCase.stl                desktop case shell (prints top-down)
-    PixelCaseBottom.stl          bottom plate, the Pi is screwed on it (prints flat)
+    PixelCase.stl                desktop case shell, with the power cable's notch at the bottom of its back (prints top-down)
+    PixelCaseBottom.stl          bottom plate: the speaker's fence and stops, a zip-tie anchor for the power cable (prints flat)
     PixelKeyboardBase.stl        retro keyboard that holds the Stream Deck MK.2's inner module (prints upright)
     PixelKeyboardTop.stl         beige keyboard top with the 15 key holes (prints top-down)
     PixelStreamDeckTray.stl      option: low tray for a whole, unopened Stream Deck MK.2 (prints upright)
@@ -112,8 +115,19 @@ PI_HOLE_CENTRE = (32.5, 28.0)
 # holes at y = 52.5. Pins 1-2 are at the SD-card end; even pins are on the board-edge row.
 GPIO_X1 = 3.5 + 29.0 - 9.5 * 2.54               # x of pins 1 and 2
 GPIO_Y = 52.5
-PI_STANDOFF = 5.0
-SPK_D, SPK_H = 40.0, 18.0                       # v2: 40 mm speaker
+PI_BOARD_T = 1.4
+# The Pi is behind the screen, on the 4 brass standoffs of the blue PCB (SCR_PI_POSTS: the Pi's own hole pattern,
+# 58 x 49 mm), components to the back. Seen from the front: SD card to the left (next to the screen's ribbon
+# connector), USB and Ethernet to the right, the USB-C edge up, the GPIO at the bottom. See pi_world().
+# Mini USB stereo speaker (one bar, sound and power through its USB plug: "Mini External USB Stereo Speaker",
+# 84 x 43 x 32 mm, 74 g, sold for the Pi by Adafruit, The Pi Hut, Kiwi Electronics...) [measure]
+SPK_BOX = (84.0, 43.0, 32.0)                    # length, height, depth (its 2 drivers are on the 84 x 43 face)
+SPK_CLR = 1.0                                   # play around it between the wall, the fence and the stops
+SPK_CABLE = 1168.0                              # its USB cable
+# Cables (diameters and plug sections, for the checks) [measure]
+PWR_CABLE_D = 5.0                               # the power supply's cable
+USB_CABLE_D = 4.5                               # the Stream Deck's and the speaker's cables
+PLUG_USB_A, PLUG_USB_C = (16.5, 8.5), (12.5, 7.0)   # plug overmoulds: they go up the slot one after the other
 # front-panel parts: engraved fakes in v1, real parts held by their own nuts in v2 (centres: X, Z). The real power
 # button is on the monitor (MON_BTN): the case's power button stays an engraved decor, in v2 too.
 PWR_XZ, PWR_HOLE = (76.0, 51.0), 16.2           # engraved power button with its ring (decor)
@@ -140,9 +154,17 @@ CASE_HW, CASE_Y0, CASE_D, CASE_H = 105.0, 94.5, 160.0, 64.0     # a bit wider th
 CASE_Y1 = CASE_Y0 + CASE_D
 CASE_R, CASE_CHAMFER = 4.0, 2.0
 PLATE_T = 2.4
-PI_X0 = CASE_HW - 17.0                          # X of the Pi's SD-card edge (board rotated 180 deg)
-PI_Y0 = CASE_Y1 - WALL - 2.2                    # Y of the Pi's USB-C edge (audio jack clears the wall)
-SPK_XY = (-72.0, CASE_Y1 - 32.0)                # back left
+# The power cable comes in at the bottom of the back wall, under the engraved "power supply fan": a notch open
+# downwards (the cable is laid in it before the bottom plate is screwed on, whatever its plug), then a zip tie holds
+# it on the bottom plate (2 slots and a groove under the plate), then it goes up through the stand to the Pi.
+PWR_IN_X = -45.0                                # X of the notch (under the fan)
+PWR_IN_W, PWR_IN_Z = PWR_CABLE_D + 1.0, PLATE_T + PWR_CABLE_D + 1.6   # notch width, height of its round top
+PWR_TIE_Y = CASE_Y1 - WALL - 14.0               # zip-tie anchor on the bottom plate, this far inside
+PWR_TIE = (9.0, 2.0, 4.6, 1.2)                  # slot spacing (X), slot size (X, Y), groove depth under the plate
+# The speaker stands on the bottom plate against the right wall, its drivers behind the side vents
+SIDE_VENT_Y0, SIDE_VENT_N = CASE_Y1 - 99.0, 15  # side vents: first one, how many (6 mm pitch), on both sides
+SPK_Y0 = CASE_Y1 - WALL - 14.0 - SPK_BOX[0]     # Y of the speaker's front end (its rear end clears the plate's screw)
+SPK_FENCE = (2.0, 12.0)                         # fence and stops on the bottom plate: thickness, height
 TRAY_SCREWS_X = 45.0
 SD_CABLE_X = -33.8                              # X of the Stream Deck's USB-C port (and of the cable tunnel)
 
@@ -179,7 +201,8 @@ STAND_R, STAND_H, STAND_CHAMFER = 36.0, 10.0, 3.0
 STAND_Y = 160.0                                 # under the monitor's centre of mass
 STAND_CASE_SCREWS = [(0, 24.0), (0, -24.0), (26.0, 0), (-26.0, 0)]   # relative to the stand centre
 STAND_MON_SCREWS = [(-18.0, -9.0), (18.0, -9.0), (-18.0, 9.0), (18.0, 9.0)]
-RIBBON_SLOT = (-10.0, 10.0, STAND_Y - 2.0, STAND_Y + 9.0)   # X0, X1, Y0, Y1: screen ribbon + 2 power wires
+RIBBON_SLOT = (-10.0, 10.0, STAND_Y - 2.0, STAND_Y + 9.0)   # X0, X1, Y0, Y1: the cables' way between the tower and the
+                                                            # monitor (power, Stream Deck, speaker), through the stand
 
 # monitor: everything follows the screen size
 MON_F = CASE_Y0 + 14.0                          # front face of the bezel
@@ -499,9 +522,27 @@ def build_keyboard():
 
 
 # ------------------------------------------------------------------ desktop case
-def pi_xy(hx, hy):
-    """Pi board coordinates (x from the SD-card edge, y from the USB-C edge) -> case X, Y."""
-    return PI_X0 - hx, PI_Y0 - hy
+def pi_world(hx, hy, hz=0.0, flip=False):
+    """Pi-board coordinates -> world (X, Y, Z): hx from the SD-card edge, hy from the USB-C edge, hz above the
+    component side. The Pi is screwed on the screen's 4 standoffs, components to the back: seen from the front, the
+    SD card is on the left and the USB-C edge is up. flip: the screen the other way up (180 deg)."""
+    cx, cz = screen_box()
+    k = -1.0 if flip else 1.0
+    xs, zs, _, h = SCR_PI_POSTS
+    x_sd, z_top = min(xs) - PI_HOLES[0][0], max(zs) + PI_HOLES[0][1]
+    return cx + k * (x_sd + hx), y_pcb_back() + h + PI_BOARD_T + hz, cz + k * (z_top - hy)
+
+
+def spk_box():
+    """The speaker in the tower: (x0, x1, y0, y1, z0, z1). It stands on the bottom plate, its face to the right wall."""
+    L, H, T = SPK_BOX
+    x1 = CASE_HW - WALL - 0.5
+    return x1 - T, x1, SPK_Y0, SPK_Y0 + L, PLATE_T, PLATE_T + H
+
+
+def side_vents():
+    """Y of each side vent (2 mm wide, Z 14 to 48)."""
+    return [SIDE_VENT_Y0 + 6.0 * k for k in range(SIDE_VENT_N)]
 
 
 def case_inner_box():
@@ -568,8 +609,6 @@ def build_case():
     adds = []
     for x, y in plate_screws():                                      # bottom plate screws
         adds.append(cyl(x, y, PLATE_T, CASE_H - WALL + OVER, 8.0))
-    sx, sy = SPK_XY                                                  # speaker ring (v2 speaker)
-    adds.append(ext_xy(ring(sx, sy, SPK_D + 4.4, SPK_D + 0.6), CASE_H - WALL - 4, CASE_H - WALL + OVER))
     for s in (-1, 1):                                                # bosses for the tray screws
         adds.append(slab(s * TRAY_SCREWS_X - 4, s * TRAY_SCREWS_X + 4, y0 - OVER, y0 + 3, PLATE_T + 0.5, 14))
     case = U([shell, *adds])
@@ -580,28 +619,23 @@ def build_case():
     # stand screws (from inside, up into the stand) and the screen ribbon hole
     for dx, dy in STAND_CASE_SCREWS:
         cuts.append(cyl(dx, STAND_Y + dy, CASE_H - WALL - 1, CASE_H + 1, CLEAR))
-    cuts.append(ribbon_slot(CASE_H - WALL - 1, CASE_H + 1))
-    # speaker slots in the top
-    for k in range(6):
-        y = sy - 13 + 5.2 * k
-        cuts.append(slab(sx - 15, sx + 15, y, y + 2.2, CASE_H - WALL - 1, CASE_H + 1))
+    cuts.append(ribbon_slot(CASE_H - WALL - 1, CASE_H + 1))         # the cables' way up to the Pi, behind the screen
     # tray screws + Stream Deck cable through the front wall
     for s in (-1, 1):
         cuts.append(cyl_y(s * TRAY_SCREWS_X, TRAY_SCREW_Z, CASE_Y0 - 1, y0 + 4, CLEAR))
     cuts.append(slab(SD_CABLE_X - 7, SD_CABLE_X + 7, CASE_Y0 - 1, y0 + 1, 3.0, 13.0))
-    # Pi USB-C power through the back wall
-    ux, _ = pi_xy(11.2, 0)
-    uz = PLATE_T + PI_STANDOFF + 1.4 + 1.6
-    cuts.append(slab(ux - 6.8, ux + 6.8, y1 - 1, CASE_Y1 + 1, uz - 4.2, uz + 4.2))
+    # the power cable's notch at the bottom of the back wall: open downwards, round top (the case prints upside down)
+    hw, zr = PWR_IN_W / 2, PWR_IN_Z - PWR_IN_W / 2
+    cuts += [slab(PWR_IN_X - hw, PWR_IN_X + hw, y1 - 1, CASE_Y1 + 1, -1, zr),
+             cyl_y(PWR_IN_X, zr, y1 - 1, CASE_Y1 + 1, PWR_IN_W)]
     # "power supply fan" on the back: a circle of small holes
     for r_, n_ in ((5.0, 8), (10.0, 14), (15.0, 20)):
         for k in range(n_):
             t = 2 * np.pi * k / n_
             cuts.append(cyl_y(-45 + r_ * cos(t), 32 + r_ * sin(t), y1 - 1, CASE_Y1 + 1, 2.4, sections=12))
-    # side vents
+    # side vents (the speaker's drivers are behind the right ones)
     for s in (-1, 1):
-        for k in range(11):
-            y = CASE_Y1 - 75 + 6 * k
+        for y in side_vents():
             cuts.append(slab(min(s * (CASE_HW + 1), s * (CASE_HW - WALL - 1)), max(s * (CASE_HW + 1), s * (CASE_HW - WALL - 1)),
                              y, y + 2.0, 14, 48))
     # front panel: engraved CD-ROM and floppy bays; buttons and LEDs engraved (v1) or real holes (v2)
@@ -625,17 +659,23 @@ def build_case():
 def build_case_bottom():
     x0, x1, y0, y1 = case_inner_box()
     plate = ext_xy(box(x0 + 0.2, y0 + 0.2, x1 - 0.2, y1 - 0.2), 0, PLATE_T)
-    adds = [cyl(*pi_xy(hx, hy), PLATE_T - OVER, PLATE_T + PI_STANDOFF, 6.0) for hx, hy in PI_HOLES]
+    # the speaker's place against the right wall: a fence along it and a stop at each end
+    sx0, sx1, sy0, sy1, _, _ = spk_box()
+    t, h = SPK_FENCE
+    c = SPK_CLR
+    zf = (PLATE_T - OVER, PLATE_T + h)
+    adds = [slab(sx0 - c - t, sx0 - c, sy0 + 10, sy1 - 10, *zf),                    # fence
+            slab(sx0 + 2, sx0 + 18, sy0 - c - t, sy0 - c, *zf),                     # front stop
+            slab(sx0 + 2, sx0 + 18, sy1 + c, sy1 + c + t, *zf)]                     # rear stop
     plate = U([plate, *adds])
     cuts = []
-    for hx, hy in PI_HOLES:
-        x, y = pi_xy(hx, hy)
-        cuts.append(cyl(x, y, PLATE_T - 1.0, PLATE_T + PI_STANDOFF + 1, PILOT))
     for x, y in plate_screws():
         cuts += [cyl(x, y, -1, PLATE_T + 1, CLEAR), cyl(x, y, -1, CBORE_H, CBORE_D)]
-    for k in range(6):                                               # vents under the Pi, between its standoffs
-        y = PI_Y0 - 46 + 7 * k
-        cuts.append(slab(PI_X0 - 82, PI_X0 - 17, y, y + 3.0, -1, PLATE_T + 1))
+    # zip-tie anchor for the power cable, just inside its notch: 2 slots through the plate, a groove under it
+    dx, wx, wy, gd = PWR_TIE
+    for s_ in (-1, 1):
+        cuts.append(slab(PWR_IN_X + s_ * dx / 2 - wx / 2, PWR_IN_X + s_ * dx / 2 + wx / 2, PWR_TIE_Y - wy / 2, PWR_TIE_Y + wy / 2, -1, PLATE_T + 1))
+    cuts.append(slab(PWR_IN_X - dx / 2 - wx / 2, PWR_IN_X + dx / 2 + wx / 2, PWR_TIE_Y - wy / 2, PWR_TIE_Y + wy / 2, -1, gd))
     for x, y in case_feet():                                         # rubber feet next to the screws
         cuts.append(cyl(x, y, -1, 1.0, 10.5))
     return single(D(plate, *cuts), "PixelCaseBottom")
@@ -797,7 +837,7 @@ def build_monitor():
     for dx, dy in STAND_MON_SCREWS:                               # through the block: no thin cap to print
         if STAND_Y + dy > f + BEZ_D:
             bcuts.append(cyl(dx, STAND_Y + dy, z0 - 1, z0 + 11, PILOT))
-    bcuts.append(ribbon_slot(z0 - 1, z0 + 11))                     # screen ribbon and power wires, into the stand
+    bcuts.append(ribbon_slot(z0 - 1, z0 + 11))                     # the cables from the tower, up to the Pi
     c0, c1 = cup_y()
     for px, pz in scr_holes(cx, cz):                                # the cups over the brass rings
         bcuts.append(cyl_y(px, pz, c0 - 1, c1, SCR_CUP_D))

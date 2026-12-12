@@ -32,7 +32,7 @@ FAILS = []
 THIN_OK = {"PixelKeyboardLeds": "the translucent LED bar is 0.8 mm thick on purpose (light guide)"}
 
 # bought parts, for the stability estimate (grams)
-SCREEN_G, PI_G, SD_MODULE_G, CABLES_G = 250.0, 70.0, 120.0, 40.0   # screen [measure]
+SCREEN_G, PI_G, SD_MODULE_G, CABLES_G, SPEAKER_G = 250.0, 70.0, 120.0, 40.0, 74.0   # screen [measure]
 
 
 def check(ok, label, detail=""):
@@ -283,8 +283,8 @@ def posts_ok(asm, prn):
 
 def power_button_ok(asm):
     """The real 12 mm power button on the monitor's chin: the hole, hidden by the head; a front wall for its nut
-    and a pocket behind it; the button and its wires clear of the screen (both ways up), the posts, the tabs and
-    the stand; its wires are long enough with a Dupont extension."""
+    and a pocket behind it; the button and its wires clear of the screen, the Pi behind it, the posts, the tabs and
+    the stand; its wires reach the Pi's pins."""
     bezel, back = asm["PixelMonitorFront"], asm["PixelMonitorBack"]
     x, z, yf, ye = g.mon_btn()
     f = g.MON_F
@@ -307,10 +307,9 @@ def power_button_ok(asm):
           f"{bot:.1f} mm of bezel under the pocket, {top:.1f} mm to the glass pocket")
     btn = mocks.power_button()
     others = {"bezel": bezel, "back": back, "stand": asm["PixelStand"], "case": asm["PixelCase"],
-              **{f"ribbon/{k}": m for k, m in mocks.ribbon_bundle().items()}}
-    for flip in (False, True):
-        for k, m in mocks.monitor_screen(flip).items():
-            others[f"screen{'*' if flip else ''}/{k}"] = m
+              **{f"cables/{k}": m for k, m in mocks.cable_bundle().items()},
+              **{f"screen/{k}": m for k, m in mocks.monitor_screen().items()},
+              **{f"pi/{k}": m for k, m in mocks.pi_blocks().items()}}
     bad = []
     for k, m in btn.items():
         for o, mm in others.items():
@@ -319,12 +318,12 @@ def power_button_ok(asm):
             if ov(m, mm) > 0.01:
                 bad.append(f"{k} x {o}")
     check(not bad and ov(btn["button_body"], bezel) < 0.01, "power button (head, body, nut) and its 2 wires vs bezel, CRT back "
-          "and its posts, tabs, stand, screen + connectors (both ways up), ribbon", "; ".join(bad))
+          "and its posts, tabs, stand, screen + connectors, the Pi and its plugs, the cables", "; ".join(bad))
     L = mocks.btn_wire_length()
     ext = 200.0
     check(L + 30.0 <= g.BTN_LEAD + ext, "power button wires: long enough with a 20 cm Dupont extension",
-          f"path about {L:.0f} mm + 30 mm (button -> ribbon slot -> stand -> case -> Pi pins {g.BTN_PINS[0]} and "
-          f"{g.BTN_PINS[1]}): the {g.BTN_LEAD / 10:.0f} cm leads + 20 cm Dupont wires joined by 2 Wago")
+          f"path about {L:.0f} mm + 30 mm (button -> along the monitor's floor -> up to the Pi's pins {g.BTN_PINS[0]} and "
+          f"{g.BTN_PINS[1]}, behind the screen): the {g.BTN_LEAD / 10:.0f} cm leads + 20 cm Dupont wires joined by 2 Wago")
 
 
 def mount_test(prn):
@@ -377,14 +376,62 @@ def run(v2):
                 bad.append(f"{a} x {b}: {v}")
     check(not bad, f"no overlap between the {len(names)} assembled printed parts", "; ".join(bad))
 
+    # the Pi behind the screen, on its standoffs (the screen the designed way up, and the other way up)
     pis = mocks.pi_blocks()
-    bad = [f"{k}: {ov(m, asm['PixelCase'])}/{ov(m, asm['PixelCaseBottom'])}" for k, m in pis.items()
-           if max(ov(m, asm["PixelCase"]), ov(m, asm["PixelCaseBottom"])) > 0.01]
-    check(not bad, "Pi 4 (ports, heatsink, SD card, GPIO, DSI) + plugs (Stream Deck, mic, USB-C, 4 Dupont) vs case / bottom",
-          "; ".join(bad))
+    mon_parts = {k: asm[k] for k in ("PixelMonitorFront", "PixelMonitorBack", "PixelStand")}
+    for flip in (False, True):
+        pf = mocks.pi_blocks(flip=flip)
+        scr_parts = {f"screen/{k}": m for k, m in mocks.monitor_screen(flip).items() if k != "ribbon_fold"}
+        no_overlap(pf, {**mon_parts, **scr_parts},
+                   "Pi 4 behind the screen (ports, 25 mm heatsink, SD card, GPIO) + plugs (Stream Deck and speaker on 90 deg USB-A "
+                   "adapters, mic, USB-C on a 90 deg adapter, 4 Dupont) vs bezel, CRT back and its posts, stand, screen" + (" (the other way up)" if flip else ""))
+    xs_, zs_, _, _ = g.SCR_PI_POSTS
+    holes_w = [g.pi_world(hx, hy, -g.PI_BOARD_T) for hx, hy in g.PI_HOLES]
+    posts_w = [(g.screen_box()[0] + x, g.screen_box()[1] + z) for x in xs_ for z in zs_]
+    off = max(min(np.hypot(h[0] - px, h[2] - pz) for px, pz in posts_w) for h in holes_w)
+    seat = abs(holes_w[0][1] - (g.y_pcb_back() + g.SCR_PI_POSTS[3]))
+    check(off < 0.05 and seat < 0.01, "the Pi's 4 holes are on the screen's 4 standoffs (58 x 49 mm), its underside on their tips",
+          f"worst offset {off:.2f} mm; standoffs {g.SCR_PI_POSTS[3]:.0f} mm high (SCR_PI_POSTS)")
+    hw_pi, top_pi = g.back_size(pis["plug_streamdeck_adapter"].bounds[1][1])
+    port_x = pis["usb2"].bounds[1][0]
+    straight = hw_pi - g.WALL - port_x
+    side = hw_pi - g.WALL - max(m.bounds[1][0] for k, m in pis.items() if k.startswith("plug_"))
+    above = g.MON_Z0 + g.back_size(pis["plug_power_adapter"].bounds[1][1])[1] - g.WALL - pis["plug_power_adapter"].bounds[1][2]
+    under = min(pis["plug_streamdeck"].bounds[0][2], pis["plug_speaker"].bounds[0][2]) - (g.MON_Z0 + g.WALL)
+    check(side >= 10.0 and above >= 10.0 and under >= 5.0, "room for the plugs, on 90 deg adapters: USB to the right wall and down to the floor, USB-C under the top",
+          f"{side:.0f} mm from the USB adapters to the wall, their plugs end {under:.0f} mm above the floor; {above:.0f} mm over the "
+          f"USB-C adapter. Straight plugs would not do: {straight:.0f} mm from the USB ports to the wall, "
+          f"{g.MON_Z0 + top_pi - g.WALL - pis['usbc'].bounds[1][2]:.0f} mm over the USB-C port (a plug and its cable need about 40)")
+    # the speaker in the tower
     spk = mocks.speaker()
-    check(ov(spk, asm["PixelCase"]) < 0.01 and sum(ov(spk, m) for m in pis.values()) < 0.01,
-          "40 mm speaker (v2) under its slots vs case / Pi")
+    case, plate = asm["PixelCase"], asm["PixelCaseBottom"]
+    sx0, sx1, sy0, sy1, sz0, sz1 = g.spk_box()
+    vents = g.side_vents()
+    open_y = sum(max(0.0, min(y + 2.0, sy1) - max(y, sy0)) for y in vents)
+    covered = min(vents) <= sy0 + 6.0 and max(vents) + 2.0 >= sy1 - 6.0 and sz1 >= 40.0
+    fence = g.slab(sx0 - g.SPK_CLR - 1.0, sx0 - g.SPK_CLR - 0.5, sy0 + 20, sy1 - 20, g.PLATE_T + 1.0, g.PLATE_T + g.SPK_FENCE[1] - 1.0)
+    check(ov(spk, case) < 0.01 and ov(spk, plate) < 0.01 and ov(fence, plate) / fence.volume > 0.95 and covered
+          and sz1 <= g.CASE_H - g.WALL - 5.0,
+          "mini USB speaker in the tower: on the bottom plate, held by its fence and 2 stops, its face behind the right side vents",
+          f"{g.SPK_BOX[0]:.0f} x {g.SPK_BOX[1]:.0f} x {g.SPK_BOX[2]:.0f} mm (SPK_BOX), {g.SPK_CLR} mm of play; "
+          f"{len([y for y in vents if sy0 <= y <= sy1])} vents in front of it ({open_y:.0f} mm open along its {g.SPK_BOX[0]:.0f} mm); "
+          f"{g.CASE_H - g.WALL - sz1:.0f} mm free above it")
+    # the power cable's way in: the notch at the bottom of the back wall, and its zip-tie anchor
+    y1c = g.CASE_Y1
+    probe = g.cyl_y(g.PWR_IN_X, g.PLATE_T + g.PWR_CABLE_D / 2 + 0.3, y1c - g.WALL - 0.5, y1c + 0.5, g.PWR_CABLE_D)
+    lay_in = g.slab(g.PWR_IN_X - g.PWR_CABLE_D / 2, g.PWR_IN_X + g.PWR_CABLE_D / 2, y1c - g.WALL - 0.5, y1c + 0.5, -0.5, g.PLATE_T + 1.0)
+    dxt, wxt, wyt, gdt = g.PWR_TIE
+    tie = [g.slab(g.PWR_IN_X + s_ * dxt / 2 - 0.6, g.PWR_IN_X + s_ * dxt / 2 + 0.6, g.PWR_TIE_Y - 1.8, g.PWR_TIE_Y + 1.8, -0.5, g.PLATE_T + 0.5)
+           for s_ in (-1, 1)]
+    bridge = g.slab(g.PWR_IN_X - 2.0, g.PWR_IN_X + 2.0, g.PWR_TIE_Y - 1.5, g.PWR_TIE_Y + 1.5, gdt + 0.05, g.PLATE_T - 0.05)
+    check(ov(probe, case) < 0.01 and ov(lay_in, case) < 0.01 and sum(ov(t_, plate) for t_ in tie) < 0.01
+          and ov(bridge, plate) / bridge.volume > 0.95 and g.PLATE_T - gdt >= 1.2,
+          "power cable: a notch at the bottom of the tower's back wall (open downwards: the cable is laid in), a zip-tie anchor inside",
+          f"X {g.PWR_IN_X:+.0f} mm, under the engraved fan; {g.PWR_IN_W:.0f} mm wide, {g.PWR_IN_Z:.0f} mm high, for a "
+          f"{g.PWR_CABLE_D:.0f} mm cable (PWR_CABLE_D); the tie's 2 slots are {g.CASE_Y1 - g.PWR_TIE_Y:.0f} mm inside, "
+          f"{g.PLATE_T - gdt:.1f} mm of plate between them")
+    no_pi = g.slab(-g.CASE_HW + g.WALL + 1, g.CASE_HW - g.WALL - 1, y1c - g.WALL + 0.3, y1c - 0.3, g.PWR_IN_Z + 1.0, 14.0)
+    check(ov(no_pi, case) / no_pi.volume > 0.999, "the tower's back wall is whole above the notch (no more USB-C opening: the Pi is behind the screen)")
 
     body, keys, conn, plug = mocks.sd_module()
     base, top = asm["PixelKeyboardBase"], asm["PixelKeyboardTop"]
@@ -403,14 +450,14 @@ def run(v2):
         fp = mocks.front_parts()
         bad = []
         for k, m in fp.items():
-            for other, mm in [("case", asm["PixelCase"]), ("kb base", base), ("kb top", top), ("speaker", spk)] + list(pis.items()):
+            for other, mm in [("case", asm["PixelCase"]), ("bottom", asm["PixelCaseBottom"]), ("kb base", base), ("kb top", top), ("speaker", spk)] + list(mocks.cable_bundle().items()):
                 if ov(m, mm) > 0.01:
                     bad.append(f"{k} x {other}")
         for i, a in enumerate(list(fp)):
             for b in list(fp)[i + 1:]:
                 if ov(fp[a], fp[b]) > 0.01:
                     bad.append(f"{a} x {b}")
-        check(not bad, "v2 front parts (Turbo, RGB LED, 2 LED holders) vs case / keyboard / speaker / Pi / each other",
+        check(not bad, "v2 front parts (Turbo, RGB LED, 2 LED holders) vs case / bottom / keyboard / speaker / cables / each other",
               "; ".join(bad))
         strip = mocks.kb_led_strip()
         bar = asm["PixelKeyboardLeds"]
@@ -457,37 +504,64 @@ def run(v2):
     check("PixelScreenPowerAdapter" not in prn and "PixelScreenPowerAdapter" not in asm,
           "no faux Pi: the screen takes its 5 V from 2 Dupont wires on its white connector")
 
-    # ---------------------------------------------------------------- ribbon slot and cable lengths
+    # ---------------------------------------------------------------- cables: the slot and the lengths
     print("-- cables")
-    bundle = mocks.ribbon_bundle()
+    bundle = mocks.cable_bundle()
     no_overlap(bundle, {k: asm[k] for k in ("PixelCase", "PixelStand", "PixelMonitorBack", "PixelMonitorFront")},
-               "DSI ribbon + 4 Dupont plugs (screen power, power button) pass through the slots (monitor floor, stand, case top)")
-    yb = g.y_pcb_back()
+               "3 cables (power, Stream Deck, speaker) go up through the slots (case top, stand, monitor floor)")
+    bl = list(bundle.values())
+    check(all(ov(a_, b_) < 0.01 for i_, a_ in enumerate(bl) for b_ in bl[i_ + 1:]), "the 3 cables fit side by side in the slot")
     x0s, x1s, y0s, y1s = g.RIBBON_SLOT
+    sw_, sd_ = x1s - x0s, y1s - y0s
+    plugs = {"USB-A": g.PLUG_USB_A, "USB-C": g.PLUG_USB_C}
+    check(all(a_ + 1.0 <= sw_ and b_ + 1.0 <= sd_ for a_, b_ in plugs.values()),
+          "each plug goes up the slot (one after the other): Stream Deck and speaker USB-A, the power supply's USB-C",
+          f"slot {sw_:.0f} x {sd_:.0f} mm; " + ", ".join(f"{k} {a_} x {b_} mm" for k, (a_, b_) in plugs.items()))
+    yb = g.y_pcb_back()
     slot_top = np.array([(x0s + x1s) / 2, (y0s + y1s) / 2, z0 + 11.0])
     slot_bot = np.array([slot_top[0], slot_top[1], g.CASE_H - g.WALL - 1.0])
-    pi_dsi = np.array([*g.pi_xy(3.1, 27.5), g.PLATE_T + g.PI_STANDOFF + 1.4 + 5.5])
-    pi_pin = np.array([*g.pi_xy(*g.gpio_xy(g.SCR_PWR_PINS[0])), g.PLATE_T + g.PI_STANDOFF + 1.4 + 8.5 + g.DUPONT[1]])
+    length = lambda path: sum(np.linalg.norm(np.subtract(path[i_ + 1], path[i_])) for i_ in range(len(path) - 1))   # noqa: E731
+    low = 8.0                                                        # on the tower's floor
+    # Stream Deck: module's plug -> tunnel -> the hole in the tower's front -> slot -> the Pi's USB port
+    cu, cv = g.module_uv(*g.MOD_CONN)
+    p_mod = g.kb_world(cu, cv, -g.MOD_T - g.MOD_CONN_DEPTH - 4.0)
+    usb = np.array(pis["plug_streamdeck"].bounds)
+    p_usb = [(usb[0][0] + usb[1][0]) / 2, (usb[0][1] + usb[1][1]) / 2, usb[0][2]]     # the plug's cable end, turned down
+    L_sd = length([p_mod, [g.SD_CABLE_X, p_mod[1], low], [g.SD_CABLE_X, g.CASE_Y0 + g.WALL, low], [slot_bot[0], slot_bot[1], low],
+                   slot_bot, slot_top, [p_usb[0], slot_top[1], slot_top[2]], [p_usb[0], slot_top[1], p_usb[2]], p_usb])
+    check(L_sd + 40.0 <= 500.0, "a 50 cm cable is long enough for the Stream Deck (a 30 cm one is not any more)",
+          f"path about {L_sd:.0f} mm + 40 mm: keyboard -> tower front -> slot -> the Pi's USB port behind the screen")
+    # power: the notch -> zip tie -> slot -> the 90 deg adapter on the Pi's USB-C port
+    pw = np.array(pis["plug_power"].bounds)
+    p_pw = [pw[0][0], (pw[0][1] + pw[1][1]) / 2, (pw[0][2] + pw[1][2]) / 2]
+    L_pw = length([[g.PWR_IN_X, g.CASE_Y1, low], [g.PWR_IN_X, g.PWR_TIE_Y, low], [slot_bot[0], slot_bot[1], low], slot_bot, slot_top,
+                   [p_pw[0], slot_top[1], slot_top[2]], [p_pw[0], slot_top[1], p_pw[2]], p_pw])
+    check(L_pw + 60.0 <= 600.0, "the power cable: about half a metre of it is inside Pixel",
+          f"path about {L_pw:.0f} mm + 60 mm from the notch to the Pi: the official supply's 1.5 m cable keeps about "
+          f"{(1500 - L_pw - 60) / 1000:.1f} m outside")
+    # speaker: from its place in the tower to the Pi's USB port
+    sx0, sx1, sy0, sy1, sz0, sz1 = g.spk_box()
+    L_spk = length([[sx0, sy0, low], [slot_bot[0], slot_bot[1], low], slot_bot, slot_top, [p_usb[0], slot_top[1], slot_top[2]],
+                    [p_usb[0], slot_top[1], p_usb[2]], p_usb])
+    check(L_spk + 60.0 <= g.SPK_CABLE, "the speaker's own cable reaches the Pi (the rest is coiled in the tower)",
+          f"path about {L_spk:.0f} mm of its {g.SPK_CABLE:.0f} mm")
+    # the screen's ribbon and its 5 V wires stay inside the monitor: connector to connector, a few centimetres
     Ls, Lws = [], []
     for flip in (False, True):
         sp = mocks.scr_spots(flip)
         dx, dz, dw = sp["dsi"][0], sp["dsi"][1], sp["dsi"][2]
         p_conn = np.array([cx + dx - sp["k"] * dw / 2, yb + 1.5, cz + dz])
-        p_fold = p_conn + [-sp["k"] * 8.0, 8.0, 0]
-        # out of the connector, folded back, then down to the slot in the monitor's floor (folded at 45 deg on the
-        # way: the 40 mm allowance covers the folds)
-        path = [p_conn, p_fold, slot_top, slot_bot, pi_dsi]
-        Ls.append(sum(np.linalg.norm(np.subtract(path[i + 1], path[i])) for i in range(len(path) - 1)))
+        p_fold = p_conn + [-sp["k"] * 8.0, 0, 0]
+        pd = np.array(g.pi_world(3.1, 27.5, 5.5, flip))
+        Ls.append(length([p_conn, p_fold, [p_fold[0], pd[1] + 6.0, p_fold[2]], [pd[0], pd[1] + 6.0, pd[2]], pd]))
         px_, pz_ = sp["pwr"][0], sp["pwr"][1]
         p_plug = np.array([cx + px_, yb + g.SCR_PWR[4], cz + pz_])
-        low = z0 + g.WALL + 3.0
-        wpath = [p_plug, [p_plug[0], p_plug[1] + 6, low], [slot_top[0], slot_top[1], low], slot_top + [0, 2, 0],
-                 slot_bot + [0, 2, 0], pi_pin]
-        Lws.append(sum(np.linalg.norm(np.subtract(wpath[i + 1], wpath[i])) for i in range(len(wpath) - 1)))
+        pin = np.array(g.pi_world(*g.gpio_xy(g.SCR_PWR_PINS[1]), 8.5 + g.DUPONT[1], flip))
+        Lws.append(length([p_plug, [p_plug[0], pin[1], p_plug[2]], [pin[0], pin[1], p_plug[2]], pin]))
     L, Lw = max(Ls), max(Lws)
-    check(L + 40.0 <= 300.0, "a 300 mm DSI ribbon is long enough (screen either way up)",
-          f"path about {L:.0f} mm + 40 mm for the folds and connectors")
-    check(Lw + 30.0 <= 400.0, "40 cm Dupont wires are long enough (white connector -> Pi pins 4 and 6)", f"path about {Lw:.0f} mm")
+    check(L + 20.0 <= 100.0, "the screen's ribbon is short now: the Pi's DISPLAY connector is next to the screen's",
+          f"path about {L:.0f} mm + 20 mm for the folds: a 10 cm ribbon is enough (no more 300 mm ribbon)")
+    check(Lw + 30.0 <= 200.0, "20 cm Dupont wires are long enough (white connector -> Pi pins 4 and 6)", f"path about {Lw:.0f} mm")
 
     # ---------------------------------------------------------------- print files
     print("-- print files (Bambu Lab P2S, 256 mm cube)")
@@ -533,6 +607,7 @@ def run(v2):
     masses.append((PI_G, mocks.pi_blocks(False)["board"].center_mass))
     masses.append((SD_MODULE_G, body.center_mass))
     masses.append((CABLES_G, np.array([0.0, g.CASE_Y0 + g.CASE_D / 2, 20.0])))
+    masses.append((SPEAKER_G, spk.center_mass))
     M = sum(mm for mm, _ in masses)
     com = sum(mm * np.asarray(c) for mm, c in masses) / M
     y_axis = max(y for _, y in g.case_feet()) + 5.0          # rear rubber feet, back edge
