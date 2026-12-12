@@ -23,6 +23,10 @@ Parts (stl/), each exported in its print orientation, no supports needed:
     ScreenMountTest.stl          the bezel's glass zone cut short: window, pocket with its ribs, rim as deep as
                                  tape + glass + PCB, back open (prints face-down, quick)
     ScreenPostTest.stl           one short post with the real cup, to try on a brass ring of the screen (prints upright)
+    ScreenSandwichFront.stl      the sandwich test, front: ScreenMountTest with 4 columns for the back's screws (prints face-down)
+    ScreenSandwichBack.stl       the sandwich test, back: an open frame with the 4 real posts and cups, screwed on the columns.
+                                 It clamps the screen like the real monitor does, with the Pi on its back and its plugs in
+                                 (prints flat, posts up)
     StreamDeckFitTest.stl        the keyboard top's key field on a short rim of the module pocket: press it on the
                                  bare Stream Deck module to check the 15 key windows before the keyboard (prints flat)
   v2 only (V2_PANEL = True):
@@ -104,6 +108,15 @@ SCR_RIBS = dict(x=[-50.0, 50.0], z=[-25.0, 25.0])   # rib positions on the top/b
 SMT_LIP = 2.0                                   # lip in front of the tape (the real bezel's is FUNNEL deep)
 SMT_WALL = 2.0                                  # rim around the glass pocket
 SMT_MARGIN = 0.4                                # the rim is this much deeper than tape + glass + PCB
+
+# The sandwich test (ScreenSandwichFront + ScreenSandwichBack): the screen clamped between the real window and the 4
+# real posts, before printing the monitor. The back is an open frame, so that the Pi stays on the screen's back
+# with everything plugged in. Its plate is SW_PLATE behind the PCB (more than SCR_BACK_FREE: nothing touches the
+# PCB's parts), on 4 columns of the front; 4 M2.5 x 8 screws from behind.
+SW_PLATE, SW_PLATE_T = 16.0, 4.0                # plate: distance behind the PCB's back, thickness
+SW_BAND = 14.0                                  # width of the frame around the opening (the posts are in its corners)
+SW_COL, SW_COL_Z = 10.0, 30.0                   # columns on both sides: section, height above and below the centre
+SW_NOTCH = (48.0, 71.0)                         # gap in the bottom band (X0, X1): the 2 USB plugs turned down pass here
 
 SCR_PWR_PINS = (4, 6)                           # the screen's 5 V and GND Dupont wires go on these Pi pins
 
@@ -933,6 +946,40 @@ def build_mount_test():
     return single(D(U([lip, rim]), cut), "ScreenMountTest")
 
 
+def sw_cols():
+    """Centres (X, Z) of the sandwich test's 4 columns, in the local screen frame."""
+    pw, _ = scr_pocket()
+    x = pw / 2 + SMT_WALL + SW_COL / 2 - 0.5
+    return [(sx * x, sz * SW_COL_Z) for sx in (-1, 1) for sz in (-1, 1)]
+
+
+def build_sandwich_test():
+    """The sandwich test, in the local screen frame (glass centre at X = Z = 0, lip's back face at Y = 0): (front, back).
+    front: ScreenMountTest plus 4 columns up to the back's plate, each with a pilot hole for an M2.5 x 8 screw.
+    back: a flat open frame on the columns, with the 4 real posts and cups on the screen's brass rings (the same
+    squeeze as in the monitor). Everything behind the PCB stays free and reachable: the Pi on its standoffs, its plugs
+    (a gap in the bottom band lets the 2 USB plugs through), the ribbon, the wires."""
+    pw, ph = scr_pocket()
+    yp = TAPE_T + SCR_T + SW_PLATE                                    # the plate's front face = the columns' tops
+    h = SW_COL / 2
+    cols = [slab(x - h, x + h, -SMT_LIP, yp, z - h, z + h) for x, z in sw_cols()]
+    front = D(U([build_mount_test(), *cols]), *[cyl_y(x, z, yp - 9.0, yp + 1.0, PILOT) for x, z in sw_cols()])
+    outer = rrect(pw + 2 * SMT_WALL, ph + 2 * SMT_WALL, SMT_WALL + 0.5)
+    ears = [rrect(SW_COL + 0.5, SW_COL, 1.5, x, z) for x, z in sw_cols()]
+    hole = rrect(pw - 2 * SW_BAND, ph - 2 * SW_BAND, 4.0)
+    notch = box(SW_NOTCH[0], -ph, SW_NOTCH[1], 0.0)
+    plate = ext_xz(unary_union([outer, *ears]).difference(hole).difference(notch), yp, yp + SW_PLATE_T)
+    tip = TAPE_T + SCR_T + SCR_NUT_H
+    c0, c1 = tip - SCR_SQUEEZE - SCR_CUP_H, tip - SCR_SQUEEZE         # the cups: as cup_y(), in the local frame
+    posts = [cyl_y(x, z, c0, yp + OVER, SCR_POST_D) for x, z in scr_holes()]
+    cuts = [cyl_y(x, z, c0 - 1.0, c1, SCR_CUP_D) for x, z in scr_holes()]
+    cuts += [cyl_y(x, z, yp - 1.0, yp + SW_PLATE_T + 1.0, CLEAR) for x, z in sw_cols()]
+    mark = affinity.scale(text_centred("HAUT", 5.0, 0, ph / 2 + SMT_WALL - SW_BAND / 2 - 1.0), xfact=-1.0, origin=(0, 0))
+    cuts += [ext_xz(g_, yp + SW_PLATE_T - 0.6, yp + SW_PLATE_T + 1.0) for g_ in parts_of(mark)]   # read from behind
+    back = D(U([plate, *posts]), *cuts)
+    return single(front, "ScreenSandwichFront"), single(back, "ScreenSandwichBack")
+
+
 def build_post_test():
     """ScreenPostTest (prints upright): a short post with the real cup, to try on a brass ring of the screen."""
     h, t = 10.0, 1.6
@@ -986,6 +1033,8 @@ def build_all():
         "ScreenFitTest": build_fit_test(),
         "ScreenMountTest": pose(build_mount_test(), "face_down"),
         "ScreenPostTest": build_post_test(),
+        "ScreenSandwichFront": pose(build_sandwich_test()[0], "face_down"),
+        "ScreenSandwichBack": pose(build_sandwich_test()[1], "back_down"),
         "StreamDeckFitTest": pose(build_sd_fit_test(), "top_down"),
     }
     if V2_PANEL:

@@ -261,6 +261,34 @@ def do_posts(out_dir):
     sheet(out_dir / "preview-posts.png", [im1, im2], ["L'arrière du moniteur : 4 poteaux", "En coupe : l'écran tenu entre le cadre et les poteaux"], 1100)
 
 
+def do_sandwich(out_dir):
+    """The sandwich test, seen from behind: opened (front, screen with the Pi on its back, back frame), and closed
+    with everything plugged in."""
+    _, _, scr, *_ = scene()
+    front, back = g.build_sandwich_test()
+    cx, cz = g.screen_box()
+    front.apply_translation([cx, g.y_lip(), cz]); back.apply_translation([cx, g.y_lip(), cz])
+    grey = (0.80, 0.80, 0.84)
+    screen = [(scr["glass"], DARK)] + screen_back(scr)
+    pi = pi_parts()
+    view, lit = (-0.55, -0.72, -0.42), (-0.3, 0.6, 0.7)
+    opened = [(front, grey)] + [(mv(m, dy=30), c) for m, c in screen + pi] + [(mv(back, dy=95), grey)]
+    im1, p1 = render(opened, view, (1150, 900), light=lit, pad=70)
+    (hx, hz) = g.scr_holes(cx, cz)[1]
+    label(im1, p1, (hx, g.cup_y()[0] + 95, hz), "4 poteaux à coupelle,\nles mêmes que dans le moniteur", -40, -210, (150, 110, 30))
+    xcol, zcol = g.sw_cols()[3]
+    label(im1, p1, (cx + xcol, g.y_pcb_back() + g.SW_PLATE, cz + zcol), "4 colonnes :\nle dos se visse dessus", 30, -210, (60, 60, 60))
+    hs = mocks.pi_blocks()["heatsink"].bounds
+    label(im1, p1, ((hs[0][0] + hs[1][0]) / 2, hs[1][1] + 30, hs[1][2]), "Le Pi, vissé sur\nles entretoises de l'écran", 170, -170, (30, 130, 60))
+    closed = [(front, grey), (back, grey)] + screen + pi
+    im2, p2 = render(closed, view, (1150, 900), light=lit, pad=70)
+    ub = mocks.pi_blocks()["plug_streamdeck"].bounds
+    label(im2, p2, ((ub[0][0] + ub[1][0]) / 2, ub[1][1], ub[0][2]), "Les 2 prises USB coudées\npassent dans l'encoche", 130, 20, (60, 60, 70))
+    pb = mocks.pi_blocks()["plug_power"].bounds
+    label(im2, p2, (pb[0][0], pb[1][1], pb[1][2]), "Alimentation sur\nl'adaptateur USB-C coudé", -560, -150, (30, 30, 30))
+    sheet(out_dir / "preview-sandwich.png", [im1, im2], ["Test sandwich, ouvert (vu de l'arrière)", "Fermé et vissé, tout branché"], 1150)
+
+
 def do_sdtest(out_dir):
     """The Stream Deck fit test: as printed, and pressed onto the bare module (keys through the windows)."""
     _, prn, *_ = scene()
@@ -297,11 +325,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ui", type=Path, default=HERE / "ui", help="folder with the app screenshots")
     ap.add_argument("--out", type=Path, default=HERE.parent, help="where to write the PNG files")
-    ap.add_argument("--only", choices=["preview", "inside", "tower", "print", "posts", "sdtest", "v2"])
+    ap.add_argument("--only", choices=["preview", "inside", "tower", "print", "posts", "sandwich", "sdtest", "v2"])
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     jobs = {"preview": lambda: do_preview(a.out, a.ui), "inside": lambda: do_inside(a.out, a.ui), "tower": lambda: do_tower(a.out), "print": lambda: do_print(a.out),
-            "posts": lambda: do_posts(a.out), "sdtest": lambda: do_sdtest(a.out), "v2": lambda: do_v2(a.out)}
+            "posts": lambda: do_posts(a.out), "sandwich": lambda: do_sandwich(a.out), "sdtest": lambda: do_sdtest(a.out), "v2": lambda: do_v2(a.out)}
     for k, job in jobs.items():
         if a.only in (None, k):
             job()

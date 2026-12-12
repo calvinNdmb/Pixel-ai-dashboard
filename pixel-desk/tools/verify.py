@@ -19,6 +19,7 @@ import warnings
 import numpy as np
 import shapely
 import shapely.ops
+import trimesh
 
 import checks
 import mocks
@@ -343,6 +344,47 @@ def mount_test(prn):
           f"{m.extents[0]:.1f} x {m.extents[1]:.1f} x {m.extents[2]:.1f} mm, ~{grams:.0f} g, about {mins:.0f} min on the P2S")
 
 
+def sandwich_test(prn):
+    """ScreenSandwichFront + ScreenSandwichBack: the screen clamped as in the monitor, with the Pi on its back."""
+    front, back = g.build_sandwich_test()
+    place = trimesh.transformations.translation_matrix([g.screen_box()[0], g.y_lip(), g.screen_box()[1]])
+    F, B = front.copy(), back.copy()
+    F.apply_transform(place); B.apply_transform(place)
+    scr = mocks.monitor_screen()
+    rings = scr["rings"]
+    exp = 4 * np.pi * (g.SCR_NUT_D / 2) ** 2 * g.SCR_SQUEEZE
+    v_ring = ov(rings, B)
+    others = {k: m for k, m in scr.items() if k != "rings"}
+    hits = [f"{k} x front" for k, m in scr.items() if ov(m, F) > 0.01] + [f"{k} x back" for k, m in others.items() if ov(m, B) > 0.01]
+    check(not hits and abs(v_ring - exp) / exp < 0.15 and ov(F, B) < 0.01,
+          "sandwich test: the glass on the real window's lip, the 4 real cups pressing on the brass rings, nothing else touched",
+          f"squeeze {g.SCR_SQUEEZE} mm on each ring, as in the monitor; " + ("; ".join(hits) or "no other contact"))
+    zone = mocks.scr_free_zone(*g.screen_box(), g.y_glass())
+    posts = g.U([g.cyl_y(x, z, g.y_pcb_back() - 1, g.y_pcb_back() + 40, g.SCR_POST_D + 0.2) for x, z in g.scr_holes(*g.screen_box())])
+    free = ov(g.D(zone, posts), B) + ov(zone, F)
+    check(free < 0.01 and g.SW_PLATE >= g.SCR_BACK_FREE, f"sandwich test: {g.SCR_BACK_FREE:.0f} mm free behind the PCB except at the 4 posts",
+          f"the back's plate is {g.SW_PLATE:.0f} mm behind the PCB (SW_PLATE)")
+    pis = mocks.pi_blocks()
+    bad = [f"{k} x {n}" for k, m in pis.items() for n, part in (("front", F), ("back", B)) if ov(m, part) > 0.01]
+    hole_x = g.scr_pocket()[0] / 2 - g.SW_BAND
+    reach = all(abs(m.bounds[0][0] - g.screen_box()[0]) < hole_x and abs(m.bounds[1][0] - g.screen_box()[0]) < hole_x
+                for k, m in pis.items() if k in ("board", "usb2", "usb3", "eth", "heatsink", "gpio", "plug_power_adapter"))
+    check(not bad and reach, "sandwich test: the Pi stays on the screen's back, with its heatsink and every plug in (USB and USB-C "
+          "adapters, mic, 4 Dupont), inside the back's opening", "; ".join(bad))
+    cols = g.sw_cols()
+    yp = g.y_lip() + g.TAPE_T + g.SCR_T + g.SW_PLATE
+    seat = [ov(g.slab(g.screen_box()[0] + x - 2, g.screen_box()[0] + x + 2, yp - 1.0, yp - 0.05, g.screen_box()[1] + z - 4.5, g.screen_box()[1] + z - 2.5), F)
+            for x, z in cols]
+    through = [ov(g.cyl_y(g.screen_box()[0] + x, g.screen_box()[1] + z, yp - 7.0, yp + g.SW_PLATE_T + 0.5, 2.0), F)
+               + ov(g.cyl_y(g.screen_box()[0] + x, g.screen_box()[1] + z, yp - 7.0, yp + g.SW_PLATE_T + 0.5, 2.0), B) for x, z in cols]
+    check(min(seat) > 3.5 and max(through) < 0.01 and 8.0 - g.SW_PLATE_T >= 3.5,
+          "sandwich test: the back sits on the front's 4 columns, 4 M2.5 x 8 screws from behind",
+          f"{8.0 - g.SW_PLATE_T:.0f} mm of thread in each column")
+    grams = g.filament_g(prn["ScreenSandwichFront"]) + g.filament_g(prn["ScreenSandwichBack"])
+    mins = print_minutes(prn["ScreenSandwichFront"]) + print_minutes(prn["ScreenSandwichBack"])
+    check(grams < 90.0 and mins < 240.0, "sandwich test: two prints, about 2 hours in all", f"~{grams:.0f} g, about {mins:.0f} min")
+
+
 def run(v2):
     g.V2_PANEL = v2
     tag = "v2" if v2 else "v1"
@@ -441,6 +483,7 @@ def run(v2):
     check(plug.bounds[0][2] > 0.5, "90 deg plug stays above the desk", f"lowest point {plug.bounds[0][2]:.1f} mm")
     sd_fit_test(asm, prn)
     mount_test(prn)
+    sandwich_test(prn)
     deck_body, deck_plug, _ = mocks.deck()
     tray = g.build_tray()
     check(ov(deck_body, tray) + ov(deck_plug, tray) < 0.01, "option tray vs whole Stream Deck + 90 deg plug")

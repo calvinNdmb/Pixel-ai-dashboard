@@ -40,6 +40,7 @@ Elles sont toutes dans `stl/`, déjà posées dans le bon sens, **sans supports*
 | `ScreenFitTest.stl` | 174 × 108 × 6 | cadre de test de la vitre (carte bleue), à plat | 23 g |
 | `ScreenMountTest.stl` | 172 × 106 × 12 | **à imprimer en premier** : test de l'écran, face avant sur le plateau, environ 45 min (voir plus bas) | 27 g |
 | `ScreenPostTest.stl` | Ø 16 × 10 | **en premier aussi** : un bout de poteau avec sa coupelle, debout, 10 min | 1 g |
+| `ScreenSandwichFront.stl` + `ScreenSandwichBack.stl` | 192 × 106 × 28 et × 19 | **le test complet** : l'écran serré entre la fenêtre et les 4 poteaux, avec le Pi derrière. 2 impressions, environ 2 h (voir plus bas). Il remplace `ScreenMountTest` et `ScreenPostTest` si tu veux tout vérifier d'un coup | 76 g |
 | `StreamDeckFitTest.stl` | 112 × 75 × 11 | test des touches du Stream Deck, à plat, environ 35 min. **Avant le clavier** (voir plus bas) | 19 g |
 | `PixelMonitorFront.stl` | 186 × 138 × 26 | face avant sur le plateau (avec le trou du bouton d'allumage) | 91 g |
 | `PixelMonitorBack.stl` | 182 × 134 × 111 | dos sur le plateau, avec ses 4 poteaux | 271 g |
@@ -52,7 +53,7 @@ Elles sont toutes dans `stl/`, déjà posées dans le bon sens, **sans supports*
 
 - **Imprimante :** tout tient sur une Bambu Lab P2S (256 × 256 × 256 mm), une grosse pièce par plateau. La plus haute est l'arrière du moniteur : 111 mm.
 - **Réglages :** buse 0,4 mm, couches de 0,2 mm, 3 parois, 15 % de remplissage. Supports désactivés.
-- **Filament :** environ **900 g** de beige, pièces de test comprises (estimation : 3 parois de 0,42 mm sur toute la surface, 15 % de remplissage dedans). Une bobine de 1 kg suffit, de justesse : prévois-en une deuxième.
+- **Filament :** environ **980 g** de beige avec toutes les pièces de test, le test sandwich compris (estimation : 3 parois de 0,42 mm sur toute la surface, 15 % de remplissage dedans). Une bobine de 1 kg est trop juste : prévois-en une deuxième, ou imprime les tests dans une autre couleur.
 - **Surplombs :** il ne reste que des petits ponts (fentes d'aération, tunnels de câbles). Le plus long fait 14 mm : ça s'imprime sans support.
 - **Détails gravés :** les lecteurs CD et disquette, le bouton d'allumage, le Turbo, les voyants, les boutons du moniteur et les badges « PIXEL ». Tu peux colorier les voyants au feutre si tu veux.
 
@@ -87,6 +88,38 @@ Si ça ne va pas, change la cote en haut de `generate.py`, puis relance `python3
 - **un peu de noir se voit encore, ou trop d'image est cachée, d'un côté :** mesure le bord noir autour de l'image, vu de face, écran allumé → `SCR_BORDER` (3 à gauche, 7 à droite, 4 en haut, 8 en bas). La fenêtre suit, posée sur l'image et `WIN_OVER` (1 mm) plus petite de chaque côté : monte-le à 1,5 si du noir se voit partout ;
 - **l'écran n'entre pas, ou bouge trop :** `SCR_CLR` (1,75 mm autour de la vitre mesurée : logement de 168 × 102) ;
 - **une prise ou l'interrupteur touche :** leur place vue de face → `SCR_DSI`, `SCR_PWR`, `SCR_SWITCH`.
+
+### Le test sandwich : l'écran serré, avec le Pi derrière
+
+Pour vérifier **avant d'imprimer le moniteur** que l'écran sera bien tenu, pas seulement qu'il entre. Deux pièces qui le prennent en sandwich, exactement comme le moniteur : devant, la vraie fenêtre et son logement ; derrière, les **4 vrais poteaux à coupelle** qui appuient sur les 4 bagues en laiton. Le dos est un cadre ouvert : le Pi reste vissé au dos de l'écran, avec tout branché.
+
+![Le test sandwich](preview-sandwich.png)
+
+| Fichier | Taille (mm) | Impression |
+| --- | --- | --- |
+| `ScreenSandwichFront.stl` | 191 × 106 × 28 | face avant sur le plateau, sans support, environ 1 h 10 (41 g) |
+| `ScreenSandwichBack.stl` | 192 × 106 × 19 | à plat, poteaux vers le haut, sans support, environ 55 min (35 g) |
+
+Il te faut 4 vis M2,5 × 8 (ou × 10).
+
+1. Visse le Pi sur les 4 entretoises de l'écran et branche tout : nappe, 2 fils de l'écran, les 3 adaptateurs coudés (voir le montage, étape 3).
+2. Pose l'écran dans `ScreenSandwichFront`, vitre vers le fond, dans le bon sens (« TEST ECRAN » en bas).
+3. Pose `ScreenSandwichBack` sur les 4 colonnes, « HAUT » en haut et lisible de derrière. Les 4 coupelles doivent coiffer les 4 bagues en laiton. Visse les 4 vis, sans forcer.
+4. **Secoue, retourne, penche :** l'écran ne doit ni bouger ni cliqueter. Appuie sur la vitre : elle ne doit pas s'enfoncer.
+5. **Regarde par la tranche :** la vitre touche le bord de la fenêtre tout autour, et rien d'autre que les 4 coupelles ne touche la carte bleue.
+6. **Le Pi :** il passe dans l'ouverture du dos avec son radiateur. Branche et débranche l'alimentation, le Stream Deck et l'enceinte : les 2 prises USB tournées vers le bas sortent par l'encoche du bas.
+7. **Allume :** l'image remplit la fenêtre, sans bord noir.
+
+Le bord extérieur du test est à 1 mm près là où sera la paroi du moniteur, sur les côtés : si une prise dépasse du test, elle touchera le moniteur.
+
+Si ça ne va pas :
+- **l'écran bouge une fois vissé :** les poteaux sont trop courts. Mets les pastilles de feutre de 1 mm dans les coupelles, ou monte `SCR_SQUEEZE` (0,3) de 0,2 mm ;
+- **le dos ne descend pas jusqu'aux colonnes, ou la vitre force :** les poteaux sont trop longs. Vérifie l'épaisseur vitre + carte (`SCR_T`, 10) et la hauteur des bagues (`SCR_NUT_H`, 3) ;
+- **une coupelle tombe à côté de sa bague :** mesure la place des 4 trous des coins (`SCR_HOLE_IN`, 6 mm du bord de la vitre) ;
+- **le Pi n'est pas en face de l'ouverture, ou un poteau le touche :** mesure la place de ses entretoises (`SCR_PI_POSTS`) ;
+- **le reste** (vitre, bord noir, prises) : comme pour le test de l'écran, juste au-dessus.
+
+Le moniteur suit ces cotes : relance `python3 generate.py` et `python3 tools/verify.py`.
 
 ### Avant le clavier : le test du Stream Deck
 
