@@ -2,7 +2,8 @@
 
     mesh_health(m)          watertight, consistent winding, one body, no degenerate faces
     printer_fit(m, bed)     fits the build volume
-    overhangs(m)            down-facing regions steeper than 45 deg, with their bridge span
+    overhangs(m)            down-facing regions steeper than 45 deg: bridges (span between their supports) and
+                            shelves held on one side only (depth)
     thin_walls(m)           walls thinner than 1.2 mm in the print layers (Z sections)
     thin_floors(m)          floors / ceilings thinner than 1.2 mm (vertical rays)
 """
@@ -49,10 +50,50 @@ def _regions(m, mask):
     return [idx[labels == k] for k in range(n)]
 
 
-def overhangs(m, angle=45.0, bed_tol=0.3, bridge_max=12.0, bridge_long=25.0, min_area=0.5):
-    """Down-facing faces steeper than `angle` from vertical, above the bed. Each connected region gets the size of
-    its footprint (span = narrow side, length = long side). It prints as a bridge (ok) if it is narrow
-    (span <= bridge_max) or if even its long side is a short bridge (length <= bridge_long)."""
+def _samples(tri, step=0.8, cap=60):
+    """Points spread over a triangle (its corners, edges and inside), about `step` apart."""
+    n = int(min(cap, max(1, np.ceil(max(np.linalg.norm(tri[i] - tri[(i + 1) % 3]) for i in range(3)) / step))))
+    out = [(i * tri[0] + j * tri[1] + (n - i - j) * tri[2]) / n for i in range(n + 1) for j in range(n + 1 - i)]
+    return np.array(out)
+
+
+def _support(m, faces):
+    """How an overhang region is held up. Its supported edges are the ones where the neighbouring face goes down (a
+    wall or a 45 deg slope under the overhang): the printer starts the overhang from there. Returns (reach, bridge):
+    reach = the largest distance, seen from above, from a point of the region to its nearest supported edge; bridge =
+    True if that farthest point has supports on opposite sides (a bridge: it is printed between them), False if they
+    are all on one side (a shelf sticking out)."""
+    R = set(faces.tolist())
+    V = m.vertices
+    segs = []
+    for (a, b), (v0, v1) in zip(m.face_adjacency, m.face_adjacency_edges):
+        if (a in R) == (b in R):
+            continue
+        other = b if a in R else a
+        if V[m.faces[other]][:, 2].min() < min(V[v0][2], V[v1][2]) - 1e-4:
+            segs.append((V[v0][:2], V[v1][:2]))
+    if not segs:
+        return float("inf"), False
+    A = np.array([s_[0] for s_ in segs]); B = np.array([s_[1] for s_ in segs])
+    AB = B - A
+    L2 = np.maximum((AB ** 2).sum(axis=1), 1e-12)
+    pts = np.vstack([_samples(t)[:, :2] for t in m.triangles[faces]])
+    t = np.clip(((pts[:, None, :] - A[None]) * AB[None]).sum(axis=2) / L2[None], 0.0, 1.0)
+    near = A[None] + t[:, :, None] * AB[None]                       # nearest point of each supported edge, for each sample
+    d = np.linalg.norm(near - pts[:, None, :], axis=2)
+    dmin = d.min(axis=1)
+    k = int(np.argmax(dmin))
+    reach = float(dmin[k])
+    close = d[k] <= max(1.6 * reach, reach + 0.3)
+    u = (near[k][close] - pts[k]) / np.maximum(d[k][close][:, None], 1e-9)
+    bridge = bool(len(u) > 1 and (u @ u.T).min() < -0.5)            # two supports at least 120 deg apart
+    return reach, bridge
+
+
+def overhangs(m, angle=45.0, bed_tol=0.3, bridge_max=25.0, shelf_max=2.5, min_area=0.5):
+    """Down-facing faces steeper than `angle` from vertical, above the bed, in connected regions. Each region is
+    measured from its real supports (see _support): a bridge is ok up to bridge_max between its supports (span), a
+    shelf held on one side only up to shelf_max deep. `length` is the long side of its footprint."""
     nz = m.face_normals[:, 2]
     c = m.triangles_center
     low = m.triangles[:, :, 2].min(axis=1)
@@ -69,12 +110,11 @@ def overhangs(m, angle=45.0, bed_tol=0.3, bridge_max=12.0, bridge_long=25.0, min
         rect = foot.minimum_rotated_rectangle
         xy = np.array(rect.exterior.coords)[:4]
         sides = sorted([np.linalg.norm(xy[i] - xy[(i + 1) % 4]) for i in range(2)])
-        # span = width of the widest unsupported strip: twice the radius of the biggest circle inside the footprint
-        # (a groove all around a part is a ring 0.8 mm wide, not a 72 mm bridge)
-        span = min(sides[0], 2.0 * shapely.maximum_inscribed_circle(foot, tolerance=0.02).length)
-        out.append(dict(area=area, span=float(span), length=float(sides[1]), z=float(c[faces, 2].mean()),
+        reach, bridge = _support(m, faces)
+        span = 2.0 * reach if bridge else reach
+        out.append(dict(area=area, span=float(span), bridge=bridge, length=float(sides[1]), z=float(c[faces, 2].mean()),
                         centre=np.round(c[faces].mean(axis=0), 1).tolist(),
-                        ok=bool(span <= bridge_max or sides[1] <= bridge_long), flat=bool(np.all(nz[faces] < -0.99))))
+                        ok=bool(span <= (bridge_max if bridge else shelf_max)), flat=bool(np.all(nz[faces] < -0.99))))
     return sorted(out, key=lambda r: -r["area"])
 
 

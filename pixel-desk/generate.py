@@ -186,6 +186,7 @@ PIN_BUMP = (0.4, 8.3)                           # bump on each prong: height, wh
 PIN_TIP = 0.4                                   # the tip is thinner (45 deg on both faces): it finds the second hole
 PIN_CLR_W, PIN_CLR_T = 0.2, 0.3                 # a pin hole is this much wider / thicker than the shaft
 PIN_POCKET = PIN_HEAD[1] + 0.1                  # depth of the head's pocket (the head sits just under the surface)
+PIN_POCKET_CLR = 0.5                            # the head's pocket is this much thicker than the pin (its roof is a small bridge)
 PIN_GRIP = (3.0, 6.4)                           # under the head: the first part ends at 3.0, the tongue it locks at 6.4
 PIN_CAV = PIN_BUMP[1] - 0.1                     # then the hole goes on, and is wider from here (the bumps click in)
 PIN_HOLE = PIN_L + 0.4                          # depth of a pin hole under the head's seat
@@ -231,7 +232,8 @@ LATCH_NOSE = (3.0, 0.2)                         # its nose: length, play to the 
 # The keyboard (or the option tray) hangs on the tower's front wall by 2 vertical T-rails on its rear face: the
 # tower is lowered onto them (2 notches open at the bottom of its front wall), and the closed bottom plate, under the
 # rails' heads, keeps them in.
-RAIL_X, RAIL_TOP = 52.0, 16.0                   # the rails: X (+ and -), height of their top
+RAIL_X, RAIL_TOP = 56.0, 16.0                   # the rails: X (+ and -), height of their top (11 mm of wall stays between
+                                                # the left rail's notch and the cable's notch)
 RAIL_NECK, RAIL_HEAD = 8.0, (16.0, 3.2)         # neck width (through the wall); head width and thickness (inside the tower)
 RAIL_CLR = 0.3                                  # play of a rail in its notch and behind the wall
 SD_CABLE_X = -33.8                              # X of the Stream Deck's USB-C port (and of the cable tunnel)
@@ -275,7 +277,11 @@ RIBBON_SLOT = (-10.0, 10.0, STAND_Y - 2.0, STAND_Y + 9.0)   # X0, X1, Y0, Y1: th
 # The monitor, the stand and the tower are held together by one printed tube (PixelStandTube.stl: the cables' way
 # is its bore). Its flange lies on the monitor's floor, inside; it goes down through the stand and the tower's top,
 # and a flat printed clip (PixelStandClip.stl) is slid into its 2 grooves under the tower's top, from inside the tower.
-TUBE_WALL, TUBE_CLR = 3.0, 0.25                 # tube wall; play around the tube in its 3 holes
+TUBE_WALL, TUBE_CLR = 3.0, 0.25                 # tube wall (front and back, where the grooves are); play around the tube in its 3 holes
+TUBE_WALL_X = 2.4                               # its side walls are thinner: the hole in the monitor's floor stays under 25 mm wide
+TUBE_SAG = 0.6                                  # in the monitor's floor, the hole's front edge is a long bridge when the back
+                                                # prints: it is this much further from the tube in its middle (a flat tent),
+                                                # so a sagging bridge cannot pinch the tube. The corners keep TUBE_CLR
 TUBE_FLANGE = (8.0, 2.6)                        # flange: how far it goes past the tube (front and back), thickness
 TUBE_GROOVE = 1.5                               # depth of the 2 grooves (front and back faces)
 TUBE_END = 3.5                                  # tube left under the grooves
@@ -523,9 +529,9 @@ def pin_hole(P, A, Wd, a0=0.0, a1=PIN_HOLE, head=True, cavity=True):
         cw = PIN_W / 2 + PIN_BUMP[0] + 0.3
         cuts.append(lbox(M, -cw, cw, PIN_CAV, a1, -ht, ht))
     if head:
-        pw = PIN_HEAD[0] / 2 + 0.2
-        cuts.append(lbox(M, -pw, pw, -PIN_POCKET - 2.0, 0.0, -ht, ht))
-        cuts.append(lbox(M, hw - 0.1, pw + 2.6, -PIN_POCKET - 2.0, 0.9, -ht, ht))   # the blade goes under this side of the head
+        pw, pt = PIN_HEAD[0] / 2 + 0.2, PIN_T / 2 + PIN_POCKET_CLR / 2
+        cuts.append(lbox(M, -pw, pw, -PIN_POCKET - 2.0, 0.0, -pt, pt))
+        cuts.append(lbox(M, hw - 0.1, pw + 2.6, -PIN_POCKET - 2.0, 0.9, -pt, pt))   # the blade goes under this side of the head
     return U(cuts)
 
 
@@ -788,14 +794,18 @@ def latch_block():
 def tube_box():
     """The stand tube's outside, (x0, x1, y0, y1): the cables' way (RIBBON_SLOT) and its wall."""
     x0, x1, y0, y1 = RIBBON_SLOT
-    return x0 - TUBE_WALL, x1 + TUBE_WALL, y0 - TUBE_WALL, y1 + TUBE_WALL
+    return x0 - TUBE_WALL_X, x1 + TUBE_WALL_X, y0 - TUBE_WALL, y1 + TUBE_WALL
 
 
-def tube_hole(z0, z1):
-    """The tube's hole through the monitor's floor, the stand and the tower's top."""
+def tube_hole(z0, z1, sag=0.0):
+    """The tube's hole through the monitor's floor, the stand and the tower's top. sag: its front edge rises to a
+    flat tent, this high in its middle (see TUBE_SAG)."""
     x0, x1, y0, y1 = tube_box()
     c = TUBE_CLR
-    return ext_xy(rrect(x1 - x0 + 2 * c, y1 - y0 + 2 * c, 1.5 + c, (x0 + x1) / 2, (y0 + y1) / 2), z0, z1)
+    hole = rrect(x1 - x0 + 2 * c, y1 - y0 + 2 * c, 1.5 + c, (x0 + x1) / 2, (y0 + y1) / 2)
+    if sag:
+        hole = hole.union(Polygon([(x0 + 1.5, y0 - c + 0.01), (x1 - 1.5, y0 - c + 0.01), ((x0 + x1) / 2, y0 - c - sag)]))
+    return ext_xy(hole, z0, z1)
 
 
 def tube_z():
@@ -1195,7 +1205,7 @@ def build_monitor():
     y_clip = f + BEZ_D - tl - 1.0                                 # the tongues reach into the bezel
     back = I(U([back, *adds]), U([monitor_back_solid(), slab(-300, 300, y_clip, f + BEZ_D + 0.01, -10, 400)]))
     bcuts = []
-    bcuts.append(tube_hole(z0 - 1, z0 + MON_PAD_T + 1))            # the stand tube: the cables from the tower, up to the Pi
+    bcuts.append(tube_hole(z0 - 1, z0 + MON_PAD_T + 1, TUBE_SAG))  # the stand tube: the cables from the tower, up to the Pi
     for _, P, A, Wd in mon_pins():                                 # the pins' holes through the tongues
         bcuts.append(tongue_hole(P, A, Wd, (0.0, 1.0, 0.0)))
     c0, c1 = cup_y()

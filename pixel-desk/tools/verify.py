@@ -854,6 +854,7 @@ def run(v2):
     print("-- print files (Bambu Lab P2S, 256 mm cube)")
     total = 0.0
     rows = []
+    longest = {}
     for name, m in prn.items():
         ok_fit, ext = checks.printer_fit(m)
         h = checks.mesh_health(m)
@@ -869,12 +870,14 @@ def run(v2):
         thin_txt = (f"thin walls in {len(thin)} layers (worst {thin[0][2]} mm2 at {thin[0][3][0]})" if thin else "no thin walls") + \
                    (f", thin floors {[(round(r['area'], 1), round(r['thickness'], 2)) for r in floors[:3]]}" if floors else ", no thin floors")
         thin_ok = (not thin and not floors) or name in THIN_OK
-        widest = max([r["span"] for r in oh], default=0.0)
+        bridge = max([r["span"] for r in oh if r["bridge"]], default=0.0)
+        shelf = max([r["span"] for r in oh if not r["bridge"]], default=0.0)
         check(ok_fit and healthy and not bad_oh and thin_ok,
               f"{name:24s} {ext[0]:5.1f} x {ext[1]:5.1f} x {ext[2]:5.1f} mm  ~{grams:4.0f} g",
               f"{'fits' if ok_fit else 'TOO BIG'}; {'clean mesh' if healthy else h}; "
-              f"{len(oh)} overhangs, all bridges (widest span {widest:.1f} mm)" if not bad_oh else
-              f"overhangs needing support: {[(round(r['area']), round(r['span'], 1), round(r['length'], 1), r['centre']) for r in bad_oh[:3]]}")
+              f"{len(oh)} overhangs: bridges up to {bridge:.1f} mm between their supports, shelves up to {shelf:.1f} mm deep" if not bad_oh else
+              f"overhangs needing support (bridge?, mm, centre): {[(r['bridge'], round(r['span'], 1), r['centre']) for r in bad_oh[:3]]}")
+        longest[name] = (bridge, shelf)
         if thin or floors:
             print(f"        {thin_txt}" + (f"  -> accepted: {THIN_OK[name]}" if name in THIN_OK else ""))
         if edges:
@@ -882,6 +885,11 @@ def run(v2):
                   f"up to {max(a for _, a in edges):.1f} mm2 per layer, cosmetic")
         rows.append((name, ext, grams))
     print(f"  filament for the {tag} set (without the option tray): ~{total:.0f} g")
+    worst = max(longest, key=lambda k: longest[k][0])
+    deep = max(longest, key=lambda k: longest[k][1])
+    check(longest[worst][0] <= 25.0 and longest[deep][1] <= 2.5, "no support anywhere: every overhang is 45 deg, a bridge between two supports, or a small shelf",
+          f"longest bridge {longest[worst][0]:.1f} mm ({worst}), deepest shelf {longest[deep][1]:.1f} mm ({deep}); "
+          f"limits 25 mm and 2.5 mm, measured from the edges that really hold each overhang up")
 
     # ---------------------------------------------------------------- stability
     print("-- stability")
