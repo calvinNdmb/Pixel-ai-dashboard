@@ -1,7 +1,7 @@
 """Pictures for the README, from the same model as the STL files.
 
     python3 tools/render.py                    # all pictures into pixel-desk/
-    python3 tools/render.py --only posts       # one picture: preview, inside, print, posts, sdtest, v2
+    python3 tools/render.py --only posts       # one picture: preview, inside, tower, noscrew, print, posts, sandwich, sdtest, v2
     python3 tools/render.py --ui DIR           # app screenshots (800 x 480 PNG) to show on the screen
 
 The screen shows real screenshots of the Pixel app (tools/ui/, taken from pixel-app/).
@@ -24,6 +24,7 @@ BEIGE = (0.90, 0.87, 0.78); BEIGE2 = (0.85, 0.82, 0.72); DARK = (0.05, 0.07, 0.0
 KEYS = [(0.86, 0.83, 0.73), (0.55, 0.62, 0.60), (0.92, 0.60, 0.33), (0.62, 0.70, 0.78), (0.78, 0.44, 0.40)]
 METAL = (0.78, 0.79, 0.82); BRASS = (0.83, 0.68, 0.30); GREEN_PCB = (0.15, 0.55, 0.30); BLUE_PCB = (0.12, 0.30, 0.62)
 WHITE_PART = (0.95, 0.95, 0.92); TEST_GREY = (0.8, 0.8, 0.84); TAPE_COL = (0.86, 0.30, 0.22)
+PIN_COL = (0.93, 0.55, 0.20); CLIP_COL = (0.25, 0.55, 0.80)        # the pins and the stand's tube and clip, to tell them apart
 RED, BLACK_WIRE, RIBBON = (0.85, 0.18, 0.15), (0.12, 0.12, 0.13), (0.93, 0.92, 0.88)
 PI_COL = {"board": GREEN_PCB, "heatsink": (0.55, 0.57, 0.62), "sdcard": (0.2, 0.2, 0.25)}
 S = (1300, 1200)
@@ -67,7 +68,9 @@ def scene():
     scr = mocks.monitor_screen()
     parts = [(asm["PixelKeyboardBase"], BEIGE2), (asm["PixelKeyboardTop"], BEIGE), (body, (0.12, 0.13, 0.15)),
              (asm["PixelCase"], BEIGE), (asm["PixelCaseBottom"], BEIGE2), (asm["PixelStand"], BEIGE2),
+             (asm["PixelStandTube"], BEIGE2), (asm["PixelStandClip"], BEIGE2),
              (asm["PixelMonitorFront"], BEIGE), (asm["PixelMonitorBack"], BEIGE), (scr["glass"], DARK), *keys]
+    parts += [(m, BEIGE2) for k, m in asm.items() if k.startswith("PixelPin")]            # the pins: a slightly darker beige
     btn = mocks.power_button()
     extra = [(btn["button_head"], METAL)]
     if g.V2_PANEL:
@@ -182,6 +185,9 @@ def do_inside(out_dir, ui_dir):
           *[(mv(k, dy=-30, dz=22), c) for k, c in keys], (mv(asm["PixelKeyboardTop"], dy=-30, dz=48), BEIGE)]
     ex += [(mv(m, dy=8, dz=45), c) for m, c in pi_parts()]                  # the Pi: behind the screen, on its standoffs
     ex += [(mv(mocks.speaker(), dz=-30), SPEAKER)]
+    ex += [(mv(asm["PixelStandTube"], dy=55, dz=78), CLIP_COL), (mv(asm["PixelStandClip"], dx=-150), CLIP_COL)]
+    ex += [(mv(m, dy=-34, dz=45 + 22), PIN_COL) for k, m in asm.items() if k.startswith("PixelPin (monitor")]
+    ex += [(mv(m, dx=18 * np.sign(m.centroid[0]), dy=-30), PIN_COL) for k, m in asm.items() if k.startswith("PixelPin (keyboard")]
     im3, p3 = render(ex, (0.60, 0.72, -0.36), S, light=(0.35, -0.65, 0.70))
 
     btn = mocks.power_button()
@@ -194,7 +200,7 @@ def do_inside(out_dir, ui_dir):
     x0s, x1s, y0s, y1s = g.RIBBON_SLOT
     hs = mocks.pi_blocks()["heatsink"].bounds
     label(im4, p4, (hs[0][0], hs[1][1], hs[1][2]), "Raspberry Pi 4,\nderrière l'écran", 150, -210, (30, 130, 60))
-    label(im4, p4, (2, (y0s + y1s) / 2, g.CASE_H + 4), "Dans le pied : les câbles\nd'alimentation, du Stream Deck\net de l'enceinte", 200, -90, (200, 140, 30))
+    label(im4, p4, (2, (y0s + y1s) / 2, g.CASE_H + 4), "Dans le conduit du pied : les câbles\nd'alimentation, du Stream Deck\net de l'enceinte", 200, -90, (200, 140, 30))
     label(im4, p4, (g.PWR_IN_X, g.CASE_Y1, 5), "Le câble d'alimentation\nentre en bas, à l'arrière", 60, 130, (30, 30, 30))
     label(im4, p4, (xc, g.y_glass() + 1, cz + 35), "Écran 7\" Freenove\n(carte bleue)", -60, -120, (40, 40, 40))
     bx, bz, _, _ = g.mon_btn()
@@ -213,7 +219,7 @@ def do_tower(out_dir):
     view = walls + [(asm["PixelCaseBottom"], BEIGE2), (mocks.speaker(), SPEAKER)] + cables
     im, pr = render(view, (0.45, -0.62, -0.64), (1500, 1000), light=(0.3, 0.5, 0.8), pad=90)
     sb = g.spk_box()
-    label(im, pr, ((sb[0] + sb[1]) / 2, (sb[2] + sb[3]) / 2, sb[5]), "Mini enceinte USB,\nface aux fentes du côté", -250, -250, (70, 70, 80))
+    label(im, pr, ((sb[0] + sb[1]) / 2, (sb[2] + sb[3]) / 2, sb[5]), "Mini enceinte USB,\nface aux fentes du côté", 40, -265, (70, 70, 80))
     label(im, pr, (g.PWR_IN_X, g.CASE_Y1, 6), "Encoche du câble\nd'alimentation", 150, 60, (30, 30, 30))
     label(im, pr, (g.PWR_IN_X, g.PWR_TIE_Y, 6), "Collier de serrage\n(2 fentes dans le fond)", 250, -60, (30, 30, 30))
     x0s, x1s, y0s, y1s = g.RIBBON_SLOT
@@ -222,16 +228,82 @@ def do_tower(out_dir):
     sheet(out_dir / "preview-tower.png", [im], ["Dans la tour (dessus enlevé, vue de l'arrière)"], 1500)
 
 
+def do_noscrew(out_dir):
+    """What holds what, without a screw: the monitor's pin (top) and hook (bottom) in a cut, the stand's tube and clip in
+    a cut, and the bottom of the tower seen from above (the keyboard's rails, the bottom plate's latch)."""
+    asm, _, scr, *_ = scene()
+    bezel, back = asm["PixelMonitorFront"], asm["PixelMonitorBack"]
+    yr = g.MON_F + g.BEZ_D
+    tg = g.back_tongues()
+    xt = tg[1][0]
+    pins = [(m, PIN_COL) for k, m in asm.items() if k.startswith("PixelPin (monitor")]
+    view = [(bezel, BEIGE), (back, BEIGE2), (scr["glass"], DARK)] + screen_back(scr) + pins
+    side, lit = (-0.96, 0.22, -0.17), (0.6, -0.35, 0.72)
+    size, pad = (900, 760), 170
+    # the top of the monitor: a slice through a pinned tongue
+    keep = g.slab(xt - 16, xt, g.MON_F - 1, yr + 22, g.MON_Z0 + g.BEZ_H - 24, 400)
+    im1, p1 = render(clip(view, keep), side, size, light=lit, pad=pad)
+    P = g.mon_pins()[1][1]
+    label(im1, p1, (xt, P[1], P[2] + 1.0), "Goupille, enfoncée par\nle dessus du cadre", -60, -150, (190, 110, 30))
+    label(im1, p1, (xt, yr + 3.0, tg[1][1] + 1.5), "Languette de l'arrière\ndu moniteur", 40, 190, (90, 90, 90))
+    label(im1, p1, (xt, P[1], P[2] - g.PIN_BUMP[1] - 0.4), "Ses 2 bosses se\nclipsent ici", -150, 150, (190, 110, 30))
+    label(im1, p1, (xt, g.MON_F + 3.0, g.MON_Z0 + g.BEZ_H - 6.0), "Cadre", -110, -70, (90, 90, 90))
+    # the chin: a slice through a hook
+    xb, zb0, zb1, _ = tg[3]
+    keep = g.slab(xb - 16, xb, g.MON_F - 1, yr + 22, -10, g.MON_Z0 + 24)
+    im2, p2 = render(clip(view, keep), side, size, light=lit, pad=pad)
+    label(im2, p2, (xb, yr - g.BACK_TONGUE[1] + 1.0, zb0 - 0.8), "Dent du crochet,\nderrière le seuil", -130, 170, (90, 90, 90))
+    label(im2, p2, (xb, yr - 4.0, zb1 + g.HOOK_ROOM - 1.0), "De la place au-dessus :\nl'arrière entre penché", -40, -170, (90, 90, 90))
+    label(im2, p2, (xb, yr + 5.0, zb0 + 2.0), "Languette de l'arrière", 30, 150, (90, 90, 90))
+    # the stand: the tube through monitor floor, stand and tower top, the clip under the tower's top
+    tube, clip_ = asm["PixelStandTube"], asm["PixelStandClip"]
+    z_end, g0, g1, zf, z_top = g.tube_z()
+    x0t, x1t, y0t, y1t = g.tube_box()
+    cables = [(m, c) for m, c in zip(mocks.cable_bundle().values(), (BLACK_WIRE, (0.25, 0.25, 0.3), (0.35, 0.35, 0.4)))]
+    stand_view = [(asm["PixelCase"], BEIGE), (asm["PixelStand"], BEIGE2), (back, BEIGE), (tube, CLIP_COL), (clip_, PIN_COL)] + cables
+    keep = g.slab(-26, 0.0, y0t - 26, y1t + 26, z_end - 6, z_top + 8)
+    im3, p3 = render(clip(stand_view, keep), side, size, light=lit, pad=pad)
+    label(im3, p3, (0, y1t + g.TUBE_FLANGE[0] - 2, z_top), "Collerette du conduit,\ndans le moniteur", 20, -150, (40, 110, 170))
+    label(im3, p3, (0, y1t + 2.5, g0 + 1.5), "Fourche, glissée sous\nle dessus de la tour", 30, 150, (190, 110, 30))
+    label(im3, p3, (0, (y0t + y1t) / 2, z_top + 2), "Les 3 câbles\nmontent dedans", -170, -150, (60, 60, 60))
+    label(im3, p3, (0, y0t - 14, g.CASE_H + g.STAND_H / 2), "Pied", -150, 30, (90, 90, 90))
+    # the bottom of the tower from above: rails, plate, latch
+    low = [(asm["PixelCase"], BEIGE), (asm["PixelCaseBottom"], BEIGE2), (asm["PixelKeyboardBase"], (0.72, 0.69, 0.60))]
+    keep = g.slab(-200, 200, g.KB_D - 14, 400, -5, 6.0)
+    im4, p4 = render(clip(low, keep), (0.10, 0.36, -0.93), (1300, 760), light=(0.3, -0.4, 0.86), pad=150)
+    bx0, bx1, by0, by1, bz = g.latch_block()
+    label(im4, p4, (bx1 + 1.0, by0 - 2.0, g.PLATE_T), "Le bras à ressort du fond\nclique devant ce taquet", 190, -40, (190, 110, 30))
+    label(im4, p4, (g.RAIL_X, g.rail_y()[1], 6.0), "Rail du clavier, dans\nune encoche de la tour", -330, 60, (40, 110, 170))
+    px0, px1, py0, py1 = g.plate_box()
+    label(im4, p4, (20.0, py1 + 3.5, 1.0), "Le fond entre 7 mm en arrière,\npuis glisse vers l'avant", 40, -90, (60, 60, 60))
+    hy0, hy1 = g.plate_hooks()[1]
+    label(im4, p4, (px1 - 0.5, (hy0 + hy1) / 2 - g.PLATE_SLIDE, g.PLATE_T), "Encoche : un des rebords\nde la tour passe ici", -420, -30, (90, 90, 90))
+    label(im4, p4, (0.0, g.KB_D - 7, 6.0), "Clavier", 60, 70, (90, 90, 90))
+    w = [size[0], size[0], size[0], 1300]
+    sh = Image.new("RGB", (sum(w), 760 + 70), "white"); d = ImageDraw.Draw(sh)
+    titles = ["Haut du moniteur : la goupille (coupe)", "Bas du moniteur : le crochet (coupe)", "Le pied : un conduit et sa fourche (coupe)",
+              "Bas de la tour, vu de dessus (coupé à 6 mm du sol)"]
+    x = 0
+    for im, t, wi in zip([im1, im2, im3, im4], titles, w):
+        sh.paste(im, (x, 70)); d.text((x + 30, 20), t, fill=(30, 30, 30), font=BOLD); x += wi
+    sh.save(out_dir / "preview-noscrew.png")
+    print("saved", out_dir / "preview-noscrew.png")
+
+
 def do_print(out_dir):
     asm, prn, *_ = scene()
     layout = {"PixelCase": (0, 0), "PixelMonitorFront": (222, 0), "PixelStand": (420, 0),
               "PixelCaseBottom": (0, 175), "PixelKeyboardBase": (218, 175), "PixelKeyboardTop": (366, 175),
-              "ScreenFitTest": (515, 175), "ScreenMountTest": (515, 300), "ScreenPostTest": (500, 20), "PixelMonitorBack": (230, 330)}
+              "ScreenFitTest": (515, 175), "ScreenMountTest": (515, 300), "ScreenPostTest": (500, 20), "PixelMonitorBack": (230, 330),
+              "PixelStandTube": (430, 85), "PixelStandClip": (470, 85)}
     tests = ("ScreenFitTest", "ScreenMountTest", "ScreenPostTest")
     plate = []
     for name, (x, y) in layout.items():
         m = prn[name].copy(); m.apply_translation([-m.bounds[0][0] + x, -m.bounds[0][1] + y, 0])
         plate.append((m, TEST_GREY if name in tests else BEIGE))
+    for k in range(6):                                              # the 6 pins
+        m = prn["PixelPin"].copy(); m.apply_translation([-m.bounds[0][0] + 430 + 13 * (k % 3), -m.bounds[0][1] + 132 + 15 * (k // 3), 0])
+        plate.append((m, BEIGE))
     im5, _ = render(plate, (0.35, 0.60, -0.72), (1300, 1100), light=(0.3, -0.5, 0.8))
     im5.save(out_dir / "preview-print.png")
     print("saved", out_dir / "preview-print.png")
@@ -247,8 +319,11 @@ def do_posts(out_dir):
     (hx, hz) = g.scr_holes(cx, cz)[3]
     c0, c1 = g.cup_y()
     label(im1, p1, (hx, c0, hz), "Poteau avec sa coupelle :\nelle se pose sur une bague", -420, -90, (150, 110, 30))
-    x, ys = g.back_tabs()[0][0], g.back_screw_y()
-    label(im1, p1, (g.back_tabs()[3][0], ys, g.MON_Z0 + g.WALL), "Vis du dessous\n(dans le cadre)", -330, 90, (90, 90, 90))
+    yr = g.MON_F + g.BEZ_D
+    tg = g.back_tongues()
+    (xt, _, zt1, _), (xb, zb0, _, _) = tg[1], tg[3]
+    label(im1, p1, (xt, yr - g.BACK_TONGUE[1] / 2, zt1), "Languette du haut :\nune goupille la traverse", -150, 150, (190, 110, 30))
+    label(im1, p1, (xb, yr - g.BACK_TONGUE[1] + 1, zb0), "Crochet du bas", -150, -90, (90, 90, 90))
 
     xc = g.SCR_W / 2 - g.SCR_HOLE_IN
     keep = g.slab(cx + 58, cx + 100, -500, g.MON_F + g.BEZ_D + 22, hz - 14, hz)
@@ -272,21 +347,26 @@ def do_sandwich(out_dir):
     screen = [(scr["glass"], DARK)] + screen_back(scr)
     pi = pi_parts()
     view, lit = (-0.55, -0.72, -0.42), (-0.3, 0.6, 0.7)
-    opened = [(front, grey)] + [(mv(m, dy=30), c) for m, c in screen + pi] + [(mv(back, dy=95), grey)]
+    place = np.array([cx, g.y_lip(), cz])
+    pins = [g.pin_at(place + np.array(P), A, Wd) for _, P, A, Wd in g.sw_pins()]
+    opened = [(front, grey)] + [(mv(m, dy=30), c) for m, c in screen + pi] + [(mv(back, dy=95), grey)] + [(mv(m, dz=22), PIN_COL) for m in pins]
     im1, p1 = render(opened, view, (1150, 900), light=lit, pad=70)
     (hx, hz) = g.scr_holes(cx, cz)[1]
-    label(im1, p1, (hx, g.cup_y()[0] + 95, hz), "4 poteaux à coupelle,\nles mêmes que dans le moniteur", -40, -210, (150, 110, 30))
-    xcol, zcol = g.sw_cols()[3]
-    label(im1, p1, (cx + xcol, g.y_pcb_back() + g.SW_PLATE, cz + zcol), "4 colonnes :\nle dos se visse dessus", 30, -210, (60, 60, 60))
+    label(im1, p1, (hx, g.cup_y()[0] + 95, hz), "4 poteaux à coupelle,\nceux du moniteur", -30, 250, (150, 110, 30))
+    yj, z_top, z_bot = g.sw_joint()
+    tg = g.sw_tongues()
+    (xb, zb0, _, _) = tg[2]
+    label(im1, p1, (cx + xb, g.y_lip() + yj - 4 + 95, cz + zb0), "2 crochets en bas", 60, 150, (60, 60, 60))
+    label(im1, p1, (pins[0].centroid[0], pins[0].centroid[1], pins[0].bounds[1][2] + 22), "2 goupilles en haut", 130, -60, (190, 110, 30))
     hs = mocks.pi_blocks()["heatsink"].bounds
-    label(im1, p1, ((hs[0][0] + hs[1][0]) / 2, hs[1][1] + 30, hs[1][2]), "Le Pi, vissé sur\nles entretoises de l'écran", 170, -170, (30, 130, 60))
-    closed = [(front, grey), (back, grey)] + screen + pi
+    label(im1, p1, ((hs[0][0] + hs[1][0]) / 2, hs[1][1] + 30, hs[1][2]), "Le Pi, sur les\nentretoises de l'écran", 170, -170, (30, 130, 60))
+    closed = [(front, grey), (back, grey)] + screen + pi + [(m, PIN_COL) for m in pins]
     im2, p2 = render(closed, view, (1150, 900), light=lit, pad=70)
     ub = mocks.pi_blocks()["plug_streamdeck"].bounds
     label(im2, p2, ((ub[0][0] + ub[1][0]) / 2, ub[1][1], ub[0][2]), "Les 2 prises USB coudées\npassent dans l'encoche", 130, 20, (60, 60, 70))
     pb = mocks.pi_blocks()["plug_power"].bounds
     label(im2, p2, (pb[0][0], pb[1][1], pb[1][2]), "Alimentation sur\nl'adaptateur USB-C coudé", -560, -150, (30, 30, 30))
-    sheet(out_dir / "preview-sandwich.png", [im1, im2], ["Test sandwich, ouvert (vu de l'arrière)", "Fermé et vissé, tout branché"], 1150)
+    sheet(out_dir / "preview-sandwich.png", [im1, im2], ["Test sandwich, ouvert (vu de l'arrière)", "Fermé sans vis (2 crochets, 2 goupilles), tout branché"], 1150)
 
 
 def do_sdtest(out_dir):
@@ -325,10 +405,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ui", type=Path, default=HERE / "ui", help="folder with the app screenshots")
     ap.add_argument("--out", type=Path, default=HERE.parent, help="where to write the PNG files")
-    ap.add_argument("--only", choices=["preview", "inside", "tower", "print", "posts", "sandwich", "sdtest", "v2"])
+    ap.add_argument("--only", choices=["preview", "inside", "tower", "noscrew", "print", "posts", "sandwich", "sdtest", "v2"])
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
-    jobs = {"preview": lambda: do_preview(a.out, a.ui), "inside": lambda: do_inside(a.out, a.ui), "tower": lambda: do_tower(a.out), "print": lambda: do_print(a.out),
+    jobs = {"preview": lambda: do_preview(a.out, a.ui), "inside": lambda: do_inside(a.out, a.ui), "tower": lambda: do_tower(a.out),
+            "noscrew": lambda: do_noscrew(a.out), "print": lambda: do_print(a.out),
             "posts": lambda: do_posts(a.out), "sandwich": lambda: do_sandwich(a.out), "sdtest": lambda: do_sdtest(a.out), "v2": lambda: do_v2(a.out)}
     for k, job in jobs.items():
         if a.only in (None, k):

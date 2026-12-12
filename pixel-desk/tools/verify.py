@@ -5,9 +5,11 @@
 
 Checks: collisions between the printed parts and with the bought parts (the blue-board screen and everything on
 its back, both ways up; Pi 4 with its plugs; Stream Deck module / keys / USB-C plug; option tray; v2 front-panel
-parts and LED strip), screen mounting (glass pocket and centring ribs, window, lip, the CRT back's 4 posts on the
-brass rings, the back screwed on the bezel, free depth behind the PCB, optional tape) in the monitor and in
-ScreenMountTest, ScreenPostTest, ribbon slot and cable lengths,
+parts and LED strip), no screws (every joint is locked in every direction by a printed pin, the stand's tube and
+clip, or an interlock; each part can be put in its place, and each pin, clip and latch clicks without bending too
+far), screen mounting (glass pocket and centring ribs, window, lip, the CRT back's 4 posts on the
+brass rings, the back pinned on the bezel, free depth behind the PCB, optional tape) in the monitor and in
+ScreenMountTest, ScreenPostTest, the sandwich test, the cables' way and their lengths,
 Stream Deck fit test (same windows, margins and pocket as the real keyboard), print checks (build volume, mesh health, overhangs, thin walls), filament, stability.
 Exit code 0 when every check passes.
 """
@@ -60,6 +62,100 @@ def no_overlap(group_a, group_b, label, skip=()):
                 bad.append(f"{ka} x {kb}: {v} mm3")
     check(not bad, label, "; ".join(bad[:6]))
     return bad
+
+
+def moved(m, v):
+    mm = m.copy()
+    mm.apply_translation(v)
+    return mm
+
+
+def hits(group, others, v=(0.0, 0.0, 0.0)):
+    """Overlap (mm3) between a group of parts moved by v and other parts."""
+    return sum(ov(moved(a, v), b) for a in group for b in others)
+
+
+def locked(group, others, dirs, label, step=1.0, free=None):
+    """A joint holds: moved by `step` mm in each direction of dirs (name -> unit vector), the group runs into the
+    others. free = (parts, vector, what): without the lock (parts = the others without it), that move is free, so the
+    lock is what holds."""
+    loose = [k for k, v in dirs.items() if hits(group, others, np.multiply(v, step)) < 0.05]
+    extra = ""
+    ok = not loose
+    if free is not None:
+        parts, v, what = free
+        ok = ok and hits(group, parts, np.multiply(v, step)) < 0.01
+        extra = f"; {what}"
+    check(ok, label, ("loose: " + ", ".join(loose)) if loose else f"blocked {', '.join(dirs)}{extra}")
+
+
+def no_pass(group, others, v, steps, label, detail=""):
+    """A part can be put in its place: on its way (v times each of steps), the group touches nothing."""
+    bad = [d for d in steps if hits(group, others, np.multiply(v, d)) > 0.01]
+    check(not bad, label, (f"touches at {bad} mm" if bad else detail))
+
+
+SIX = {"left": (-1.0, 0, 0), "right": (1.0, 0, 0), "forward": (0, -1.0, 0), "back": (0, 1.0, 0), "down": (0, 0, -1.0), "up": (0, 0, 1.0)}
+E_PLA = 3000.0                                                       # MPa, for the springs' forces (rough)
+MAX_STRAIN = 0.015                                                   # PLA yields at about 2 %: the springs stay under 1.5 %
+
+
+def spring(delta, length, width, thick):
+    """A straight spring arm bent sideways by delta at its end: (strain at its root, force in N)."""
+    return 1.5 * width * delta / length ** 2, 3 * E_PLA * (thick * width ** 3 / 12) * delta / length ** 3
+
+
+def slim_pin(P, A, Wd):
+    """A pin with its 2 prongs squeezed (no bumps): what goes through the narrow part of its hole."""
+    M = g.frame(P, A, Wd)
+    return g.I(g.pin_at(P, A, Wd), g.lbox(M, -g.PIN_W / 2, g.PIN_W / 2, -5.0, 20.0, -5.0, 5.0))
+
+
+def pins_ok(places, parts, label):
+    """Each pin of places (name, P, A, Wd), in the parts it goes through: it can be pushed in (squeezed, it touches
+    nothing on its way), it stops on its head, and its bumps keep it in."""
+    stuck, deep, out = [], [], []
+    for name, P, A, Wd in places:
+        A = np.asarray(A, float)
+        pin, slim = g.pin_at(P, A, Wd), slim_pin(P, A, Wd)
+        if any(hits([slim], parts, -A * d) > 0.01 for d in (0.0, 1.0, 2.5, 4.0, 6.0, 8.0, 10.0, 12.0)):
+            stuck.append(name)
+        if hits([pin], parts, A * 0.4) < 0.05:
+            deep.append(name)
+        if hits([pin], parts) > 0.01 or hits([pin], parts, -A * 0.6) < 0.05:
+            out.append(name)
+    check(not (stuck or deep or out), label,
+          "; ".join(f"{t}: {', '.join(n)}" for t, n in (("cannot go in", stuck), ("no stop", deep), ("not kept in", out)) if n))
+
+
+def tilted(m, hinge, deg, pull=0.0):
+    """A part tilted about the X axis through hinge (its top going backwards), then pulled straight back."""
+    mm = m.copy()
+    mm.apply_transform(trimesh.transformations.rotation_matrix(np.radians(-deg), [1, 0, 0], hinge))
+    mm.apply_translation([0.0, pull, 0.0])
+    return mm
+
+
+def hooks_ok(back, front, fixed, hinge, label, riders=()):
+    """A back that closes on 2 hooks, like a battery cover: tilted about the bottom edge of the joint, it touches
+    neither the front nor what is in it, at any angle; tilted HOOK_TILT or more, it pulls straight off; tilted less,
+    or not at all, its hooks hold it (without any pin). fixed: what stays in the front (the screen lying in it).
+    riders: the same things when they stay on the back instead (the screen lying on the 4 posts, the front lifted off
+    it): they must not touch the front either."""
+    others = [front, *fixed]
+    angles = (1, 2, 3, 4, 6, 8, 10, 12, 15, 18, 22, 26, 30, 35, 40)
+    jam = [deg for deg in angles if sum(ov(tilted(back, hinge, deg), o) for o in others) > 0.01
+           or sum(ov(tilted(r, hinge, deg), front) for r in riders) > 0.01]
+    pulls = (0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16)
+    stuck = [deg for deg in (g.HOOK_TILT, g.HOOK_TILT + 8, g.HOOK_TILT + 20)
+             if any(sum(ov(tilted(back, hinge, deg, d), o) for o in others) > 0.01
+                    or sum(ov(tilted(r, hinge, deg, d), front) for r in riders) > 0.01 for d in pulls)]
+    held = ov(tilted(back, hinge, 0.0, 1.0), front) > 0.05 and any(ov(tilted(back, hinge, g.HOOK_TILT - 4.0, d), front) > 0.05 for d in pulls[:6])
+    e = g.HOOK[0]
+    check(not jam and not stuck and held, label,
+          (f"touches when tilted {jam} deg; " if jam else "") + (f"does not pull off from {stuck} deg; " if stuck else "")
+          + ("" if held else "the hooks do not hold; ") + f"teeth {e} mm high behind {e} mm sills, both at 45 deg and rigid; the back turns freely "
+          f"from closed to 40 deg, pulls straight off from {g.HOOK_TILT:.0f} deg on, and is held when tilted less (no pin needed for that)")
 
 
 def print_minutes(m, flow=10.0, layer=0.2, per_layer=4.0, start=4.0):
@@ -216,7 +312,7 @@ def screen_mount(parts, holder, y_lip, label, cx=0.0, cz=0.0, posts=None):
 
 
 def posts_ok(asm, prn):
-    """The 4 posts of the CRT back on the 4 brass rings, with the back screwed on the bezel."""
+    """The 4 posts of the CRT back on the 4 brass rings, with the back pinned on the bezel."""
     cx, cz = g.screen_box()
     bezel, back = asm["PixelMonitorFront"], asm["PixelMonitorBack"]
     yb = g.y_pcb_back()
@@ -244,21 +340,26 @@ def posts_ok(asm, prn):
           "the closed back presses the 4 rings: the glass is held on the lip",
           f"cup bottoms {squeeze:.1f} mm into the ring tips (SCR_SQUEEZE), rings {g.SCR_CUP_H:.1f} mm deep in their cups, cup rims {rim_gap:.1f} mm from the PCB; with the optional {g.TAKEUP_T:.0f} mm dot (TAKEUP_T) "
           f"it presses {squeeze + g.TAKEUP_T:.1f} mm into the dot")
-    # the back's position: rim on the bezel's rear face, 4 screws into the bezel's tabs
-    ys = g.back_screw_y()
-    tabs_ok, holes_ok = [], []
-    for x, ta, tb, top in g.back_tabs():
-        probe = g.cyl(x, ys, ta + 0.2, tb - 0.2, g.PILOT - 0.2)
-        tabs_ok.append(ov(probe, bezel) < 0.01)                    # the pilot is there
-        ring_ = g.D(g.cyl(x, ys, ta + 0.5, tb - 0.5, g.PILOT + 2.0), g.cyl(x, ys, ta, tb, g.PILOT + 0.4))
-        tabs_ok.append(ov(ring_, bezel) / ring_.volume > 0.95)     # with material around it
-        wall = g.cyl(x, ys, tb + 0.6, g.MON_Z0 + g.BEZ_H, g.CLEAR - 0.2) if top else g.cyl(x, ys, g.MON_Z0 - 1, ta - 0.6, g.CLEAR - 0.2)
-        holes_ok.append(ov(wall, back) < 0.01)                     # the back's clearance hole is coaxial
-    play = (g.CLEAR - 2.5) / 2
-    check(all(tabs_ok) and all(holes_ok) and play < squeeze and ov(back, bezel) < 0.01,
-          "the back is screwed on the bezel: the posts cannot back off",
-          f"2 screws from above, 2 from below, M2.5 x 8 into 4 tabs of the bezel; hole play {play:.2f} mm < squeeze "
-          f"{squeeze:.1f} mm")
+    # the back's position: rim on the bezel's rear face, 2 hooks in the chin, 2 pinned tongues in the top wall
+    places = g.mon_pins()
+    pins = [g.pin_at(P, A, Wd) for _, P, A, Wd in places]
+    rings_free = hits([back], [rings], (0.0, 1.0, 0.0)) < 0.01
+    drop = g.SLOT_UP + g.SLOT_FLARE * 0.5 / (g.BACK_TONGUE[1] + 0.5)   # the bezel hangs on the pinned tongues' tips
+    back_top, back_bot = g.PIN_CLR_T - g.PIN_DRAW, g.HOOK_GAP + drop
+    check(ov(back, bezel) < 0.01 and max(back_top, back_bot) < squeeze and rings_free and len(places) == 2,
+          "the back hooks into the bezel's chin and is pinned in its top wall: the posts cannot back off",
+          f"4 tongues {g.BACK_TONGUE[0]:.0f} mm wide, {g.BACK_TONGUE[1]:.0f} mm into the bezel: 2 hooks at the bottom ({g.HOOK_T} mm thick), 2 at the top ({g.PIN_TONGUE_T:.0f} mm) with "
+          f"a pin through each, from the bezel's top. The back can come back {back_top:.1f} mm at most at the top (pin {g.PIN_T} mm thick in "
+          f"{g.PIN_T + g.PIN_CLR_T} mm holes, the tongues' holes {g.PIN_DRAW} mm nearer their roots), {back_bot:.2f} mm at the bottom "
+          f"(the bezel hangs {drop:.2f} mm low on the pinned tongues): less than the squeeze, {squeeze:.1f} mm")
+    locked([back], [bezel, *pins], SIX, "monitor: the CRT back is locked on the bezel in every direction, by 2 hooks and 2 pins")
+    hinge = np.array([0.0, g.MON_F + g.BEZ_D, g.MON_Z0])
+    btn = mocks.power_button()
+    inside = [m for k, m in mocks.monitor_screen().items()] + list(mocks.pi_blocks().values()) + [btn["button_body"], btn["button_nut"]]
+    on_posts = [m for k, m in mocks.monitor_screen().items() if k != "rings"] + list(mocks.pi_blocks().values())
+    hooks_ok(back, bezel, inside, hinge, "monitor: the back closes on its 2 hooks like a battery cover (around the screen, the Pi and its plugs, "
+             "the button), and the bezel lifts off the same way with the screen left on the 4 posts", riders=on_posts)
+    pins_ok(places, [bezel, back], "monitor: each of the 2 pins can be pushed in from the top, stops on its head and is kept in by its bumps")
     # stiffness: posts with 2 ribs each, merged into the walls
     free_len = []
     for x, z in g.scr_holes(cx, cz):
@@ -307,7 +408,8 @@ def power_button_ok(asm):
           f"front wall {g.BTN_WALL} mm (BTN_WALL), pocket {g.BTN_POCKET_D:.0f} mm for the {g.BTN_NUT_D:.0f} mm nut; "
           f"{bot:.1f} mm of bezel under the pocket, {top:.1f} mm to the glass pocket")
     btn = mocks.power_button()
-    others = {"bezel": bezel, "back": back, "stand": asm["PixelStand"], "case": asm["PixelCase"],
+    others = {"bezel": bezel, "back": back, "stand": asm["PixelStand"], "case": asm["PixelCase"], "tube": asm["PixelStandTube"],
+              **{k: m for k, m in asm.items() if k.startswith("PixelPin (monitor")},
               **{f"cables/{k}": m for k, m in mocks.cable_bundle().items()},
               **{f"screen/{k}": m for k, m in mocks.monitor_screen().items()},
               **{f"pi/{k}": m for k, m in mocks.pi_blocks().items()}}
@@ -319,7 +421,7 @@ def power_button_ok(asm):
             if ov(m, mm) > 0.01:
                 bad.append(f"{k} x {o}")
     check(not bad and ov(btn["button_body"], bezel) < 0.01, "power button (head, body, nut) and its 2 wires vs bezel, CRT back "
-          "and its posts, tabs, stand, screen + connectors, the Pi and its plugs, the cables", "; ".join(bad))
+          "and its posts and tongues, pins, stand and its tube, screen + connectors, the Pi and its plugs, the cables", "; ".join(bad))
     L = mocks.btn_wire_length()
     ext = 200.0
     check(L + 30.0 <= g.BTN_LEAD + ext, "power button wires: long enough with a 20 cm Dupont extension",
@@ -371,18 +473,148 @@ def sandwich_test(prn):
                 for k, m in pis.items() if k in ("board", "usb2", "usb3", "eth", "heatsink", "gpio", "plug_power_adapter"))
     check(not bad and reach, "sandwich test: the Pi stays on the screen's back, with its heatsink and every plug in (USB and USB-C "
           "adapters, mic, 4 Dupont), inside the back's opening", "; ".join(bad))
-    cols = g.sw_cols()
-    yp = g.y_lip() + g.TAPE_T + g.SCR_T + g.SW_PLATE
-    seat = [ov(g.slab(g.screen_box()[0] + x - 2, g.screen_box()[0] + x + 2, yp - 1.0, yp - 0.05, g.screen_box()[1] + z - 4.5, g.screen_box()[1] + z - 2.5), F)
-            for x, z in cols]
-    through = [ov(g.cyl_y(g.screen_box()[0] + x, g.screen_box()[1] + z, yp - 7.0, yp + g.SW_PLATE_T + 0.5, 2.0), F)
-               + ov(g.cyl_y(g.screen_box()[0] + x, g.screen_box()[1] + z, yp - 7.0, yp + g.SW_PLATE_T + 0.5, 2.0), B) for x, z in cols]
-    check(min(seat) > 3.5 and max(through) < 0.01 and 8.0 - g.SW_PLATE_T >= 3.5,
-          "sandwich test: the back sits on the front's 4 columns, 4 M2.5 x 8 screws from behind",
-          f"{8.0 - g.SW_PLATE_T:.0f} mm of thread in each column")
+    # the same joint as the monitor's: 2 hooks at the bottom, 2 pinned tongues at the top
+    places = [(n, place[:3, :3] @ np.array(P) + place[:3, 3], A, Wd) for n, P, A, Wd in g.sw_pins()]
+    pins = [g.pin_at(P, A, Wd) for _, P, A, Wd in places]
+    yj, z_top, z_bot = g.sw_joint()
+    locked([B], [F, *pins], SIX, "sandwich test: the back is locked on the front in every direction, without a screw")
+    hinge = place[:3, :3] @ np.array([0.0, yj, z_bot]) + place[:3, 3]
+    hooks_ok(B, F, list(scr.values()) + list(pis.values()), hinge,
+             "sandwich test: the back closes on its 2 hooks like the monitor's (around the screen and the Pi with its plugs), either part moving",
+             riders=[m for k, m in scr.items() if k != "rings"] + list(pis.values()))
+    pins_ok(places, [F, B], "sandwich test: each of the 2 pins can be pushed in, stops on its head and is kept in by its bumps")
+    mon = {round(z - g.MON_Z0, 3) for _, z, _, _ in g.back_tongues()}
+    tst = {round(z - (z_bot if not top else z_top - g.BEZ_H), 3) for _, z, _, top in g.sw_tongues()}
+    same = abs(yj - (g.TAPE_T + g.SCR_T + g.BEZ_RIM)) < 1e-6 and mon == tst
+    check(same and len(places) == 2, "sandwich test: its joint is the monitor's (same plane behind the PCB, same tongues, hooks and pins at the same heights)",
+          f"joint plane {g.BEZ_RIM:.0f} mm behind the PCB like the bezel's rear face; top blocks {g.BEZ_TOP:.0f} mm thick like the bezel's top (BEZ_TOP), "
+          f"bottom blocks {g.SW_CHIN:.0f} mm (SW_CHIN)")
     grams = g.filament_g(prn["ScreenSandwichFront"]) + g.filament_g(prn["ScreenSandwichBack"])
     mins = print_minutes(prn["ScreenSandwichFront"]) + print_minutes(prn["ScreenSandwichBack"])
-    check(grams < 90.0 and mins < 240.0, "sandwich test: two prints, about 2 hours in all", f"~{grams:.0f} g, about {mins:.0f} min")
+    check(grams < 110.0 and mins < 300.0, "sandwich test: two prints and 2 pins", f"~{grams:.0f} g, about {mins:.0f} min for the 2 parts")
+
+
+def no_screws(asm):
+    """Nothing is screwed: what holds each part, in every direction, and how each part is put in its place."""
+    print("-- no screws: what holds what")
+    names = [k for k in ("PILOT", "CLEAR", "CBORE_D", "STAND_CASE_SCREWS", "STAND_MON_SCREWS", "KB_TOP_SCREWS", "plate_screws")
+             if hasattr(g, k)]
+    n_pins = len(g.pin_places())
+    check(not names and n_pins == 6 and len({tuple(np.round(m.extents, 3)) for k, m in asm.items() if k.startswith("PixelPin")}) <= 3,
+          "no screw hole left in the model; one pin for every joint that needs a lock",
+          f"{n_pins} pins in Pixel (2 on top of the monitor, 4 on the keyboard's sides), all the same PixelPin.stl; " + (", ".join(names) or "no screw constant left"))
+    case, plate, stand, tube, clip = (asm[k] for k in ("PixelCase", "PixelCaseBottom", "PixelStand", "PixelStandTube", "PixelStandClip"))
+    bezel, back, base, top = (asm[k] for k in ("PixelMonitorFront", "PixelMonitorBack", "PixelKeyboardBase", "PixelKeyboardTop"))
+    mon_pins = [m for k, m in asm.items() if k.startswith("PixelPin (monitor")]
+    kb_pins = [m for k, m in asm.items() if k.startswith("PixelPin (keyboard")]
+    monitor = [bezel, back, *mon_pins]
+
+    # ---- the pin itself: its 2 prongs bend when the bumps go through the narrow part of the hole
+    delta = g.PIN_BUMP[0] - g.PIN_CLR_W / 2
+    arm = g.PIN_BUMP[1] + g.PIN_BUMP[0] - g.PIN_SLOT[1]
+    prong = (g.PIN_W - g.PIN_SLOT[0]) / 2
+    strain, force = spring(delta, arm, prong, g.PIN_T)
+    push = 2 * force * (1 + 0.3) / (1 - 0.3)                           # 45 deg ramps, friction 0.3
+    shear = 2 * prong * g.PIN_T                                        # mm2 across the 2 prongs
+    check(strain <= MAX_STRAIN and delta < g.PIN_SLOT[0] / 2 and prong >= 1.2 and g.PIN_CAV < g.PIN_BUMP[1] and 5.0 <= push <= 40.0,
+          "pin: the prongs bend a little to click in, and are free again once in (nothing stays under stress)",
+          f"each prong {prong:.1f} mm wide bends {delta:.2f} mm over {arm:.1f} mm: strain {strain * 100:.1f} % (PLA yields at about 2 %); "
+          f"about {push:.0f} N to push it in or to lever it out (a thumb); {shear:.1f} mm2 of plastic across the 2 prongs in shear")
+
+    # ---- keyboard top on its base: 4 tabs in 4 pockets, a pin through each one from the keyboard's side
+    fr = g.kb_frame()
+    kb_dirs = {"left": (-1.0, 0, 0), "right": (1.0, 0, 0), "down the slope": tuple(-fr[:3, 1]), "up the slope": tuple(fr[:3, 1]),
+               "into the base": tuple(-fr[:3, 2]), "lifted off": tuple(fr[:3, 2])}
+    locked([top], [base, *kb_pins], kb_dirs, "keyboard: the top is locked on the base in every direction",
+           free=([base], tuple(fr[:3, 2]), "without the 4 pins it lifts off: the pins are the lock"))
+    pins_ok(g.kb_pins(), [base, top], "keyboard: each of the 4 pins can be pushed in from the side, stops on its head and is kept in")
+    body, keys, _, _ = mocks.sd_module()
+    no_pass([top], [base, body, *keys], tuple(fr[:3, 2]), (0.5, 1, 2, 4, 7, 10, 14),
+            "keyboard: the top goes straight down over the 15 keys, its 4 tabs into their pockets")
+    lift = g.PIN_CLR_T - g.PIN_DRAW
+    check(lift <= 0.25, "keyboard: with its pins in, the top cannot lift by more than a hair", f"{lift:.1f} mm")
+
+    # ---- keyboard on the tower: 2 rails in 2 notches of the front wall, the bottom plate under their heads
+    kb = [base, top, *kb_pins]
+    locked(kb, [case, plate], {k: SIX[k] for k in ("left", "right", "forward", "back", "up")},
+           "keyboard: hooked on the tower's front wall by its 2 rails", free=([case], (0.0, 0.0, -1.0), "the tower lifts straight off them"))
+    drop = g.rail_y()[0] - g.KB_D - (g.rail_y()[0] - (g.CASE_Y0 + g.WALL + 0.2)) - g.PLATE_T   # the heads' ramp over the plate's front edge
+    locked(kb, [case, plate], {"down, when Pixel is lifted by its tower": SIX["down"]}, "keyboard: the closed bottom plate is under the rails' heads",
+           step=drop + 1.0, free=([case], SIX["down"], f"it hangs {drop:.1f} mm lower at most; without the plate it slides out"))
+    no_pass(kb, [case], (0.0, 0.0, -1.0), (1, 3, 6, 10, 14, 17, 22), "the tower goes straight down onto the keyboard's rails (bottom plate off)")
+    tray = g.build_tray()
+    locked([tray], [case, plate], {k: SIX[k] for k in ("left", "right", "forward", "back", "up")}, "option tray: the same 2 rails")
+    locked([tray], [case, plate], {"down": SIX["down"]}, "option tray: the bottom plate is under its rails' heads", step=drop + 1.0)
+
+    # ---- bottom plate: a bayonet. In from below, PLATE_SLIDE behind its place; then forward onto the lips; a spring
+    # arm clicks in front of a block of the left wall
+    S = g.PLATE_SLIDE
+    spk = mocks.speaker()
+    latch_cut, nose_xy = g.latch_parts()
+    nose = g.ext_xy(nose_xy.buffer(0.3), -1.0, g.PLATE_T + 1.0)
+    bare = g.D(plate, nose)                                           # the plate with its nose pushed in
+    locked([plate], [case], SIX, "bottom plate: locked in the tower in every direction, without a screw or a pin",
+           free=([case], (0.0, S, -30.0), "slid back and lowered, it comes out"))
+    touch = [d for d in (0.0, 0.5, 1.0, 1.5, 2.5, 4, 8, 15, 30, 45, 62) if hits([plate, spk], [case, *kb], (0.0, S, -d)) > 0.01]
+    side = g.CASE_HW - g.WALL - g.spk_box()[1]
+    check(not touch and side > g.PLATE_LIP,
+          "bottom plate: the tower (and the keyboard hooked on it) goes straight down over it and the speaker, the plate " + f"{S:.0f} mm behind its place",
+          (f"touches {touch} mm before the end" if touch else "the side lips and the latch's block pass through the plate's notches, the lips pass "
+           f"beside the speaker ({side:.1f} mm from the right wall); the keyboard's rails are in front of the plate"))
+    no_pass([bare], [case, *kb], (0.0, 1.0, 0.0), (0.0, 0.5, 1, 2, 3, 4, 5, 6, 6.5),
+            "bottom plate: it slides forward onto the lips and under the rails' heads (its nose pushed in by the block)")
+    blocked = [d for d in (0.5, 1.0, 2.0, 3.0, 4.0) if hits([plate], [case], (0.0, d, 0.0)) < 0.05]
+    bx0, bx1, by0, by1, _ = g.latch_block()
+    n_out = bx1 - (bx0 + g.LATCH_NOSE[1])                             # how far the nose is behind the block's face
+    L, w, room = g.LATCH_ARM
+    strain, force = spring(n_out + 0.1, L - g.LATCH_NOSE[0] / 2 - 1.0, w, g.PLATE_T)
+    check(not blocked and strain <= MAX_STRAIN and n_out + 0.1 < room and n_out >= 1.0,
+          "bottom plate: its spring arm clicks in front of the left wall's block and stops it from sliding back",
+          f"nose {n_out:.1f} mm behind the block's face (straight faces: it cannot ride over); to pass, the arm bends {n_out + 0.1:.1f} mm, "
+          f"strain {strain * 100:.1f} %, about {force:.1f} N; {room:.1f} mm of room beside it. A push that would slide the plate back pulls on the arm")
+    lip = g.PLATE_LIP
+    px0, px1, py0, py1 = g.plate_box()
+    feet_ok = all(py0 + 6 < y < py1 - 6 and px0 + 6 < x < px1 - 6 for x, y in g.case_feet())
+    arm_zone = latch_cut.buffer(1.0)
+    feet_clear = all(shapely.geometry.Point(x, y).buffer(5.25).disjoint(arm_zone) for x, y in g.case_feet())
+    check(feet_ok and feet_clear and (py1 - py0) > 140.0, "bottom plate: its 4 rubber feet are on solid plate, clear of the latch",
+          f"plate {px1 - px0:.1f} x {py1 - py0:.1f} mm; lips and bevels {lip} x {lip} mm at 45 deg (front edge, 3 on each side); "
+          f"a {S + 0.2:.1f} mm gap stays between its rear edge and the back wall, under the tower")
+
+    # ---- monitor + stand + tower: one tube through the three, its flange on the monitor's floor, a clip under the
+    # tower's top
+    z_end, g0, g1, zf, z_top = g.tube_z()
+    flat = {k: SIX[k] for k in ("left", "right", "forward", "back")}
+    locked(monitor, [tube], flat, "stand tube: the monitor cannot slide or turn on it (a rectangular tube in a rectangular hole)")
+    locked([stand], [tube], flat, "stand tube: the stand is centred on it")
+    locked([tube], [case], flat, "stand tube: it is held in the tower's top")
+    locked(monitor, [tube], {"up": SIX["up"]}, "stand tube: its flange holds the monitor's floor down", free=([stand, case], SIX["up"], "without the tube the monitor lifts off"))
+    locked([tube], [clip], {"up": SIX["up"]}, "stand clip: in the tube's 2 grooves, it stops the tube from coming up")
+    locked([clip], [case], {"up": SIX["up"]}, "stand clip: it is against the underside of the tower's top", step=g.CLIP_PLAY + 0.4)
+    locked([clip], [tube, case], {"left (out)": SIX["left"], "right (further in)": SIX["right"], "forward": SIX["forward"], "back": SIX["back"]},
+           "stand clip: its 2 bumps click behind the tube, it cannot slide out", step=1.5)
+    locked([stand], [case, back], {"down": SIX["down"], "up": SIX["up"]}, "stand: clamped between the tower's top and the monitor's floor", step=0.5)
+    legs = g.ext_xy(g.clip_outline().difference(shapely.geometry.box(g.tube_box()[1] + 0.2, -1e3, 1e3, 1e3).intersection(
+        shapely.geometry.box(-1e3, g.tube_box()[2] + g.TUBE_GROOVE - 0.14, 1e3, g.tube_box()[3] - g.TUBE_GROOVE + 0.14))), g0, g0 + g.CLIP_T)
+    cables = list(mocks.cable_bundle().values())
+    no_pass([legs], [tube, case, stand, spk, *cables], (-1.0, 0.0, 0.0), (0.0, 2, 5, 10, 16, 24, 32, 45),
+            "stand clip: it slides in from the left, under the tower's top, around the tube and the cables in it")
+    no_pass([tube], [back, stand, case], (0.0, 0.0, 1.0), (0.5, 2, 5, 10, 16, 24, 30),
+            "stand tube: it goes down through the monitor's floor, the stand and the tower's top")
+    d_clip = g.CLIP_BUMP - 0.15
+    x0t, x1t, _, _ = g.tube_box()
+    strain, force = spring(d_clip, x1t - x0t + 1.0, g.CLIP_LEG, g.CLIP_T)
+    pad = g.MON_PAD_T
+    seat = g.slab(x0t + 1, x1t - 1, g.tube_box()[2] - g.TUBE_FLANGE[0] + 0.5, g.tube_box()[2] - 0.5, g.MON_Z0 + 0.3, g.MON_Z0 + pad - 0.3)
+    check(strain <= MAX_STRAIN and ov(seat, back) / seat.volume > 0.95 and g.TUBE_WALL - g.TUBE_GROOVE >= 1.2 and g.CLIP_PLAY <= 0.3,
+          "stand tube and clip: a thick floor under the flange, enough wall left at the grooves, the clip's legs bend a little to click",
+          f"floor {pad:.0f} mm thick around the tube (MON_PAD_T), flange {g.TUBE_FLANGE[0]:.0f} mm past the tube in front and behind; tube wall "
+          f"{g.TUBE_WALL:.0f} mm, {g.TUBE_WALL - g.TUBE_GROOVE:.1f} mm left at the grooves; legs bend {d_clip:.2f} mm, strain {strain * 100:.1f} %, "
+          f"about {2 * force * 1.86:.0f} N to push the clip in; up/down play of the monitor on the tower {g.CLIP_PLAY} mm")
+    bx0_, bx1_, by0_, by1_ = g.RIBBON_SLOT
+    bore = g.slab(bx0_ + 0.1, bx1_ - 0.1, by0_ + 0.1, by1_ - 0.1, z_end - 1, z_top + 1)
+    check(ov(bore, tube) < 0.01 and z_end < g.CASE_H - g.WALL - g.CLIP_T, "stand tube: its bore is the cables' way, open from the tower to the monitor",
+          f"{bx1_ - bx0_:.0f} x {by1_ - by0_:.0f} mm, {z_top - z_end:.0f} mm long")
 
 
 def run(v2):
@@ -420,13 +652,14 @@ def run(v2):
 
     # the Pi behind the screen, on its standoffs (the screen the designed way up, and the other way up)
     pis = mocks.pi_blocks()
-    mon_parts = {k: asm[k] for k in ("PixelMonitorFront", "PixelMonitorBack", "PixelStand")}
+    mon_parts = {k: m for k, m in asm.items() if k in ("PixelMonitorFront", "PixelMonitorBack", "PixelStand", "PixelStandTube")
+                 or k.startswith("PixelPin (monitor")}
     for flip in (False, True):
         pf = mocks.pi_blocks(flip=flip)
         scr_parts = {f"screen/{k}": m for k, m in mocks.monitor_screen(flip).items() if k != "ribbon_fold"}
         no_overlap(pf, {**mon_parts, **scr_parts},
                    "Pi 4 behind the screen (ports, 25 mm heatsink, SD card, GPIO) + plugs (Stream Deck and speaker on 90 deg USB-A "
-                   "adapters, mic, USB-C on a 90 deg adapter, 4 Dupont) vs bezel, CRT back and its posts, stand, screen" + (" (the other way up)" if flip else ""))
+                   "adapters, mic, USB-C on a 90 deg adapter, 4 Dupont) vs bezel, CRT back and its posts, pins, stand and its tube, screen" + (" (the other way up)" if flip else ""))
     xs_, zs_, _, _ = g.SCR_PI_POSTS
     holes_w = [g.pi_world(hx, hy, -g.PI_BOARD_T) for hx, hy in g.PI_HOLES]
     posts_w = [(g.screen_box()[0] + x, g.screen_box()[1] + z) for x in xs_ for z in zs_]
@@ -481,6 +714,7 @@ def run(v2):
     check(sum(ov(k, base) + ov(k, top) for k in keys) < 0.01, "15 keys vs keyboard base / top")
     check(ov(conn, base) + ov(plug, base) < 0.01, "module USB-C connector + 90 deg plug vs keyboard base")
     check(plug.bounds[0][2] > 0.5, "90 deg plug stays above the desk", f"lowest point {plug.bounds[0][2]:.1f} mm")
+    no_screws(asm)
     sd_fit_test(asm, prn)
     mount_test(prn)
     sandwich_test(prn)
@@ -528,8 +762,8 @@ def run(v2):
     cx, cz = g.screen_box(); z0 = g.MON_Z0; f = g.MON_F; yg = g.y_glass()
     sw, sh = g.scr_pocket()
     bezel, mback = asm["PixelMonitorFront"], asm["PixelMonitorBack"]
-    screen_mount({"PixelMonitorFront": bezel, "PixelMonitorBack": mback}, bezel, g.y_lip(), "monitor", cx, cz,
-                 posts="PixelMonitorBack")
+    mon_all = {k: m for k, m in asm.items() if k in ("PixelMonitorFront", "PixelMonitorBack", "PixelStandTube") or k.startswith("PixelPin (monitor")}
+    screen_mount(mon_all, bezel, g.y_lip(), "monitor", cx, cz, posts="PixelMonitorBack")
     posts_ok(asm, prn)
     power_button_ok(asm)
     win_ok(shapely.affinity.translate(section_y(bezel, g.y_lip() - 0.3), -cx, -cz), "bezel")
@@ -539,27 +773,37 @@ def run(v2):
     gap_x = inner_hw - sw / 2; gap_z = inner_top - (cz + sh / 2)
     check(gap_x >= 0.5 and gap_z >= 0.5 and g.BACK_FRONT_W / 2 <= g.BEZ_W / 2 - 1.0,
           "the CRT back's opening clears the glass pocket and its rim sits on the bezel", f"{gap_x:.2f} / {gap_z:.2f} mm")
-    zt = g.tongue_z()
-    check(zt - (cz + sh / 2) >= 1.0 and z0 + g.BEZ_H - (zt + 2.0) >= 2.0, "tongue slots inside the bezel's top wall",
-          f"{zt - (cz + sh / 2):.1f} mm under, {z0 + g.BEZ_H - zt - 2:.1f} mm over")
-    no_screws = [k for k in list(prn) + list(asm) if "Bracket" in k or "Pilot" in k]
-    check(not no_screws, "no screws, brackets or tape needed for the screen", ", ".join(no_screws))
+    tg = g.back_tongues()
+    c_ = g.TONGUE_CLR
+    under = min(ta - (2 * c_ - g.SLOT_UP) - (cz + sh / 2) for _, ta, _, top_ in tg if top_)   # bezel left between a top slot and the glass pocket
+    over = min((cz - sh / 2) - (tb + g.HOOK_ROOM) for _, _, tb, top_ in tg if not top_)   # between the pocket and a hook's slot
+    below = min(ta - g.HOOK[0] - c_ - z0 for _, ta, _, top_ in tg if not top_)      # and under a hook's slot
+    end = g.PIN_HOLE + g.PIN_POCKET                                                 # a pin hole's depth from the bezel's face
+    floor_top = g.BEZ_TOP - end
+    hidden = z0 + g.BACK_FRONT_H - max(tb + g.SLOT_UP + g.SLOT_FLARE for _, _, tb, top_ in tg if top_)
+    side = min(abs(abs(x) - g.MON_BTN_X) - g.BACK_TONGUE[0] / 2 - c_ - g.BTN_POCKET_D / 2 for x, _, _, top_ in tg if not top_)
+    check(under >= 1.2 and over >= 1.2 and below >= 1.2 and floor_top >= 1.2 and hidden > 0.01 and side >= 1.2,
+          "the 4 slots and the 2 pin holes are inside the bezel's top wall and its chin",
+          f"{under:.1f} mm of bezel between a top slot and the glass pocket; under the hooks' slots {below:.1f} mm, over them {over:.1f} mm, "
+          f"{side:.1f} mm to the button's pocket; a pin hole stops {floor_top:.1f} mm above the glass pocket; the top slots are hidden behind the CRT back's wall")
+    brackets = [k for k in list(prn) + list(asm) if "Bracket" in k or "Pilot" in k]
+    check(not brackets, "no screws, brackets or tape needed for the screen", ", ".join(brackets))
     check("PixelScreenPowerAdapter" not in prn and "PixelScreenPowerAdapter" not in asm,
           "no faux Pi: the screen takes its 5 V from 2 Dupont wires on its white connector")
 
     # ---------------------------------------------------------------- cables: the slot and the lengths
     print("-- cables")
     bundle = mocks.cable_bundle()
-    no_overlap(bundle, {k: asm[k] for k in ("PixelCase", "PixelStand", "PixelMonitorBack", "PixelMonitorFront")},
-               "3 cables (power, Stream Deck, speaker) go up through the slots (case top, stand, monitor floor)")
+    no_overlap(bundle, {k: asm[k] for k in ("PixelCase", "PixelStand", "PixelStandTube", "PixelStandClip", "PixelMonitorBack", "PixelMonitorFront")},
+               "3 cables (power, Stream Deck, speaker) go up inside the stand tube (through the tower's top, the stand, the monitor's floor)")
     bl = list(bundle.values())
     check(all(ov(a_, b_) < 0.01 for i_, a_ in enumerate(bl) for b_ in bl[i_ + 1:]), "the 3 cables fit side by side in the slot")
     x0s, x1s, y0s, y1s = g.RIBBON_SLOT
     sw_, sd_ = x1s - x0s, y1s - y0s
     plugs = {"USB-A": g.PLUG_USB_A, "USB-C": g.PLUG_USB_C}
     check(all(a_ + 1.0 <= sw_ and b_ + 1.0 <= sd_ for a_, b_ in plugs.values()),
-          "each plug goes up the slot (one after the other): Stream Deck and speaker USB-A, the power supply's USB-C",
-          f"slot {sw_:.0f} x {sd_:.0f} mm; " + ", ".join(f"{k} {a_} x {b_} mm" for k, (a_, b_) in plugs.items()))
+          "each plug goes up the tube (one after the other): Stream Deck and speaker USB-A, the power supply's USB-C",
+          f"bore {sw_:.0f} x {sd_:.0f} mm; " + ", ".join(f"{k} {a_} x {b_} mm" for k, (a_, b_) in plugs.items()))
     yb = g.y_pcb_back()
     slot_top = np.array([(x0s + x1s) / 2, (y0s + y1s) / 2, z0 + 11.0])
     slot_bot = np.array([slot_top[0], slot_top[1], g.CASE_H - g.WALL - 1.0])

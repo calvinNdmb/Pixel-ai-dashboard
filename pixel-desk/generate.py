@@ -1,21 +1,36 @@
 """Pixel, retro edition: a beige 90s desktop PC that is really a Raspberry Pi 4.
 
 - The "CRT monitor" holds a 7" touch screen (Freenove 7", blue-board version, 800x480, DSI) and, behind it, the
-  Raspberry Pi 4, screwed on the screen's own 4 brass standoffs (pi_world()).
+  Raspberry Pi 4, on the screen's own 4 brass standoffs (pi_world()).
 - The "desktop case" (the tower) holds no board any more: the power cable comes in at the bottom of its back wall
   (a notch, PWR_IN_X) and goes up through the stand to the Pi; the Stream Deck's cable comes in through its front and
   goes up the same way; a small USB speaker stands against its right wall, behind the side vents (SPK_BOX). Its front
   panel shows engraved fake buttons and LEDs (v1) or holds real ones (v2, see V2_PANEL).
 - The "keyboard" is the inner module of a Stream Deck MK.2 in a printed retro keyboard.
 - The screen takes its 5 V from the Pi's GPIO with 2 Dupont wires (pins 4 and 6): no soldering anywhere.
-No moving parts. One cable: the Pi's USB-C power.
+One cable: the Pi's USB-C power.
+
+Nothing is screwed in the printed case. What holds what:
+    CRT back on the bezel        2 rigid hooks in the chin (it goes in tilted, like a battery cover), then 2 printed pins
+                                 pushed in from the top of the bezel, through 2 tongues of the back
+    monitor + stand + tower      one printed tube through the three (the cables go up inside it); its flange lies on the
+                                 monitor's floor, a flat clip slides into its 2 grooves under the tower's top
+    keyboard top on its base     4 tabs in 4 pockets, a pin through each one from the keyboard's sides
+    keyboard (or tray) on tower  2 vertical T-rails on its rear face, in 2 notches of the tower's front wall
+    bottom plate in the tower    a bayonet: the tower is put down over it, then pushed back; 45 deg lips hold the plate,
+                                 a spring arm of the plate clicks in front of a block of the left wall
+The pins are all the same (PixelPin.stl, 6 in Pixel); see the "no screws" constants.
 
 Parts (stl/), each exported in its print orientation, no supports needed:
     PixelMonitorFront.stl        bezel; the screen sits on its lip, centred by small ribs (prints face-down)
-    PixelMonitorBack.stl         tapered CRT back with vents and 4 posts on the screen's brass rings (prints back-down)
-    PixelStand.stl               round swivel foot under the monitor (prints top-down)
+    PixelMonitorBack.stl         tapered CRT back with vents, 4 posts on the screen's brass rings, 4 tongues (prints back-down)
+    PixelStand.stl               round foot under the monitor (prints top-down)
+    PixelStandTube.stl           the tube that joins monitor, stand and tower (prints lying on its side)
+    PixelStandClip.stl           its clip (prints flat)
+    PixelPin.stl                 the pin: print 6, and 2 more for the sandwich test (prints flat)
     PixelCase.stl                desktop case shell, with the power cable's notch at the bottom of its back (prints top-down)
-    PixelCaseBottom.stl          bottom plate: the speaker's fence and stops, a zip-tie anchor for the power cable (prints flat)
+    PixelCaseBottom.stl          bottom plate: the speaker's fence and stops, a zip-tie anchor for the power cable, the
+                                 spring latch (prints flat)
     PixelKeyboardBase.stl        retro keyboard that holds the Stream Deck MK.2's inner module (prints upright)
     PixelKeyboardTop.stl         beige keyboard top with the 15 key holes (prints top-down)
     PixelStreamDeckTray.stl      option: low tray for a whole, unopened Stream Deck MK.2 (prints upright)
@@ -23,10 +38,11 @@ Parts (stl/), each exported in its print orientation, no supports needed:
     ScreenMountTest.stl          the bezel's glass zone cut short: window, pocket with its ribs, rim as deep as
                                  tape + glass + PCB, back open (prints face-down, quick)
     ScreenPostTest.stl           one short post with the real cup, to try on a brass ring of the screen (prints upright)
-    ScreenSandwichFront.stl      the sandwich test, front: ScreenMountTest with 4 columns for the back's screws (prints face-down)
-    ScreenSandwichBack.stl       the sandwich test, back: an open frame with the 4 real posts and cups, screwed on the columns.
-                                 It clamps the screen like the real monitor does, with the Pi on its back and its plugs in
-                                 (prints flat, posts up)
+    ScreenSandwichFront.stl      the sandwich test, front: ScreenMountTest with 4 blocks like the bezel's top wall and
+                                 chin (prints face-down)
+    ScreenSandwichBack.stl       the sandwich test, back: an open frame with the 4 real posts and cups, the monitor's 2
+                                 hooks and 2 pinned tongues. It clamps the screen like the real monitor does, and closes
+                                 like it, with the Pi on the screen's back and its plugs in (prints flat, posts up)
     StreamDeckFitTest.stl        the keyboard top's key field on a short rim of the module pocket: press it on the
                                  bare Stream Deck module to check the 15 key windows before the keyboard (prints flat)
   v2 only (V2_PANEL = True):
@@ -112,10 +128,14 @@ SMT_MARGIN = 0.4                                # the rim is this much deeper th
 # The sandwich test (ScreenSandwichFront + ScreenSandwichBack): the screen clamped between the real window and the 4
 # real posts, before printing the monitor. The back is an open frame, so that the Pi stays on the screen's back
 # with everything plugged in. Its plate is SW_PLATE behind the PCB (more than SCR_BACK_FREE: nothing touches the
-# PCB's parts), on 4 columns of the front; 4 M2.5 x 8 screws from behind.
+# PCB's parts). No screws: it closes exactly like the monitor (so this test also tries that before the big prints).
+# The front has 4 blocks, 2 above the glass as thick as the bezel's top wall and 2 below, like its chin; the back has
+# 4 risers that sit on them, with the monitor's tongues: 2 hooks at the bottom, 2 straight ones at the top with the
+# same pins through them.
 SW_PLATE, SW_PLATE_T = 16.0, 4.0                # plate: distance behind the PCB's back, thickness
 SW_BAND = 14.0                                  # width of the frame around the opening (the posts are in its corners)
-SW_COL, SW_COL_Z = 10.0, 30.0                   # columns on both sides: section, height above and below the centre
+SW_COL_X, SW_COL_W = 30.0, 22.0                 # the 4 blocks and risers, above and below the glass: X (+ and -), width
+SW_CHIN = 16.0                                  # thickness (Z) of the 2 bottom blocks (the top ones: BEZ_TOP)
 SW_NOTCH = (48.0, 71.0)                         # gap in the bottom band (X0, X1): the 2 USB plugs turned down pass here
 
 SCR_PWR_PINS = (4, 6)                           # the screen's 5 V and GND Dupont wires go on these Pi pins
@@ -152,9 +172,27 @@ DUPONT = (2.6, 14.0)                            # female Dupont housing on the P
 
 # ------------------------------------------------------------------ layout
 WALL = 2.4
-PILOT, CLEAR = 2.2, 2.8                         # M2.5 self-tapping pilot / clearance
-CBORE_D, CBORE_H = 5.0, 1.2                     # screw-head pockets under the bottom plate (1.2 mm of plate stays)
 OVER = 0.01
+
+# ------------------------------------------------------------------ no screws
+# Nothing is screwed in the printed case. One small printed pin locks every joint that needs a lock (PixelPin.stl,
+# the same one everywhere, printed flat). It has 2 prongs side by side with a bump near each tip: pushed in with a
+# thumb, the bumps click into a wider part of the hole and the pin stays. It only works in shear, across its
+# thickness (its strong direction); pulled out on purpose with a small flat screwdriver under its head.
+PIN_W, PIN_T, PIN_L = 5.0, 3.2, 9.6             # shaft: width (the 2 prongs), thickness (= print height), length under the head
+PIN_HEAD = (9.0, 1.3)                           # head: width, thickness along the shaft
+PIN_SLOT = (2.0, 0.6)                           # slot between the prongs: width, where it starts under the head
+PIN_BUMP = (0.4, 8.3)                           # bump on each prong: height, where it starts under the head
+PIN_TIP = 0.4                                   # the tip is thinner (45 deg on both faces): it finds the second hole
+PIN_CLR_W, PIN_CLR_T = 0.2, 0.3                 # a pin hole is this much wider / thicker than the shaft
+PIN_POCKET = PIN_HEAD[1] + 0.1                  # depth of the head's pocket (the head sits just under the surface)
+PIN_GRIP = (3.0, 6.4)                           # under the head: the first part ends at 3.0, the tongue it locks at 6.4
+PIN_CAV = PIN_BUMP[1] - 0.1                     # then the hole goes on, and is wider from here (the bumps click in)
+PIN_HOLE = PIN_L + 0.4                          # depth of a pin hole under the head's seat
+PIN_TONGUE_T = 3.0                              # thickness of a tongue / tab locked by a pin
+TONGUE_CLR = 0.2                                # play around a tongue in its slot
+PIN_DRAW = 0.1                                  # a tongue's hole is this much nearer its root: the pin pulls the joint tight
+assert abs(PIN_GRIP[1] - PIN_GRIP[0] - PIN_TONGUE_T - 2 * TONGUE_CLR) < 1e-9
 
 # keyboard tray (front)
 TRAY_HW, TRAY_D, TRAY_R = 68.0, 94.0, 6.0
@@ -168,7 +206,7 @@ CASE_Y1 = CASE_Y0 + CASE_D
 CASE_R, CASE_CHAMFER = 4.0, 2.0
 PLATE_T = 2.4
 # The power cable comes in at the bottom of the back wall, under the engraved "power supply fan": a notch open
-# downwards (the cable is laid in it before the bottom plate is screwed on, whatever its plug), then a zip tie holds
+# downwards (the cable is laid in it before the bottom plate is closed, whatever its plug), then a zip tie holds
 # it on the bottom plate (2 slots and a groove under the plate), then it goes up through the stand to the Pi.
 PWR_IN_X = -45.0                                # X of the notch (under the fan)
 PWR_IN_W, PWR_IN_Z = PWR_CABLE_D + 1.0, PLATE_T + PWR_CABLE_D + 1.6   # notch width, height of its round top
@@ -176,9 +214,26 @@ PWR_TIE_Y = CASE_Y1 - WALL - 14.0               # zip-tie anchor on the bottom p
 PWR_TIE = (9.0, 2.0, 4.6, 1.2)                  # slot spacing (X), slot size (X, Y), groove depth under the plate
 # The speaker stands on the bottom plate against the right wall, its drivers behind the side vents
 SIDE_VENT_Y0, SIDE_VENT_N = CASE_Y1 - 99.0, 15  # side vents: first one, how many (6 mm pitch), on both sides
-SPK_Y0 = CASE_Y1 - WALL - 14.0 - SPK_BOX[0]     # Y of the speaker's front end (its rear end clears the plate's screw)
+SPK_Y0 = CASE_Y1 - WALL - 14.0 - SPK_BOX[0]     # Y of the speaker's front end
 SPK_FENCE = (2.0, 12.0)                         # fence and stops on the bottom plate: thickness, height
-TRAY_SCREWS_X = 45.0
+# The bottom plate locks like a bayonet, with no pin: the tower is put down over it, PLATE_SLIDE behind its place,
+# then pushed back (the plate goes forward in it). The plate's bevelled edges then lie on 45 deg lips of the tower
+# (one along the bottom of the front wall, 3 short ones on each side wall: nothing flexes there, so nothing can let
+# go), and a spring arm cut in the plate's left edge clicks in front of a small block of the left wall: the plate
+# cannot slide back until that arm is levered in.
+PLATE_LIP = 1.5                                 # the lips / the bevels: 1.5 x 1.5 mm
+PLATE_SLIDE = 7.0                               # how far the plate slides forward to lock
+PLATE_HOOKS, PLATE_HOOK_L = (25.0, 80.0, 125.0), 6.0   # side lips: their front ends behind the front wall's inside; length
+PLATE_STOP_X = 62.0                             # 2 gussets of the back wall stop the plate's rear from above (X, + and -)
+LATCH_Y, LATCH_BLOCK = 41.0, (3.0, 1.6, 2.6)    # the left wall's block: behind the front wall's inside; length, depth, height
+LATCH_ARM = (31.0, 2.5, 2.2)                    # the plate's spring arm: length, width, room to flex (the slit beside it)
+LATCH_NOSE = (3.0, 0.2)                         # its nose: length, play to the wall
+# The keyboard (or the option tray) hangs on the tower's front wall by 2 vertical T-rails on its rear face: the
+# tower is lowered onto them (2 notches open at the bottom of its front wall), and the closed bottom plate, under the
+# rails' heads, keeps them in.
+RAIL_X, RAIL_TOP = 52.0, 16.0                   # the rails: X (+ and -), height of their top
+RAIL_NECK, RAIL_HEAD = 8.0, (16.0, 3.2)         # neck width (through the wall); head width and thickness (inside the tower)
+RAIL_CLR = 0.3                                  # play of a rail in its notch and behind the wall
 SD_CABLE_X = -33.8                              # X of the Stream Deck's USB-C port (and of the cable tunnel)
 
 # retro keyboard around the Stream Deck MK.2's inner module
@@ -198,8 +253,11 @@ MOD_CLR, MOD_LEDGE = 0.25, 2.5                   # the module rests on its outer
 MOD_DEPTH = MOD_T + 0.3                          # pocket depth down to the ledge (+ a 0.5 mm foam strip on the ledge
                                                  # clamps the module)
 SDTEST_RIM = 2.0                                 # StreamDeckFitTest: wall around the module pocket
-KB_TOP_SCREWS = [(-62.0, 8.0), (62.0, 8.0), (-62.0, 85.0), (62.0, 85.0)]   # the rear ones keep 1.9 mm of back wall
-TRAY_SCREW_Z = 8.0
+# The top plate has 4 tabs that go down into 4 pockets of the base; a pin through each one, pushed in from the
+# keyboard's side, keeps the top down (2 pins on each side).
+KB_TAB_V = (20.0, 80.0)                         # the tabs: v (up the slope) of the front and rear ones
+KB_TAB = (12.0, 9.5)                            # tab: width (v), depth under the top plate
+KB_PIN_W = -5.0                                 # the pin's axis: this far under the top plate
 # three status LEDs in the keyboard: engraved marks in v1; in v2 a 3-LED piece of WS2812B strip (144 LEDs/m, 5 V)
 # under three windows filled by a small bar printed in translucent filament
 KB_LED_PITCH = 1000.0 / 144                     # LED spacing on a 144 LEDs/m strip
@@ -212,17 +270,26 @@ KB_LED_BAR_T = 0.8
 # stand (swivel foot)
 STAND_R, STAND_H, STAND_CHAMFER = 36.0, 10.0, 3.0
 STAND_Y = 160.0                                 # under the monitor's centre of mass
-STAND_CASE_SCREWS = [(0, 24.0), (0, -24.0), (26.0, 0), (-26.0, 0)]   # relative to the stand centre
-STAND_MON_SCREWS = [(-18.0, -9.0), (18.0, -9.0), (-18.0, 9.0), (18.0, 9.0)]
 RIBBON_SLOT = (-10.0, 10.0, STAND_Y - 2.0, STAND_Y + 9.0)   # X0, X1, Y0, Y1: the cables' way between the tower and the
                                                             # monitor (power, Stream Deck, speaker), through the stand
+# The monitor, the stand and the tower are held together by one printed tube (PixelStandTube.stl: the cables' way
+# is its bore). Its flange lies on the monitor's floor, inside; it goes down through the stand and the tower's top,
+# and a flat printed clip (PixelStandClip.stl) is slid into its 2 grooves under the tower's top, from inside the tower.
+TUBE_WALL, TUBE_CLR = 3.0, 0.25                 # tube wall; play around the tube in its 3 holes
+TUBE_FLANGE = (8.0, 2.6)                        # flange: how far it goes past the tube (front and back), thickness
+TUBE_GROOVE = 1.5                               # depth of the 2 grooves (front and back faces)
+TUBE_END = 3.5                                  # tube left under the grooves
+MON_PAD_T = 5.0                                 # the monitor's floor is this thick around the tube
+CLIP_T, CLIP_LEG, CLIP_BACK = 3.0, 5.0, 6.0     # the clip: thickness, width of its 2 legs, of its back
+CLIP_BUMP = 0.5                                 # a bump at the end of each leg clicks behind the tube
+CLIP_PLAY = 0.25                                # up/down play of the stack (monitor floor + stand + tower top) on the tube
 
 # monitor: everything follows the screen size
 MON_F = CASE_Y0 + 14.0                          # front face of the bezel
 MON_Z0 = CASE_H + STAND_H                       # bottom of the monitor
 SCR_BOTTOM = 25.0                               # glass bottom above the monitor's bottom (the "chin": the power button;
                                                 # 25 with the 168 x 102 pocket keeps 2.2 mm between the two pockets)
-BEZ_WALL, BEZ_TOP = 9.0, 13.0                   # bezel around the glass pocket: sides, top (holds the back's top screws)
+BEZ_WALL, BEZ_TOP = 9.0, 13.0                   # bezel around the glass pocket: sides, top (holds the back's top pins)
 FUNNEL = 5.0                                    # sunken screen: 45 deg funnel depth (the lip in front of the tape)
 LIP_EDGE = 1.3                                  # the lip's straight edge at the window (no knife edge on a 2 mm lip)
 BEZ_RIM = 2.0                                   # the pocket's rim stands this much behind the PCB's back
@@ -234,7 +301,6 @@ BACK_STEP = 2.0                                 # the CRT back is this much smal
 BACK_TAPER_W, BACK_TAPER_H = 30.0, 20.0         # its rear end is this much narrower / lower than its front
 BACK_FRONT_W, BACK_FRONT_H = BEZ_W - 2 * BACK_STEP, BEZ_H - 2 * BACK_STEP
 BACK_W, BACK_H, BACK_D, BACK_R = BACK_FRONT_W - BACK_TAPER_W, BACK_FRONT_H - BACK_TAPER_H, 105.0, 8.0
-TONGUE_X = 55.0                                 # the back hooks into the bezel with two tongues at the top
 # The power button, on the monitor's chin at the bottom right like an old CRT: a 12 mm momentary metal button,
 # pre-wired (15 cm leads), IP65, M12 body. It replaces the engraved one. A pocket from behind leaves BTN_WALL
 # of bezel in front, for its nut.
@@ -246,11 +312,23 @@ BTN_NUT_D, BTN_NUT_T = 16.0, 2.5                # hex nut (across corners)
 BTN_WALL, BTN_POCKET_D = 2.4, 19.0              # bezel left in front of the pocket, pocket diameter (room for the nut)
 BTN_PINS = (5, 9)                               # its 2 wires: GPIO 3 (pin 5) and GND (pin 9), via Dupont + Wago
 BTN_LEAD = 150.0                                # its leads
-# 4 screws hold the CRT back on the bezel, so the posts keep their place: 2 from above (through the back's top) and
-# 2 from below (through its floor), each into a tab on the bezel's rear face. M2.5 x 8, self-tapping in the tab.
-BACK_SCREWS_TOP_X, BACK_SCREWS_BOT_X = 30.0, 30.0
-BACK_TAB = (10.0, 9.0, 6.0)                     # tab: width (X), length behind the bezel (Y), thickness (Z)
-BACK_TAB_CLR = 0.3                              # tab to the back's walls
+# The CRT back is held on the bezel, so the posts keep their place, like a battery cover: it has 4 tongues that go
+# into 4 slots of the bezel's rear face. The 2 bottom ones are hooks (a tooth under their tip, behind a sill at the
+# mouth of their slot, both at 45 deg and rigid: nothing flexes): the back goes in tilted, hooks first, then closes.
+# The 2 top ones are straight, with a pin through each of them, pushed in from the top of the bezel: only 2 pins to
+# take out to open the monitor, both within reach.
+BACK_TONGUE = (16.0, 9.0)                       # tongue: width (X), length into the bezel (Y); the top ones are PIN_TONGUE_T thick
+BACK_TONGUE_X = 55.0                            # X of the tongues (+ and -), top and bottom
+BACK_TONGUE_ROOT = 6.0                          # the tongue goes on this far inside the back, on a block
+PIN_IN = 4.5                                    # the pins' axis: this far inside the bezel's rear face
+HOOK_Z, HOOK_T = 5.0, 4.5                       # the 2 bottom tongues: their underside above the monitor's bottom, thickness
+HOOK = (1.5, 2.0)                               # the tooth under their tip: height, length of its flat
+HOOK_ROOM = 5.0                                 # free height above them in their slots: the back tilts in and out
+SLOT_FLARE = 0.35                               # the 2 top slots open by this much towards their mouth (the tongues come in on an arc)
+SLOT_UP = 0.1                                   # play over a pinned tongue in its slot (2 * TONGUE_CLR - SLOT_UP under it): the
+                                                # bezel hangs on these 2 tongues, so this is how far it drops
+HOOK_GAP = 0.05                                 # tooth to sill, front to back, with the two parts at the same height
+HOOK_TILT = 12.0                                # degrees: tilted this much or more, the back pulls straight off its hooks
 
 
 # ------------------------------------------------------------------ helpers
@@ -385,6 +463,107 @@ def filament_g(m, walls=3, line=0.42, infill=0.15, density=1.24):
     return (shell + infill * (v - shell)) * density / 1000.0
 
 
+# ------------------------------------------------------------------ the pin (no screws anywhere)
+def frame(P, A, Wd):
+    """A pin's place: local (x across the pin, y along it from its head's seat, z through its thickness) -> world.
+    P: the seat's centre, A: the direction the pin is pushed in, Wd: the direction of its width."""
+    M = np.eye(4)
+    A, Wd = np.asarray(A, float), np.asarray(Wd, float)
+    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = Wd, A, np.cross(Wd, A), np.asarray(P, float)
+    return M
+
+
+def lbox(M, x0, x1, y0, y1, z0, z1):
+    b = slab(x0, x1, y0, y1, z0, z1)
+    b.apply_transform(M)
+    return b
+
+
+def pin_profile():
+    """The pin's outline, (across, along the shaft from the head's seat): the head, 2 prongs with a bump near their
+    tips, the slot between them."""
+    hw, ht = PIN_HEAD
+    w, L = PIN_W / 2, PIN_L
+    bh, b0 = PIN_BUMP
+    sl, s0 = PIN_SLOT
+    flat = 0.2
+    tip = w + bh - (L - (b0 + bh + flat))                          # 45 deg lead-in from the bump to the tip
+    right = [(w, 0.0), (w, b0), (w + bh, b0 + bh), (w + bh, b0 + bh + flat), (tip, L)]
+    body = Polygon(right + [(-x, y) for x, y in reversed(right)])
+    head = rrect(hw, ht + 0.8, 0.4, 0.0, -ht / 2 + 0.4).intersection(box(-hw, -ht, hw, 0.0))   # round outer corners
+    slot = box(-sl / 2, s0 + sl / 2, sl / 2, L + 1.0).union(Point(0.0, s0 + sl / 2).buffer(sl / 2, quad_segs=12))
+    return body.union(head).difference(slot)
+
+
+def build_pin():
+    """PixelPin, as it prints (flat, 3.2 mm high): the shaft goes towards +Y, the head's seat is at Y = 0."""
+    m = ext_xy(pin_profile(), 0.0, PIN_T)
+    c, L, T = PIN_TIP, PIN_L, PIN_T
+    cuts = [ext_yz(Polygon([(L - c - 0.5, -0.5), (L + 0.5, -0.5), (L + 0.5, c + 0.5)]), -10, 10),
+            ext_yz(Polygon([(L - c - 0.5, T + 0.5), (L + 0.5, T - c - 0.5), (L + 0.5, T + 0.5)]), -10, 10)]
+    return single(D(m, *cuts), "PixelPin")
+
+
+def pin_at(P, A, Wd):
+    """A pin in its place (see frame())."""
+    m = build_pin()
+    m.apply_translation([0, 0, -PIN_T / 2])
+    m.apply_transform(frame(P, A, Wd))
+    return m
+
+
+def pin_hole(P, A, Wd, a0=0.0, a1=PIN_HOLE, head=True, cavity=True):
+    """The hole of a pin (see frame()), to cut from the part it goes into: the shaft's hole from a0 to a1 under the
+    head's seat, wider from PIN_CAV on (the bumps click in there), and the head's pocket with a recess on one side
+    for the blade of a small flat screwdriver (to lever the pin out)."""
+    M = frame(P, A, Wd)
+    hw, ht = PIN_W / 2 + PIN_CLR_W / 2, PIN_T / 2 + PIN_CLR_T / 2
+    cuts = [lbox(M, -hw, hw, a0, a1, -ht, ht)]
+    if cavity:
+        cw = PIN_W / 2 + PIN_BUMP[0] + 0.3
+        cuts.append(lbox(M, -cw, cw, PIN_CAV, a1, -ht, ht))
+    if head:
+        pw = PIN_HEAD[0] / 2 + 0.2
+        cuts.append(lbox(M, -pw, pw, -PIN_POCKET - 2.0, 0.0, -ht, ht))
+        cuts.append(lbox(M, hw - 0.1, pw + 2.6, -PIN_POCKET - 2.0, 0.9, -ht, ht))   # the blade goes under this side of the head
+    return U(cuts)
+
+
+def tongue_hole(P, A, Wd, root):
+    """The pin's hole through a tongue (or a tab): the shaft's section, PIN_DRAW nearer the tongue's root (root: the
+    direction from the tongue's tip to its root), so that the pin pulls the two parts together."""
+    Pt = np.asarray(P, float) + PIN_DRAW * np.asarray(root, float)
+    return pin_hole(Pt, A, Wd, a0=PIN_GRIP[0] - 0.5, a1=PIN_GRIP[1] + 0.5, head=False, cavity=False)
+
+
+# ------------------------------------------------------------------ the rails behind the keyboard (and the tray)
+def rail_y():
+    """Y of a rail's head: (front face, rear face). It is RAIL_CLR behind the tower's front wall."""
+    y = CASE_Y0 + WALL + RAIL_CLR
+    return y, y + RAIL_HEAD[1]
+
+
+def rear_rails(y_rear):
+    """2 vertical T-rails on a rear face at Y = y_rear: a neck through the tower's front wall and a wider head inside
+    the tower. They start on the bed, and their underside rises at 45 deg from the rear face (no support): the
+    tower's bottom plate goes under their heads."""
+    ya, yb = rail_y()
+    out = []
+    for s in (-1, 1):
+        x = s * RAIL_X
+        rail = U([slab(x - RAIL_NECK / 2, x + RAIL_NECK / 2, y_rear - 1.0, ya + OVER, 0.0, RAIL_TOP),
+                  slab(x - RAIL_HEAD[0] / 2, x + RAIL_HEAD[0] / 2, ya, yb, 0.0, RAIL_TOP)])
+        under = ext_yz(Polygon([(y_rear - 2.0, -2.0), (yb + 2.0, -2.0), (yb + 2.0, yb + 2.0 - y_rear)]), x - 20, x + 20)
+        out.append(D(rail, under))
+    return out
+
+
+def rail_notches(y0, y1):
+    """The notches for the rails, open at the bottom, to cut through a wall between Y = y0 and y1."""
+    w = RAIL_NECK / 2 + RAIL_CLR
+    return [slab(s * RAIL_X - w, s * RAIL_X + w, y0, y1, -1.0, RAIL_TOP + 0.5) for s in (-1, 1)]
+
+
 # ------------------------------------------------------------------ keyboard tray
 def deck_pose():
     a = radians(SD_ANGLE)
@@ -412,13 +591,11 @@ def build_tray():
     # pocket for the Stream Deck's USB-C plug, and a tunnel to the back into the case
     cuts.append(slab(SD_CABLE_X - 14, SD_CABLE_X + 14, 48, top(dp["s1"])[0] - 1.0, 1.6, 40))
     cuts.append(slab(SD_CABLE_X - 7, SD_CABLE_X + 7, 70, TRAY_D + 1, 3.0, 13.0))
-    # pilots for the two screws coming from inside the case
-    for s in (-1, 1):
-        cuts.append(cyl_y(s * TRAY_SCREWS_X, TRAY_SCREW_Z, TRAY_D - 12, TRAY_D + 1, PILOT))
     # rubber feet
     for x, y in ((-52, 14), (52, 14), (-52, 80), (52, 80)):
         cuts.append(cyl(x, y, -1, 1.0, 10.5))
-    return single(D(tray, *cuts), "PixelStreamDeckTray")
+    # 2 rails on its rear face: the tower hangs on them (no screws)
+    return single(U([D(tray, *cuts), *rear_rails(TRAY_D)]), "PixelStreamDeckTray")
 
 
 # ------------------------------------------------------------------ retro keyboard (Stream Deck module inside)
@@ -461,16 +638,26 @@ def kb_top_outline():
     return rrect(KB_W, KB_D / cos(a), KB_R, 0, KB_D / cos(a) / 2)
 
 
-def kb_screw_axis(u, v):
-    """Screw from below the base up into the top plate, perpendicular to the plate."""
-    p0 = kb_world(u, v, 0.0)
-    n = kb_world(u, v, 1.0) - p0
-    t = -p0[2] / n[2]                              # where the axis meets the desk (z = 0)
-    return p0, n, p0 + t * n
+def kb_tabs():
+    """The keyboard top's 4 tabs, in the keyboard's frame: (u0, u1, v, side). Their thickness and place across the
+    keyboard follow the pin: its head's seat is PIN_POCKET inside the keyboard's side, the tab is in its grip."""
+    out = []
+    for s in (-1, 1):
+        seat = KB_W / 2 - PIN_POCKET
+        ua, ub = seat - PIN_GRIP[1] + TONGUE_CLR, seat - PIN_GRIP[0] - TONGUE_CLR
+        out += [(min(s * ua, s * ub), max(s * ua, s * ub), v, s) for v in KB_TAB_V]
+    return out
 
 
-def cyl_axis(p_from, p_to, d, sections=32):
-    return trimesh.creation.cylinder(radius=d / 2, segment=[p_from, p_to], sections=sections)
+def kb_pins():
+    """The 4 pins of the keyboard top: (name, P, A, Wd), pushed in from the keyboard's sides (see frame()). Their
+    thickness is vertical: that is the way the top would lift."""
+    out = []
+    for u0, u1, v, s in kb_tabs():
+        _, y, z = kb_world((u0 + u1) / 2, v, KB_PIN_W)
+        name = f"keyboard top, {'left' if s < 0 else 'right'} {'front' if v == KB_TAB_V[0] else 'rear'}"
+        out.append((name, (s * (KB_W / 2 - PIN_POCKET), y, z), (-float(s), 0.0, 0.0), (0.0, 1.0, 0.0)))
+    return out
 
 
 def build_keyboard():
@@ -486,13 +673,12 @@ def build_keyboard():
     cuts.append(I(plug_pocket, slab(-200, 200, -10, 200, 1.6, 100)))
     pocket_y = kb_world(cu, cv - 11, 0)[1]
     cuts.append(slab(SD_CABLE_X - 7, SD_CABLE_X + 7, pocket_y, KB_D + 1, 3.0, 13.0))           # cable tunnel to the case
-    for s_ in (-1, 1):
-        cuts.append(cyl_y(s_ * TRAY_SCREWS_X, TRAY_SCREW_Z, KB_D - 12, KB_D + 1, PILOT))
-    for u, v in KB_TOP_SCREWS:                                                                    # top-plate screws
-        p0, n, pb = kb_screw_axis(u, v)
-        cuts.append(kb_local(cyl(u, v, -6.2, 0.5, 7.6)))                                         # boss pocket
-        cuts.append(cyl_axis(pb - 1.0 * n, p0, CLEAR))
-        cuts.append(cyl_axis(pb - 1.0 * n, kb_world(u, v, -10.0), CBORE_D + 0.4))              # well: an M2.5x10 reaches the boss
+    tw, td = KB_TAB
+    c = TONGUE_CLR
+    for u0, u1, v, _ in kb_tabs():                                                                # pockets for the top's 4 tabs
+        cuts.append(kb_box(u0 - c, u1 + c, v - tw / 2 - 0.3, v + tw / 2 + 0.3, -td - 0.5, 1.0))
+    for _, P, A, Wd in kb_pins():                                                                 # and their pins, from the sides
+        cuts.append(pin_hole(P, A, Wd))
     for x, y in ((-52, 10), (52, 10), (-52, 82), (52, 82)):
         cuts.append(cyl(x, y, -1, 1.0, 10.5))
     if V2_PANEL:
@@ -501,16 +687,21 @@ def build_keyboard():
         u0, u1 = KB_LED_U[0] - 4.5, KB_LED_U[-1] + 4.5
         cuts.append(kb_box(u0, u1, KB_LED_V - 6.25, KB_LED_V + 6.25, -3.5, 1))
         cuts.append(kb_box(u0, u0 + 5.0, KB_LED_V + 2.0, MOD_V0 + MOD_LEDGE + 2.0, -depth - 3.0, -2.0))
-    base = single(D(base, *cuts), "PixelKeyboardBase")
+    # 2 rails on the rear face: the tower hangs on them (no screws)
+    base = single(U([D(base, *cuts), *rear_rails(KB_D)]), "PixelKeyboardBase")
 
     # top plate, built in the local frame (w = 0 is its underside)
     top = ext_xy(kb_top_outline(), 0, KB_TOP_T)
-    adds = [cyl(u, v, -6.0, OVER, 7.0) for u, v in KB_TOP_SCREWS]
+    adds = [slab(u0, u1, v - tw / 2, v + tw / 2, -td, OVER) for u0, u1, v, _ in kb_tabs()]
     top = U([top, *adds])
     tcuts = []
     tcuts += [ext_xy(w, -1, KB_TOP_T + 1) for w in kb_key_windows()]
-    for u, v in KB_TOP_SCREWS:                                    # blind: 1.2 mm of top stays over the screw tip
-        tcuts.append(cyl(u, v, -6.5, KB_TOP_T - 1.2, PILOT))
+    to_local = np.linalg.inv(kb_frame())
+    up = kb_world(0, 0, 1.0) - kb_world(0, 0, 0.0)                # towards the plate: the tabs' root
+    for _, P, A, Wd in kb_pins():                                 # the pins' holes through the tabs
+        h = tongue_hole(P, A, Wd, up)
+        h.apply_transform(to_local)
+        tcuts.append(h)
     # engraved on the top face: key-field frame, PIXEL badge (+ the three LED marks in v1)
     fu, fv = module_uv(MOD_W / 2, MOD_H / 2)
     frame = rrect(MOD_W + 4, MOD_H - 7, 3.0, 0, fv + 2.2).difference(rrect(MOD_W + 2.6, MOD_H - 8.4, 2.4, 0, fv + 2.2))
@@ -537,7 +728,7 @@ def build_keyboard():
 # ------------------------------------------------------------------ desktop case
 def pi_world(hx, hy, hz=0.0, flip=False):
     """Pi-board coordinates -> world (X, Y, Z): hx from the SD-card edge, hy from the USB-C edge, hz above the
-    component side. The Pi is screwed on the screen's 4 standoffs, components to the back: seen from the front, the
+    component side. The Pi is on the screen's 4 standoffs, components to the back: seen from the front, the
     SD card is on the left and the USB-C edge is up. flip: the screen the other way up (180 deg)."""
     cx, cz = screen_box()
     k = -1.0 if flip else 1.0
@@ -549,7 +740,7 @@ def pi_world(hx, hy, hz=0.0, flip=False):
 def spk_box():
     """The speaker in the tower: (x0, x1, y0, y1, z0, z1). It stands on the bottom plate, its face to the right wall."""
     L, H, T = SPK_BOX
-    x1 = CASE_HW - WALL - 0.5
+    x1 = CASE_HW - WALL - PLATE_LIP - 0.5                           # the right wall's lips pass beside it when the tower comes down
     return x1 - T, x1, SPK_Y0, SPK_Y0 + L, PLATE_T, PLATE_T + H
 
 
@@ -562,14 +753,57 @@ def case_inner_box():
     return (-CASE_HW + WALL, CASE_HW - WALL, CASE_Y0 + WALL, CASE_Y1 - WALL)
 
 
-def plate_screws():
+def plate_corners():
+    """Near the tower's 4 inner corners (front left, front right, rear left, rear right): the front columns, the feet."""
     x0, x1, y0, y1 = case_inner_box()
     return [(x0 + 6.6, y0 + 6.6), (x1 - 6.6, y0 + 6.6), (x0 + 6.6, y1 - 6.6), (x1 - 6.6, y1 - 6.6)]
 
 
 def case_feet():
-    """Rubber feet under the bottom plate, next to its screws (clear of the screw heads, the Pi and the edge)."""
-    return [(x - np.sign(x) * 1.5, y + (-10.0 if y > CASE_Y0 + CASE_D / 2 else 10.0)) for x, y in plate_screws()]
+    """Rubber feet under the bottom plate, next to the columns."""
+    return [(x - np.sign(x) * 1.5, y + (-10.0 if y > CASE_Y0 + CASE_D / 2 else 10.0)) for x, y in plate_corners()]
+
+
+def plate_box():
+    """The bottom plate in its place, (x0, x1, y0, y1): 0.2 mm inside the walls, and PLATE_SLIDE short of the back
+    wall (it goes in that far back, then slides forward)."""
+    x0, x1, y0, y1 = case_inner_box()
+    return x0 + 0.2, x1 - 0.2, y0 + 0.2, y1 - 0.2 - PLATE_SLIDE
+
+
+def plate_hooks():
+    """The side walls' lips, (y0, y1) of each, on both walls."""
+    y0 = CASE_Y0 + WALL
+    return [(y0 + a, y0 + a + PLATE_HOOK_L) for a in PLATE_HOOKS]
+
+
+def latch_block():
+    """The left wall's block that the plate's spring arm clicks in front of: (x0, x1, y0, y1, z1)."""
+    x0 = -CASE_HW + WALL
+    y0 = CASE_Y0 + WALL + LATCH_Y
+    L, d, h = LATCH_BLOCK
+    return x0, x0 + d, y0, y0 + L, h
+
+
+def tube_box():
+    """The stand tube's outside, (x0, x1, y0, y1): the cables' way (RIBBON_SLOT) and its wall."""
+    x0, x1, y0, y1 = RIBBON_SLOT
+    return x0 - TUBE_WALL, x1 + TUBE_WALL, y0 - TUBE_WALL, y1 + TUBE_WALL
+
+
+def tube_hole(z0, z1):
+    """The tube's hole through the monitor's floor, the stand and the tower's top."""
+    x0, x1, y0, y1 = tube_box()
+    c = TUBE_CLR
+    return ext_xy(rrect(x1 - x0 + 2 * c, y1 - y0 + 2 * c, 1.5 + c, (x0 + x1) / 2, (y0 + y1) / 2), z0, z1)
+
+
+def tube_z():
+    """Heights along the tube: (lower end, grooves' lower face, grooves' upper face, flange's underside, top)."""
+    under = CASE_H - WALL                                           # underside of the tower's top: the clip is against it
+    g0 = under - CLIP_T - CLIP_PLAY
+    zf = MON_Z0 + MON_PAD_T
+    return g0 - TUBE_END, g0, under + 0.4, zf, zf + TUBE_FLANGE[1]
 
 
 def front_panel_holes():
@@ -608,11 +842,6 @@ def mon_btn():
     return MON_BTN_X, MON_Z0 + MON_BTN_Z, MON_F + BTN_WALL, MON_F + BTN_WALL + BTN_BODY_L
 
 
-def ribbon_slot(z0, z1):
-    x0, x1, y0, y1 = RIBBON_SLOT
-    return slab(x0, x1, y0, y1, z0, z1)
-
-
 def build_case():
     c = CASE_CHAMFER
     core = ext_xy(rrect(2 * CASE_HW - 2 * c, CASE_D - 2 * c, CASE_R - c, 0, CASE_Y0 + CASE_D / 2), 0, CASE_H - c)
@@ -620,23 +849,32 @@ def build_case():
     x0, x1, y0, y1 = case_inner_box()
     shell = D(shell, slab(x0, x1, y0, y1, -1, CASE_H - WALL))
     adds = []
-    for x, y in plate_screws():                                      # bottom plate screws
+    # the bottom plate stops, from above, against 2 columns in the front corners and 2 gussets of the back wall
+    for x, y in plate_corners()[:2]:
         adds.append(cyl(x, y, PLATE_T, CASE_H - WALL + OVER, 8.0))
-    for s in (-1, 1):                                                # bosses for the tray screws
-        adds.append(slab(s * TRAY_SCREWS_X - 4, s * TRAY_SCREWS_X + 4, y0 - OVER, y0 + 3, PLATE_T + 0.5, 14))
+    for s in (-1, 1):
+        adds.append(ext_yz(Polygon([(y1 + 0.5, PLATE_T), (y1 - 16.0, PLATE_T), (y1 - 16.0, PLATE_T + 2.0), (y1 + 0.5, PLATE_T + 18.5)]),
+                           s * PLATE_STOP_X - 4.0, s * PLATE_STOP_X + 4.0))
+    # 45 deg lips at the bottom of the walls, inside: one along the front wall, 2 short ones on each side wall. The
+    # bottom plate's bevelled edges slide onto them
+    lip = PLATE_LIP
+    adds.append(ext_yz(Polygon([(y0 - 0.5, 0.0), (y0 + lip, 0.0), (y0 - 0.5, lip + 0.5)]), x0, x1))
+    for ya, yb in plate_hooks():
+        adds.append(ext_xz(Polygon([(x0 - 0.5, 0.0), (x0 + lip, 0.0), (x0 - 0.5, lip + 0.5)]), ya, yb))
+        adds.append(ext_xz(Polygon([(x1 + 0.5, 0.0), (x1 - lip, 0.0), (x1 + 0.5, lip + 0.5)]), ya, yb))
+    # the block that the plate's spring arm clicks in front of (45 deg on top: the case prints upside down)
+    bx0, bx1, by0, by1, bz = latch_block()
+    adds.append(hull(slab(bx0 - 0.5, bx1, by0, by1, 0.0, bz), slab(bx0 - 0.5, bx0 - 0.49, by0, by1, bz, bz + (bx1 - bx0) + 0.5)))
     case = U([shell, *adds])
 
     cuts = []
-    for x, y in plate_screws():
-        cuts.append(cyl(x, y, PLATE_T - 1, PLATE_T + 10, PILOT))
-    # stand screws (from inside, up into the stand) and the screen ribbon hole
-    for dx, dy in STAND_CASE_SCREWS:
-        cuts.append(cyl(dx, STAND_Y + dy, CASE_H - WALL - 1, CASE_H + 1, CLEAR))
-    cuts.append(ribbon_slot(CASE_H - WALL - 1, CASE_H + 1))         # the cables' way up to the Pi, behind the screen
-    # tray screws + Stream Deck cable through the front wall
-    for s in (-1, 1):
-        cuts.append(cyl_y(s * TRAY_SCREWS_X, TRAY_SCREW_Z, CASE_Y0 - 1, y0 + 4, CLEAR))
-    cuts.append(slab(SD_CABLE_X - 7, SD_CABLE_X + 7, CASE_Y0 - 1, y0 + 1, 3.0, 13.0))
+    cuts.append(tube_hole(CASE_H - WALL - 1, CASE_H + 1))           # the stand tube: the cables' way up to the Pi
+    # through the front wall (and its lip), all open at the bottom: the keyboard's 2 rails and the Stream Deck's cable
+    cuts += rail_notches(CASE_Y0 - 1, y0 + lip + 1)
+    hw = RAIL_HEAD[0] / 2 + RAIL_CLR                                 # (the lip is cut as wide as the rails' heads: they pass it)
+    cuts += [slab(s * RAIL_X - hw, s * RAIL_X + hw, y0 - 0.005, y0 + lip + 1, -1.0, lip + 1.0) for s in (-1, 1)]
+    cuts.append(slab(SD_CABLE_X - 7, SD_CABLE_X + 7, CASE_Y0 - 1, y0 + lip + 1, -1.0, 13.0))
+
     # the power cable's notch at the bottom of the back wall: open downwards, round top (the case prints upside down)
     hw, zr = PWR_IN_W / 2, PWR_IN_Z - PWR_IN_W / 2
     cuts += [slab(PWR_IN_X - hw, PWR_IN_X + hw, y1 - 1, CASE_Y1 + 1, -1, zr),
@@ -669,9 +907,31 @@ def build_case():
     return single(case, "PixelCase")
 
 
+def latch_parts():
+    """The bottom plate's spring latch, seen from above (X, Y): (cut, nose). cut: the room for the left wall's block
+    when the plate goes in and slides, the gap between the arm and the wall, and the slit beside the arm. nose: on
+    the arm's free end, in front of the block when the plate is in its place. The arm is held at its rear end: a push
+    that would slide the plate back pulls on it, and pulls the nose towards the wall."""
+    px0, _, _, _ = plate_box()
+    bx0, bx1, by0, by1, _ = latch_block()
+    L, w, room = LATCH_ARM
+    nl, play = LATCH_NOSE
+    gap = (bx1 - px0) + 0.6                                         # arm's outer edge: clear of the block
+    y_nose1 = by0 - 0.3                                             # the nose's rear face, just in front of the block
+    y_free = y_nose1 - nl - 1.0                                     # the arm's free end
+    y_in = by0 - PLATE_SLIDE - 0.4                                  # where the block is when the plate goes in
+    way_in = box(px0 - 1.0, y_in, px0 + gap + w + room, y_free)     # the block comes down here, in front of the arm's end
+    channel = box(px0 - 1.0, y_free - 0.01, px0 + gap, y_free + L)
+    slit = box(px0 + gap + w, y_free - 0.01, px0 + gap + w + room, y_free + L)
+    x_tip = bx0 + play                                              # the nose's outer face
+    nose = Polygon([(px0 + gap + 0.01, y_nose1 - nl), (x_tip, y_nose1 - nl + (px0 + gap - x_tip)), (x_tip, y_nose1), (px0 + gap + 0.01, y_nose1)])
+    return unary_union([way_in, channel, slit]), nose
+
+
 def build_case_bottom():
-    x0, x1, y0, y1 = case_inner_box()
-    plate = ext_xy(box(x0 + 0.2, y0 + 0.2, x1 - 0.2, y1 - 0.2), 0, PLATE_T)
+    x0, x1, y0, y1 = plate_box()
+    lip = PLATE_LIP
+    plate = ext_xy(box(x0, y0, x1, y1), 0, PLATE_T)
     # the speaker's place against the right wall: a fence along it and a stop at each end
     sx0, sx1, sy0, sy1, _, _ = spk_box()
     t, h = SPK_FENCE
@@ -682,16 +942,25 @@ def build_case_bottom():
             slab(sx0 + 2, sx0 + 18, sy1 + c, sy1 + c + t, *zf)]                     # rear stop
     plate = U([plate, *adds])
     cuts = []
-    for x, y in plate_screws():
-        cuts += [cyl(x, y, -1, PLATE_T + 1, CLEAR), cyl(x, y, -1, CBORE_H, CBORE_D)]
+    # the front edge and both side edges are bevelled underneath: they lie on the tower's lips
+    cuts.append(ext_yz(Polygon([(y0 - 1.0, -1.0), (y0 + lip + 1.0, -1.0), (y0 - 1.0, lip + 1.0)]), x0 - 1, x1 + 1))
+    cuts.append(ext_xz(Polygon([(x0 - 1.0, -1.0), (x0 + lip + 1.0, -1.0), (x0 - 1.0, lip + 1.0)]), y0 - 1, y1 + 1))
+    cuts.append(ext_xz(Polygon([(x1 + 1.0, -1.0), (x1 - lip - 1.0, -1.0), (x1 + 1.0, lip + 1.0)]), y0 - 1, y1 + 1))
+    # a notch in front of each side lip: the lip comes down through it when the plate goes in, PLATE_SLIDE further back
+    for ya, yb in plate_hooks():
+        for xa, xb in ((x0 - 1.0, x0 + lip + 0.2), (x1 - lip - 0.2, x1 + 1.0)):
+            cuts.append(slab(xa, xb, ya - PLATE_SLIDE - 0.4, yb - PLATE_SLIDE + 0.4, -1, PLATE_T + 1))
+    # the spring latch in the left edge
+    latch_cut, nose = latch_parts()
+    cuts.append(ext_xy(latch_cut, -1, PLATE_T + 1))
     # zip-tie anchor for the power cable, just inside its notch: 2 slots through the plate, a groove under it
     dx, wx, wy, gd = PWR_TIE
     for s_ in (-1, 1):
         cuts.append(slab(PWR_IN_X + s_ * dx / 2 - wx / 2, PWR_IN_X + s_ * dx / 2 + wx / 2, PWR_TIE_Y - wy / 2, PWR_TIE_Y + wy / 2, -1, PLATE_T + 1))
     cuts.append(slab(PWR_IN_X - dx / 2 - wx / 2, PWR_IN_X + dx / 2 + wx / 2, PWR_TIE_Y - wy / 2, PWR_TIE_Y + wy / 2, -1, gd))
-    for x, y in case_feet():                                         # rubber feet next to the screws
+    for x, y in case_feet():                                         # rubber feet near the corners
         cuts.append(cyl(x, y, -1, 1.0, 10.5))
-    return single(D(plate, *cuts), "PixelCaseBottom")
+    return single(U([D(plate, *cuts), ext_xy(nose, 0, PLATE_T)]), "PixelCaseBottom")
 
 
 # ------------------------------------------------------------------ stand
@@ -702,15 +971,50 @@ def build_stand():
                 cyl(0, STAND_Y, z1 - c, z1, 2 * (STAND_R - c), sections=96))
     stand = D(body, cyl(0, STAND_Y, z0 - 1, z1 - WALL, 2 * (STAND_R - WALL), sections=96))
     groove = ext_xy(ring(0, STAND_Y, 2 * STAND_R + 2, 2 * STAND_R - 1.6), z0 + 3.0, z0 + 4.0)
-    adds = [cyl(dx, STAND_Y + dy, z0, z1 - WALL + OVER, 7.0) for dx, dy in STAND_CASE_SCREWS]
-    stand = U([stand, *adds])
-    cuts = [groove]
-    for dx, dy in STAND_CASE_SCREWS:
-        cuts.append(cyl(dx, STAND_Y + dy, z0 - 1, z0 + 8, PILOT))
-    for dx, dy in STAND_MON_SCREWS:
-        cuts.append(cyl(dx, STAND_Y + dy, z1 - WALL - 1, z1 + 1, CLEAR))
-    cuts.append(ribbon_slot(z0 - 1, z1 + 1))
-    return single(D(stand, *cuts), "PixelStand")
+    # a collar around the tube's hole, down to the tower's top: it carries the monitor and guides the tube
+    x0, x1, y0, y1 = tube_box()
+    k = TUBE_CLR + 2.4
+    collar = ext_xy(rrect(x1 - x0 + 2 * k, y1 - y0 + 2 * k, 1.5 + k, (x0 + x1) / 2, (y0 + y1) / 2), z0, z1 - WALL + OVER)
+    stand = U([stand, collar])
+    return single(D(stand, groove, tube_hole(z0 - 1, z1 + 1)), "PixelStand")
+
+
+def build_stand_tube():
+    """PixelStandTube: the tube that holds the monitor on the stand and the tower. Its bore is the cables' way. The
+    flange (front and back only: the tube prints lying on its side) lies on the monitor's floor, inside; the 2
+    grooves under the tower's top take the clip."""
+    x0, x1, y0, y1 = tube_box()
+    bx0, bx1, by0, by1 = RIBBON_SLOT
+    z_end, g0, g1, zf, z_top = tube_z()
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    body = ext_xy(rrect(x1 - x0, y1 - y0, 1.5, cx, cy), z_end, z_top)
+    flange = slab(x0, x1, y0 - TUBE_FLANGE[0], y1 + TUBE_FLANGE[0], zf, z_top)
+    cuts = [slab(bx0, bx1, by0, by1, z_end - 1, z_top + 1),
+            slab(x0 - 1, x1 + 1, y0 - 1, y0 + TUBE_GROOVE, g0, g1), slab(x0 - 1, x1 + 1, y1 - TUBE_GROOVE, y1 + 1, g0, g1)]
+    return single(D(U([body, flange]), *cuts), "PixelStandTube")
+
+
+def clip_outline():
+    """The clip, seen from above (X, Y), in its place: a U around the tube, pushed in from the left (-X). Its 2 legs
+    lie in the tube's grooves; a bump at the end of each one clicks behind the tube."""
+    x0, x1, y0, y1 = tube_box()
+    gap = 0.15                                                       # leg to the groove's bottom
+    ya, yb = y0 + TUBE_GROOVE - gap, y1 - TUBE_GROOVE + gap          # inner edges of the legs
+    xa = x0 - 0.4                                                    # inner edge of the back
+    xe = x1 + 0.3 + 2 * CLIP_BUMP + 1.5                              # end of the legs
+    u = box(xa - CLIP_BACK, ya - CLIP_LEG, xe, yb + CLIP_LEG).difference(box(xa, ya, xe + 1, yb))
+    u = u.buffer(-1.0).buffer(1.0, quad_segs=8).union(u.intersection(box(xa - 0.5, ya - 0.5, xe + 1, yb + 0.5)))  # round outside only
+    b, xb = CLIP_BUMP, x1 + 0.3
+    bumps = [Polygon([(xb, ya), (xb + b, ya + b), (xb + b + 0.6, ya + b), (xb + 2 * b + 0.6, ya)]),
+             Polygon([(xb, yb), (xb + b, yb - b), (xb + b + 0.6, yb - b), (xb + 2 * b + 0.6, yb)])]
+    tab = rrect(8.0, 14.0, 2.0, xa - CLIP_BACK - 3.0, (ya + yb) / 2)   # to pull it out
+    return unary_union([u, tab, *bumps])
+
+
+def build_stand_clip():
+    """PixelStandClip: prints flat."""
+    _, g0, _, _, _ = tube_z()
+    return single(ext_xy(clip_outline(), g0, g0 + CLIP_T), "PixelStandClip")
 
 
 # ------------------------------------------------------------------ screen in the monitor
@@ -758,8 +1062,6 @@ def back_size(y):
     return (BACK_FRONT_W + (BACK_W - BACK_FRONT_W) * t) / 2, BACK_FRONT_H + (BACK_H - BACK_FRONT_H) * t
 
 
-def tongue_z():
-    return MON_Z0 + BACK_FRONT_H - 2.2
 
 
 def cup_y():
@@ -768,22 +1070,61 @@ def cup_y():
     return tip - SCR_SQUEEZE - SCR_CUP_H, tip - SCR_SQUEEZE
 
 
-def back_tabs():
-    """The 4 tabs on the bezel's rear face for the back's screws: (x, z0, z1, top) with the tab's Z range and
-    whether the screw comes from above (top) or from below. The screw axis is vertical at (x, back_screw_y())."""
-    y1 = MON_F + BEZ_D + BACK_TAB[1]
-    _, h1 = back_size(y1)
-    top_z1 = MON_Z0 + h1 - WALL - BACK_TAB_CLR - 0.6                 # under the back's (sloping) top wall
-    bot_z0 = MON_Z0 + WALL + BACK_TAB_CLR
-    glass_top = screen_box()[1] + SCR_H / 2 + 0.3                    # the top tabs stay above the PCB's edge
-    t_top = min(BACK_TAB[2], top_z1 - glass_top)
-    out = [(s * BACK_SCREWS_TOP_X, top_z1 - t_top, top_z1, True) for s in (-1, 1)]
-    out += [(s * BACK_SCREWS_BOT_X, bot_z0, bot_z0 + BACK_TAB[2], False) for s in (-1, 1)]
-    return out
+def back_tongues():
+    """The CRT back's 4 tongues into the bezel: (x, z0, z1, top) with the tongue's Z range. The top ones are pinned
+    from above, through the bezel's top: their height follows the pin (its head's seat is PIN_POCKET inside the
+    bezel's top face, the tongue is in its grip). The bottom ones are hooks."""
+    zt = MON_Z0 + BEZ_H - PIN_POCKET - PIN_GRIP[1] + TONGUE_CLR
+    zb = MON_Z0 + HOOK_Z
+    return [(s * BACK_TONGUE_X, zt, zt + PIN_TONGUE_T, True) for s in (-1, 1)] + [(s * BACK_TONGUE_X, zb, zb + HOOK_T, False) for s in (-1, 1)]
 
 
-def back_screw_y():
-    return MON_F + BEZ_D + BACK_TAB[1] / 2
+def mon_pins():
+    """The monitor's 2 pins: (name, P, A, Wd), see frame(). Their thickness is front to back: the way the back
+    would come off."""
+    y = MON_F + BEZ_D - PIN_IN
+    seat = MON_Z0 + BEZ_H - PIN_POCKET
+    return [(f"monitor, top {'left' if x < 0 else 'right'}", (x, y, seat), (0.0, 0.0, -1.0), (1.0, 0.0, 0.0))
+            for x, _, _, top in back_tongues() if top]
+
+
+def pin_slot(x, yr, z0):
+    """The slot of a pinned tongue (its underside at Z = z0, the joint's plane at Y = yr), to cut from the part in
+    front: TONGUE_CLR on both sides, SLOT_UP over it and the rest of 2 * TONGUE_CLR under it (the part in front hangs
+    on these tongues: it must not drop much, or its hooks would let the back come back). The ceiling opens by
+    SLOT_FLARE towards the mouth, because the tongue comes in on an arc when the back closes on its hooks."""
+    tw, tl = BACK_TONGUE
+    c = TONGUE_CLR
+    za, zb = z0 - (2 * c - SLOT_UP), z0 + PIN_TONGUE_T + SLOT_UP
+    prof = Polygon([(yr + 0.5, za), (yr - tl - 0.5, za), (yr - tl - 0.5, zb), (yr, zb + SLOT_FLARE), (yr + 0.5, zb + SLOT_FLARE)])
+    return ext_yz(prof, x - tw / 2 - c, x + tw / 2 + c)
+
+
+def hook_tooth(x, yr, z0):
+    """The tooth under the tip of a hook tongue (the tongue's underside at Z = z0, the joint's plane at Y = yr): its
+    rear face rises at 45 deg."""
+    e, flat = HOOK
+    y_tip = yr - BACK_TONGUE[1]
+    prof = Polygon([(y_tip, z0 + 0.01), (y_tip, z0 - e), (y_tip + flat, z0 - e), (y_tip + flat + e + 0.01, z0 + 0.01)])
+    return ext_yz(prof, x - BACK_TONGUE[0] / 2, x + BACK_TONGUE[0] / 2)
+
+
+def hook_slot(x, yr, z0):
+    """The slot of a hook tongue, to cut from the part in front: HOOK_ROOM free above the tongue (it goes in tilted),
+    and a sill at its mouth that the tooth hooks behind (45 deg, like the tooth's rear face). The tooth is HOOK_GAP from
+    the sill, plus what the part in front drops when it hangs on the pinned tongues (SLOT_UP)."""
+    e, flat = HOOK
+    tw, tl = BACK_TONGUE
+    c = TONGUE_CLR
+    zs, zc = z0 - c, z0 + HOOK_T + HOOK_ROOM                        # the sill's top, the ceiling
+    ys = yr - tl + flat + e - (c - HOOK_GAP)                        # where the sill's inner face starts
+    prof = Polygon([(yr + 0.5, zs), (ys, zs), (ys - e, zs - e), (yr - tl - 0.5, zs - e), (yr - tl - 0.5, zc), (yr + 0.5, zc)])
+    return ext_yz(prof, x - tw / 2 - c, x + tw / 2 + c)
+
+
+def pin_places():
+    """Every pin of the assembled Pixel: (name, P, A, Wd)."""
+    return mon_pins() + kb_pins()
 
 
 def build_monitor():
@@ -799,16 +1140,14 @@ def build_monitor():
     funnel = hull(ext_xz(rrect(WIN_W, WIN_H, WIN_R, vx, vz), f + fs - 0.01, f + fs + 0.01),
                   ext_xz(rrect(WIN_W + 2 * fs, WIN_H + 2 * fs, WIN_R + fs * 0.5, vx, vz), f - 0.01, f + 0.01))
     cuts += [funnel, ext_xz(rrect(WIN_W, WIN_H, WIN_R, vx, vz), f + fs - 0.02, f + FUNNEL + 0.5)]
-    # tongue slots for the back
-    zt = tongue_z()
-    for s in (-1, 1):
-        cuts.append(slab(s * TONGUE_X - 5.2, s * TONGUE_X + 5.2, f + BEZ_D - 6.5, f + BEZ_D + 0.5, zt, zt + 2.0))
-    for dx, dy in STAND_MON_SCREWS:
-        if STAND_Y + dy < f + BEZ_D:
-            cuts.append(cyl(dx, STAND_Y + dy, z0 - 1, z0 + 12, PILOT))
-    ys = back_screw_y()
-    for x, ta, tb, _ in back_tabs():                                 # pilots for the back's 4 screws
-        cuts.append(cyl(x, ys, ta - 1, tb + 1, PILOT))
+    # 4 slots for the back's tongues: at the top, 2 straight ones with a pin hole across each (from the bezel's top);
+    # in the chin, 2 with a sill for the hooks
+    tw, tl = BACK_TONGUE
+    c = TONGUE_CLR
+    for x, ta, tb, top in back_tongues():
+        cuts.append(pin_slot(x, f + BEZ_D, ta) if top else hook_slot(x, f + BEZ_D, ta))
+    for _, P, A, Wd in mon_pins():
+        cuts.append(pin_hole(P, A, Wd))
     # engraved controls under the screen: badge, knobs, LED, power button
     # and the real power button at the bottom right, in a pocket from behind (BTN_WALL left for its nut)
     bx, bz, _, _ = mon_btn()
@@ -819,20 +1158,29 @@ def build_monitor():
         cuts.append(engrave_front(p, f, 0.7))
     cuts += [cyl_y(bx, bz, f - 1, f + BTN_WALL + 0.01, BTN_HOLE, sections=48),
              cyl_y(bx, bz, f + BTN_WALL, f + BEZ_D + 1, BTN_POCKET_D, sections=48)]
-    tabs = [slab(x - BACK_TAB[0] / 2, x + BACK_TAB[0] / 2, f + BEZ_D - OVER, f + BEZ_D + BACK_TAB[1], ta, tb)
-            for x, ta, tb, _ in back_tabs()]
-    bezel = single(D(U([front, *tabs]), *cuts), "PixelMonitorFront")
+    bezel = single(D(front, *cuts), "PixelMonitorFront")
 
     # ---------- tapered CRT back (shell, printed back-down)
     back = D(monitor_back_solid(), monitor_back_solid(WALL, open_front=True))
     adds = []
-    # bottom block for the stand screws
-    # (ends in a 45 deg ramp so it prints without support)
-    yb0, yb1 = STAND_Y - 16.0, STAND_Y + 16.0
-    adds.append(hull(slab(-26, 26, yb0, yb1, z0 + 0.5, z0 + 10), slab(-26, 26, yb1, yb1 + 9.5, z0 + 0.5, z0 + 1.0)))
-    # tongues reaching into the bezel
-    for s in (-1, 1):
-        adds.append(slab(s * TONGUE_X - 4.8, s * TONGUE_X + 4.8, f + BEZ_D - 6.0, f + BEZ_D + 2.0, zt + 0.2, zt + 1.8))
+    # the floor is thicker around the stand tube: its flange lies on this pad
+    # (the pad ends in a 45 deg ramp so it prints without support)
+    tx0, tx1, ty0, ty1 = tube_box()
+    px0, px1, py0, py1 = tx0 - 11.0, tx1 + 11.0, ty0 - TUBE_FLANGE[0] - 3.0, ty1 + TUBE_FLANGE[0] + 3.0
+    adds.append(hull(slab(px0, px1, py0, py1, z0 + 0.5, z0 + MON_PAD_T),
+                     slab(px0, px1, py1, py1 + MON_PAD_T - 1.0, z0 + 0.5, z0 + 1.0)))
+    # 4 tongues reaching into the bezel, each one on a block of the top wall / of the floor (45 deg behind: no support)
+    yr = f + BEZ_D
+    for x, ta, tb, top in back_tongues():
+        xa, xb = x - tw / 2, x + tw / 2
+        za, zb = (ta, z0 + BACK_FRONT_H - 0.2) if top else (z0 + 0.5, tb)   # the block goes into the wall
+        h = zb - za
+        adds.append(slab(xa, xb, yr - tl, yr + BACK_TONGUE_ROOT, ta, tb))
+        if not top:
+            adds.append(hook_tooth(x, yr, ta))
+        far = slab(xa, xb, yr + BACK_TONGUE_ROOT + h - 0.01, yr + BACK_TONGUE_ROOT + h, zb - 0.01, zb) if top else \
+            slab(xa, xb, yr + BACK_TONGUE_ROOT + h - 0.01, yr + BACK_TONGUE_ROOT + h, za, za + 0.01)
+        adds.append(hull(slab(xa, xb, yr, yr + BACK_TONGUE_ROOT, za, zb), far))
     # 4 posts on the screen's brass rings, each with 2 ribs out to the side wall and to the top wall / the floor
     # (everything outside the back's outer shape is cut off below, so they merge into the walls)
     c0, _ = cup_y()
@@ -844,19 +1192,15 @@ def build_monitor():
         adds.append(slab(min(px, px + sx * 40), max(px, px + sx * 40), f + BEZ_D + 0.53, y_end, pz - r, pz + r))
         y_rib = f + BEZ_D + 0.57 if sz > 0 else mon_btn()[3] + 5.0      # the lower ones leave room for the button
         adds.append(slab(px - r, px + r, y_rib, y_end, min(pz, pz + sz * 80), max(pz, pz + sz * 80)))
-    y_clip = f + BEZ_D - 8.0                                      # the tongues reach into the bezel
+    y_clip = f + BEZ_D - tl - 1.0                                 # the tongues reach into the bezel
     back = I(U([back, *adds]), U([monitor_back_solid(), slab(-300, 300, y_clip, f + BEZ_D + 0.01, -10, 400)]))
     bcuts = []
-    for dx, dy in STAND_MON_SCREWS:                               # through the block: no thin cap to print
-        if STAND_Y + dy > f + BEZ_D:
-            bcuts.append(cyl(dx, STAND_Y + dy, z0 - 1, z0 + 11, PILOT))
-    bcuts.append(ribbon_slot(z0 - 1, z0 + 11))                     # the cables from the tower, up to the Pi
+    bcuts.append(tube_hole(z0 - 1, z0 + MON_PAD_T + 1))            # the stand tube: the cables from the tower, up to the Pi
+    for _, P, A, Wd in mon_pins():                                 # the pins' holes through the tongues
+        bcuts.append(tongue_hole(P, A, Wd, (0.0, 1.0, 0.0)))
     c0, c1 = cup_y()
     for px, pz in scr_holes(cx, cz):                                # the cups over the brass rings
         bcuts.append(cyl_y(px, pz, c0 - 1, c1, SCR_CUP_D))
-    ys = back_screw_y()
-    for x, ta, tb, top in back_tabs():                              # clearance holes for the 4 screws to the bezel
-        bcuts.append(cyl(x, ys, tb - 0.5, z0 + BEZ_H, CLEAR) if top else cyl(x, ys, z0 - 1, ta + 0.5, CLEAR))
     # perforated grilles on both sides and on top
     cols_y = [f + BEZ_D + 34 + 9 * j for j in range(7)]
     for y in cols_y:
@@ -946,26 +1290,54 @@ def build_mount_test():
     return single(D(U([lip, rim]), cut), "ScreenMountTest")
 
 
-def sw_cols():
-    """Centres (X, Z) of the sandwich test's 4 columns, in the local screen frame."""
-    pw, _ = scr_pocket()
-    x = pw / 2 + SMT_WALL + SW_COL / 2 - 0.5
-    return [(sx * x, sz * SW_COL_Z) for sx in (-1, 1) for sz in (-1, 1)]
+def sw_joint():
+    """The sandwich test's joint, in the local screen frame: (Y of its plane, Z of the top blocks' outer face, Z of the
+    bottom blocks' outer face). The plane is BEZ_RIM behind the PCB, like the bezel's rear face."""
+    _, ph = scr_pocket()
+    return TAPE_T + SCR_T + BEZ_RIM, ph / 2 + BEZ_TOP, -(ph / 2 + SW_CHIN)
+
+
+def sw_tongues():
+    """The sandwich back's 4 tongues, in the local screen frame: (x, z0, z1, top), like back_tongues()."""
+    _, z_top, z_bot = sw_joint()
+    zt = z_top - PIN_POCKET - PIN_GRIP[1] + TONGUE_CLR
+    zb = z_bot + HOOK_Z
+    return [(s * SW_COL_X, zt, zt + PIN_TONGUE_T, True) for s in (-1, 1)] + [(s * SW_COL_X, zb, zb + HOOK_T, False) for s in (-1, 1)]
+
+
+def sw_pins():
+    """The sandwich test's 2 pins, in the local screen frame: (name, P, A, Wd), see frame()."""
+    yj, z_top, _ = sw_joint()
+    return [(f"sandwich test, top {'left' if x < 0 else 'right'}", (x, yj - PIN_IN, z_top - PIN_POCKET), (0.0, 0.0, -1.0), (1.0, 0.0, 0.0))
+            for x, _, _, top in sw_tongues() if top]
 
 
 def build_sandwich_test():
     """The sandwich test, in the local screen frame (glass centre at X = Z = 0, lip's back face at Y = 0): (front, back).
-    front: ScreenMountTest plus 4 columns up to the back's plate, each with a pilot hole for an M2.5 x 8 screw.
-    back: a flat open frame on the columns, with the 4 real posts and cups on the screen's brass rings (the same
-    squeeze as in the monitor). Everything behind the PCB stays free and reachable: the Pi on its standoffs, its plugs
-    (a gap in the bottom band lets the 2 USB plugs through), the ribbon, the wires."""
+    front: ScreenMountTest plus 4 blocks, 2 above the glass (the bezel's top wall: a slot and a pin hole each) and 2
+    below (its chin: a slot with a sill for a hook each).
+    back: a flat open frame with the 4 real posts and cups on the screen's brass rings (the same squeeze as in the
+    monitor), on 4 risers that sit on the blocks and carry the tongues. Everything behind the PCB stays free and
+    reachable: the Pi on its standoffs, its plugs (a gap in the bottom band lets the 2 USB plugs through), the ribbon,
+    the wires."""
     pw, ph = scr_pocket()
-    yp = TAPE_T + SCR_T + SW_PLATE                                    # the plate's front face = the columns' tops
-    h = SW_COL / 2
-    cols = [slab(x - h, x + h, -SMT_LIP, yp, z - h, z + h) for x, z in sw_cols()]
-    front = D(U([build_mount_test(), *cols]), *[cyl_y(x, z, yp - 9.0, yp + 1.0, PILOT) for x, z in sw_cols()])
+    yp = TAPE_T + SCR_T + SW_PLATE                                    # the plate's front face
+    yj, z_top, z_bot = sw_joint()
+    tw, tl = BACK_TONGUE
+    hw = SW_COL_W / 2
+    blocks, cuts_f, risers, tongues = [], [], [], []
+    for x, ta, tb, top in sw_tongues():
+        blocks.append(slab(x - hw, x + hw, -SMT_LIP, yj, ph / 2, z_top) if top else slab(x - hw, x + hw, -SMT_LIP, yj, z_bot, -ph / 2))
+        cuts_f.append(pin_slot(x, yj, ta) if top else hook_slot(x, yj, ta))
+        za, zb = (ta - 1.0, z_top) if top else (z_bot, tb + 1.0)     # the riser: from under the tongue to the outer face
+        risers.append(slab(x - hw, x + hw, yj, yp + OVER, za, zb))
+        tongues.append(slab(x - tw / 2, x + tw / 2, yj - tl, yj + OVER, ta, tb))
+        if not top:
+            tongues.append(hook_tooth(x, yj, ta))
+    cuts_f += [pin_hole(P, A, Wd) for _, P, A, Wd in sw_pins()]
+    front = D(U([build_mount_test(), *blocks]), *cuts_f)
     outer = rrect(pw + 2 * SMT_WALL, ph + 2 * SMT_WALL, SMT_WALL + 0.5)
-    ears = [rrect(SW_COL + 0.5, SW_COL, 1.5, x, z) for x, z in sw_cols()]
+    ears = [box(x - hw, ph / 2, x + hw, z_top) if top else box(x - hw, z_bot, x + hw, -ph / 2) for x, _, _, top in sw_tongues()]
     hole = rrect(pw - 2 * SW_BAND, ph - 2 * SW_BAND, 4.0)
     notch = box(SW_NOTCH[0], -ph, SW_NOTCH[1], 0.0)
     plate = ext_xz(unary_union([outer, *ears]).difference(hole).difference(notch), yp, yp + SW_PLATE_T)
@@ -973,10 +1345,10 @@ def build_sandwich_test():
     c0, c1 = tip - SCR_SQUEEZE - SCR_CUP_H, tip - SCR_SQUEEZE         # the cups: as cup_y(), in the local frame
     posts = [cyl_y(x, z, c0, yp + OVER, SCR_POST_D) for x, z in scr_holes()]
     cuts = [cyl_y(x, z, c0 - 1.0, c1, SCR_CUP_D) for x, z in scr_holes()]
-    cuts += [cyl_y(x, z, yp - 1.0, yp + SW_PLATE_T + 1.0, CLEAR) for x, z in sw_cols()]
+    cuts += [tongue_hole(P, A, Wd, (0.0, 1.0, 0.0)) for _, P, A, Wd in sw_pins()]
     mark = affinity.scale(text_centred("HAUT", 5.0, 0, ph / 2 + SMT_WALL - SW_BAND / 2 - 1.0), xfact=-1.0, origin=(0, 0))
     cuts += [ext_xz(g_, yp + SW_PLATE_T - 0.6, yp + SW_PLATE_T + 1.0) for g_ in parts_of(mark)]   # read from behind
-    back = D(U([plate, *posts]), *cuts)
+    back = D(U([plate, *risers, *tongues, *posts]), *cuts)
     return single(front, "ScreenSandwichFront"), single(back, "ScreenSandwichBack")
 
 
@@ -1006,7 +1378,7 @@ def build_sd_fit_test():
 # ------------------------------------------------------------------ print poses
 def pose_matrix(m, kind):
     rot = {"upright": None, "top_down": (np.pi, [1, 0, 0]), "face_down": (np.pi / 2, [1, 0, 0]),
-           "back_down": (-np.pi / 2, [1, 0, 0])}[kind]
+           "back_down": (-np.pi / 2, [1, 0, 0]), "side": (-np.pi / 2, [0, 1, 0])}[kind]
     R = trimesh.transformations.rotation_matrix(*rot) if rot else np.eye(4)
     mm = m.copy(); mm.apply_transform(R)
     return trimesh.transformations.translation_matrix([-mm.centroid[0], -mm.centroid[1], -mm.bounds[0][2]]) @ R
@@ -1020,15 +1392,20 @@ def pose(m, kind, like=None):
 
 def build_all():
     tray, case, plate, stand = build_tray(), build_case(), build_case_bottom(), build_stand()
+    tube, clip = build_stand_tube(), build_stand_clip()
     bezel, back = build_monitor()
     kb_base, kb_top, kb_top_local, kb_leds, kb_leds_local = build_keyboard()
     assembled = dict(PixelKeyboardBase=kb_base, PixelKeyboardTop=kb_top, PixelCase=case, PixelCaseBottom=plate,
-                     PixelStand=stand, PixelMonitorFront=bezel, PixelMonitorBack=back)
+                     PixelStand=stand, PixelStandTube=tube, PixelStandClip=clip, PixelMonitorFront=bezel, PixelMonitorBack=back)
+    for name, P, A, Wd in pin_places():                           # the pins, each in its place
+        assembled[f"PixelPin ({name})"] = pin_at(P, A, Wd)
     printable = {
         "PixelMonitorFront": pose(bezel, "face_down"), "PixelMonitorBack": pose(back, "back_down"),
-        "PixelStand": pose(stand, "top_down"), "PixelCase": pose(case, "top_down"),
+        "PixelStand": pose(stand, "top_down"), "PixelStandTube": pose(tube, "side"), "PixelStandClip": pose(clip, "upright"),
+        "PixelCase": pose(case, "top_down"),
         "PixelCaseBottom": pose(plate, "upright"), "PixelKeyboardBase": pose(kb_base, "upright"),
         "PixelKeyboardTop": pose(kb_top_local, "top_down"),
+        "PixelPin": pose(build_pin(), "upright"),
         "PixelStreamDeckTray": pose(tray, "upright"),
         "ScreenFitTest": build_fit_test(),
         "ScreenMountTest": pose(build_mount_test(), "face_down"),

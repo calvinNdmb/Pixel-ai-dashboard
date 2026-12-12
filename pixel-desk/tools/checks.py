@@ -80,7 +80,8 @@ def overhangs(m, angle=45.0, bed_tol=0.3, bridge_max=12.0, bridge_long=25.0, min
 
 def thin_floors(m, min_t=1.2, min_area=1.0):
     """Horizontal features thinner than min_t: from every up-facing face, measure the material straight below it,
-    down to the next down-facing face (a ray that leaves through a steep side face is a slanted edge, not a floor)."""
+    down to the next down-facing face (a ray that leaves through a side face at 45 deg or steeper is a slanted edge,
+    a wedge on thick material that prints like a chamfer, not a floor)."""
     up = np.nonzero(m.face_normals[:, 2] > 0.9)[0]
     if len(up) == 0:
         return []
@@ -95,7 +96,7 @@ def thin_floors(m, min_t=1.2, min_area=1.0):
             depth[i] = d
             exit_nz[i] = m.face_normals[f, 2]
     mask = np.zeros(len(m.faces), bool)
-    mask[up[(depth < min_t - 1e-3) & (exit_nz < -0.5)]] = True
+    mask[up[(depth < min_t - 1e-3) & (exit_nz < -0.72)]] = True
     out = []
     for faces in _regions(m, mask):
         area = float(m.area_faces[faces].sum())

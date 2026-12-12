@@ -103,8 +103,8 @@ def monitor_screen(flip=False):
 
 
 def cable_bundle():
-    """The 3 cables that go up from the tower to the Pi through the slots (case top, stand, monitor floor): the power
-    supply's, the Stream Deck's and the speaker's."""
+    """The 3 cables that go up from the tower to the Pi inside the stand tube (through the case's top, the stand and
+    the monitor's floor): the power supply's, the Stream Deck's and the speaker's."""
     x0, x1, y0, y1 = g.RIBBON_SLOT
     zb, zt = g.CASE_H - g.WALL - 3.0, g.MON_Z0 + 12.0
     ym = (y0 + y1) / 2
@@ -166,7 +166,7 @@ def power_button():
            "button_body": g.cyl_y(x, z, f - 0.02, ye, g.BTN_BODY_D),
            "button_nut": g.cyl_y(x, z, yf + 0.02, yf + g.BTN_NUT_T, g.BTN_NUT_D, sections=6)}
     px, pz = btn_pin_xz()
-    zw0, zw1 = g.MON_Z0 + 12.5, g.MON_Z0 + 16.5                     # over the stand block
+    zw0, zw1 = g.MON_Z0 + 12.5, g.MON_Z0 + 16.5                     # over the hooks' blocks and the tube's flange
     out["button_wires"] = g.U([g.slab(x - 2.0, x + 2.0, ye - 0.5, ye + 2.5, min(z - 2.0, zw0), zw1),
                                g.slab(min(x, px) - 2.0, max(x, px) + 2.0, ye, ye + 2.5, zw0, zw1),
                                g.slab(px - 2.0, px + 2.0, ye, ye + 2.5, zw0, pz - 1.5)])
