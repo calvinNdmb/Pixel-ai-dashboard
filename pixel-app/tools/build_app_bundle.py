@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-LOCAL = ["lab/demo-hub.js", "local.js"]          # the in-page hub, just before app.js
+LOCAL = ["lab/demo-hub.js", "variantes-local.js", "local.js"]          # the in-page hub, just before app.js
 
 
 def script(path):

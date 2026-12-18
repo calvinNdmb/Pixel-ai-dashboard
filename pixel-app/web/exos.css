@@ -95,3 +95,37 @@ body[data-mode="pixel"] .exos,body.kiosk .exos,body.poche .exos{display:none!imp
 @media (max-width:359px){            /* a small phone (320 px): the 5 levels share the row, a third action goes under the others */
   .ex-seg{flex:1 1 100%;gap:4px}.ex-seg button{flex:1 1 0;min-width:0;padding-inline:2px}
   .ex-actions{flex-wrap:wrap}.ex-actions button{flex:1 1 auto}}
+
+/* An exercise from a photo (cours.js and similaires.js). */
+.ex-model-head,.ex-library-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.ex-model-head h3{margin:0;line-height:1.5;overflow-wrap:anywhere}
+.ex-model-head button{flex:none}
+.ex-cours .ex-note,.ex-cours h3{color:var(--c-fg)}
+.ex-cours .ex-note{font-size:max(15px,calc(19px*var(--k-size)));line-height:1.3}
+.ex-model{border-top:1px solid var(--c-line);margin-top:16px;padding-top:14px}
+.ex-model label,.ex-library summary{display:block;color:var(--c-fg);font:calc(21px*var(--k-size))/1.2 var(--c-font)}
+.ex-model .ex-titre{margin:6px 0;font:calc(30px*var(--k-size)) var(--k-font)}
+.ex-model .ex-titre:focus,.ex-model select:focus{outline:2px solid var(--k-act);outline-offset:1px}
+.ex-model .ex-skill{margin:6px 0 0;overflow-wrap:anywhere}
+.ex-model .ex-skill:empty,.ex-sources:empty{display:none}
+.ex-options{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin:14px 0}
+.ex-options label{min-width:0}
+.ex-options select{box-sizing:border-box;width:100%;margin-top:6px;min-height:56px;padding:4px 8px;cursor:pointer;
+  background:var(--k-bg);color:var(--k-fg);border:2px solid var(--c-line);border-radius:12px;font:calc(22px*var(--k-size)) var(--k-font)}
+.ex-model>button,.ex-reset{width:100%;margin:4px 0}
+.ex-model>button.main{font-size:calc(27px*var(--k-size));min-height:64px}
+.ex-sources{margin:6px 0 16px;max-height:210px;overflow:auto}
+.ex-sources button,.ex-library-row button{overflow-wrap:anywhere;min-width:0}
+.ex-library{border-top:1px solid var(--c-line);margin-top:10px}
+.ex-library summary{display:list-item;padding:15px 0;cursor:pointer}
+.ex-library-row{margin-top:8px}
+.ex-library-row button:first-child{flex:1}
+.ex-cours .ex-big{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ex-cours button,.exos #exPhotoGo{overflow-wrap:anywhere}
+.ex-cours .ex-shots img{object-fit:contain}
+.ex-cours .ex-shots figure{background:var(--k-bg)}
+.ex-cours .ex-preview{display:block;width:100%;height:100%;padding:0;border:0;border-radius:0}
+.ex-cours .ex-preview:focus-visible{outline-offset:-3px}
+.ex-cours .ex-shots figure.expanded{width:100%;height:auto}
+.ex-cours .expanded .ex-preview,.ex-cours .expanded img{height:auto}
+@media(max-width:359px){.ex-options{grid-template-columns:1fr}.ex-cours .ex-big{grid-template-columns:1fr}}

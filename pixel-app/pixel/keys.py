@@ -59,7 +59,7 @@ def row3(screen, s):
 
 # ---- an exercise open on his face (pixel/exos.py): the 15 keys answer it (pixel/deck.py) ----
 DIGITS = "1234567890"
-TYPED_MAX = 7
+TYPED_MAX = 8                         # a four-digit by four-digit multiplication can reach 99 980 001
 
 
 def wrap(label, width=9, lines=3):

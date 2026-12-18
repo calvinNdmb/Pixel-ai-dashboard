@@ -815,6 +815,19 @@ def _clavier(choices):
 QUIZ = "quiz"                      # the kind of a written question: no level, no generator
 QUIZ_MAX = 20
 QUIZ_LEN = {"q": 140, "answer": 30, "hint": 140, "explication": 220, "titre": 28}
+CALCUL_QCM = re.compile(r"(?:(?:combien (?:font|fait)|calcule) )?([0-9]{1,4}) *([+−×÷x*/-]) *([0-9]{1,4}) *[=? ]*", re.I)
+
+
+def _calcul_ok(q, answer):
+    """Reject an incorrect AI answer for a plain integer calculation. Leave prose questions to the quiz writer."""
+    m = CALCUL_QCM.fullmatch(q)
+    if not m:
+        return True
+    a, op, b = int(m[1]), m[2], int(m[3])
+    if op in "÷/":
+        return b != 0 and (a % b != 0 or same(answer, str(a // b)))
+    result = a + b if op == "+" else a - b if op in "-−" else a * b
+    return same(answer, str(result))
 
 
 def _line(v, n=None):
@@ -836,7 +849,7 @@ def clean_quiz(titre, questions):
         q, ans = _line(it.get("question"), QUIZ_LEN["q"]), _line(it.get("bonne_reponse"), QUIZ_LEN["answer"])
         wrong = [_line(w, QUIZ_LEN["answer"]) for w in (it.get("mauvaises_reponses") if isinstance(it.get("mauvaises_reponses"), list) else [])]
         wrong = [w for w in wrong if w][:3]
-        if not q or not ans or len(wrong) != 3 or len({canon(c) for c in [ans, *wrong]}) != 4:
+        if not q or not ans or len(wrong) != 3 or len({canon(c) for c in [ans, *wrong]}) != 4 or not _calcul_ok(q, ans):
             continue
         items.append({"q": q, "answer": ans, "wrong": wrong, "hint": _line(it.get("indice"))[:QUIZ_LEN["hint"]] or "Relis bien la question.",
                       "explication": _line(it.get("explication"))[:QUIZ_LEN["explication"]] or f"La bonne réponse : {ans}."})
@@ -1037,9 +1050,31 @@ class Exos:
 
     def quiz(self, titre, items, source=None):
         """A written quiz (clean_quiz): its questions one after the other, as a series. Replaces the exercise in play."""
-        self.run = {"mode": "serie", "kind": QUIZ, "pool": None, "table": None, "niveau": None, "total": len(items), "i": 0, "bons": 0,
-                    "ends_at": 0, "source": source if source in SOURCES else "", "items": items, "titre": titre}
         self.again = {"quiz": (titre, items)}
+        return self._prepared(QUIZ, titre, items, source)
+
+    def similaires(self, expression, nombre=5, difficulte="identique", *, exclude=(), cible="identique"):
+        """Only the model survives for 'encore'. Neither it nor the list of answers is broadcast or saved."""
+        from . import variantes
+        model = variantes.analyse(expression)
+        auto = difficulte == "auto"
+        level = cible if auto else difficulte
+        try:
+            items = variantes.serie(expression, nombre, level, rng=self.R, exclude=exclude)
+        except ValueError:
+            if not auto or level == "identique":
+                raise
+            items = variantes.serie(expression, nombre, "identique", rng=self.R, exclude=exclude)
+        self.again = {"similaires": {"expression": model["expression"], "nombre": nombre,
+                                    "difficulte": difficulte, "exclude": [it["q"] for it in items]}}
+        kind = model["kind"]
+        return self._prepared(kind, "Multiplications" if kind == "table" else LABEL[kind], items, None)
+
+    def _prepared(self, kind, titre, items, source):
+        self.run = {"mode": "serie", "kind": kind, "pool": None, "table": None, "niveau": None, "total": len(items), "i": 0, "bons": 0,
+                    "ends_at": 0, "source": source if source in SOURCES else "", "items": items, "titre": titre}
+        if kind != QUIZ:
+            self.run.update(nom="Exos similaires", seuls=0)
         self._day()
         self._next()
         self._event("propose", mode="serie", source=self.run["source"])
@@ -1047,6 +1082,8 @@ class Exos:
 
     def encore(self):
         a = self.again or {}
+        if "similaires" in a:
+            return self.similaires(**a["similaires"])
         return self.quiz(*a["quiz"]) if "quiz" in a else self.nouveau(**a)
 
     def _next(self):
@@ -1056,10 +1093,10 @@ class Exos:
             ch = [it["answer"], *it["wrong"]]
             self.R.shuffle(ch)
             self._id += 1
-            self.cur = {"kind": QUIZ, "niveau": 0, "q": it["q"], "answer": it["answer"], "choices": ch, "hint": it["hint"],
+            self.cur = {"kind": r["kind"], "niveau": 0, "q": it["q"], "answer": it["answer"], "choices": ch, "hint": it["hint"],
                         "explication": it["explication"], "calc": None, **_clavier(ch), "id": self._id, "mode": r["mode"], "t0": self.ms(),
                         "tries": 0, "faux": [], "hint_on": False, "indices": 0, "elimine": [], "etat": "question", "i": r["i"] + 1,
-                        "n": r["total"], "force": True, "table": None, "titre": r["titre"]}
+                        "n": r["total"], "force": True, "table": None, "titre": r["titre"], "nom": r.get("nom")}
             return
         kind = r["kind"] or self.pick_kind(r["pool"])
         lv = r["niveau"] or self.level(kind)
@@ -1186,6 +1223,12 @@ class Exos:
             st["serie"] = 0
         if ok and r:
             r["bons"] += 1
+        if r and "seuls" in r:
+            r["seuls"] += int(clean)
+            # Decide before the summary: "Encore" is also available on the last correction.
+            if c["i"] == c["n"]:
+                level = "facile" if r["bons"] < 0.6 * r["total"] else "identique"
+                self.again["similaires"]["cible"] = "difficile" if r["seuls"] == r["total"] else level
         c.update(etat="resultat", ok=bool(ok), valeur=value, passe=passe, fin_at=self.ms(), monte=up)
         self.last = {"id": c["id"], "ok": bool(ok), "answer": c["answer"], "explication": c["explication"], "value": value, "kind": c["kind"],
                      "q": c["q"], "passe": passe, "t": self.ms(), "monte": up}
@@ -1325,6 +1368,8 @@ class Exos:
                 cur.update(ends_at=self.run["ends_at"], left=max(0, math.ceil((self.run["ends_at"] - t) / 1000)), bons=self.run["bons"])
         if cur is not None and c.get("nom"):                   # a named series (« Calcul mental »): the screens' title
             cur["nom"] = c["nom"]
+        if cur is not None and self.again and "similaires" in self.again:
+            cur["similaires"] = True
         pt = {k: [v.get("n", 0), v.get("ok", 0), self.level(k)] for k, v in st["par_type"].items()}
         return {"cur": cur, "last": self.last, "ev": self.ev, "niveau": self.global_level(), "reglages": dict(self.reglages),
                 "stats": {"total": st["total"], "justes": st["justes"], "serie": st["serie"], "serie_max": st["serie_max"], "aujourdhui": st["aujourdhui"],
@@ -1458,6 +1503,44 @@ async def run_tool(hub, a):
 
 
 # ---------- the server ----------
+def routes(hub, app, token):
+    """Keep the original calculation private to the submitting phone. Only the game goes to all screens."""
+    from aiohttp import web
+    from . import variantes
+    from .cast import has_access
+
+    def fail(status, msg):
+        return web.json_response({"ok": False, "error": msg}, status=status)
+
+    async def calculation(request):
+        if not has_access(request, token):
+            return fail(403, "Scanne à nouveau le QR code de Pixel pour accéder aux exercices.")
+        if request.content_type != "application/json":
+            return fail(415, "Envoie un calcul au format JSON.")
+        if request.content_length is None or request.content_length > 2048:
+            return fail(413, "Requête trop longue.")
+        try:
+            data = await request.json()
+        except (ValueError, LookupError, RecursionError):
+            return fail(400, "Requête illisible.")
+        if not isinstance(data, dict):
+            return fail(400, "Il manque le calcul.")
+        expression = data.get("expression")
+        try:
+            if request.match_info["action"] == "analyse":
+                return web.json_response({"ok": True, **variantes.analyse(expression)}, headers={"Cache-Control": "no-store"})
+            if hub.exos.cur or getattr(getattr(hub, "quiz", None), "busy", False):
+                return fail(409, "Un exercice est déjà en cours. Termine-le avant de lancer une série.")
+            hub.exos.similaires(expression, data.get("nombre", 5), data.get("difficulte", "identique"))
+        except ValueError as e:
+            return fail(400, str(e))
+        hub.s.update(anim=None, screen="visage", exos=hub.exos.public())
+        hub.mark()
+        return web.json_response({"ok": True})
+
+    app.router.add_post("/api/exercices/{action:analyse|serie}", calculation)
+
+
 def setup(hub, datadir=None):
     """The actions exos.*, the snapshot key "exos", a tick 4 times a second. hub.exos: the game (commands.py, claude.py)."""
     datadir = Path(datadir) if datadir else Path(os.path.expanduser(hub.cfg.get("data_dir", "~/.config/pixel")))
@@ -1488,7 +1571,10 @@ def setup(hub, datadir=None):
 
     @hub.action("exos.encore")
     async def encore():
-        ex.encore()
+        try:
+            ex.encore()
+        except ValueError as e:
+            return hub.toast(str(e), 5000)
         hub.s["screen"] = "visage"
         pub()
 

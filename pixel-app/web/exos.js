@@ -196,7 +196,7 @@ function drawExo(k) {
     button(k, FX, yb, 240, hb, 'Suivant', () => send('exos.passer', { id: c.id, etat: c.etat }), { fill: true });
     button(k, FX + 248, yb, 56, hb, '×', () => send('exos.stop'), { size: 36 });
   } else {
-    button(k, FX, yb, 148, hb, 'Encore', () => send('exos.encore'), { fill: true });
+    button(k, FX, yb, 148, hb, c.similaires ? 'Nouvelle série' : 'Encore', () => send('exos.encore'), { fill: true });
     button(k, FX + 156, yb, 148, hb, 'Fini', () => send('exos.stop'));
   }
   // a gentle nudge after 40 s on the same question, counted while it shows: not under a cast, nor while another screen is open
@@ -217,7 +217,7 @@ function drawQuestion(k, c, t) {
     k.bar(RX, 62, n, left / 60 * n, (RW - 200 - (n - 1) * 3) / n, 16, 3, left < 10 ? AM : G, DK);
     k.txt(`${Math.ceil(left)} s`, RX + RW, 56, 28, left < 10 ? AM : WH, 'right');
     k.txt(label(k, `${c.bons || 0} juste${(c.bons || 0) > 1 ? 's' : ''}`), RX + RW - 72, 58, 22, D, 'right');
-  } else k.txt(k.fit(label(k, c.kind === 'quiz' ? c.type : `${c.type} · niveau ${c.niveau}`), RW, 22), RX, 58, 22, D);
+  } else k.txt(k.fit(label(k, c.kind === 'quiz' || c.similaires ? c.type : `${c.type} · niveau ${c.niveau}`), RW, 22), RX, 58, 22, D);
   if (res) {                                                 // the verdict and the correction
     const ok = c.ok, head = c.passe ? 'La réponse :' : ok ? (c.monte ? `Juste ! Niveau ${c.niveau + 1} !` : 'Juste !') : 'Pas tout à fait…';
     k.txt(k.fit(label(k, head), RW, 44), RX, 90, 44, ok ? WH : AM, 'left', 'title');
@@ -344,11 +344,16 @@ function panelState() {
 }
 function renderBody(c) {
   const body = document.getElementById('exBody'), out = [];
+  const again = () => btn(c.similaires ? 'Nouvelle série' : 'Encore', () => send('exos.encore'), 'main');
   renderBody.id = c ? c.id : -1;
   clearInterval(chronoT);
   if (!c) {
     const big = $el('div', 'ex-big');
     big.append(btn('Calcul mental', go(CALCUL)), btn('Un exo', go({ mode: 'exo' })), btn('Série de 5', go({ mode: 'serie', n: 5 })), btn('Défi chrono', go({ mode: 'chrono' })), btn('Une énigme', go({ kind: 'enigme' })));
+    if (window.PixelCours && (P.cours || window.PIXEL_LOCAL)) {
+      const photo = btn('Exercices similaires', () => PixelCours.openExercises(), 'main');
+      photo.id = 'exPhotoGo'; big.append(photo);
+    }
     const tables = $el('div', 'ex-chips'); for (let n = 2; n <= 10; n++) tables.append(btn(`× ${n}`, go({ mode: 'table', table: n }), 'chip'));
     const kinds = $el('div', 'ex-chips'); for (const kd of E.kinds || []) kinds.append(btn(kd.label, go({ kind: kd.id }), 'chip'));
     out.push(big, $el('h3', null, 'Les tables'), tables, $el('h3', null, 'Un type d’exo'), kinds);
@@ -356,11 +361,11 @@ function renderBody(c) {
     const chrono = c.mode === 'chrono', box = $el('div', 'ex-result ok');
     box.append($el('p', 'ex-verdict', chrono ? 'Temps écoulé !' : c.kind === 'quiz' ? 'Quiz terminé !' : 'Série terminée !'), $el('p', 'ex-score', chrono ? `${c.bons} en une minute` : `${c.bons} / ${c.total}`));
     if (chrono) box.append($el('p', 'ex-expl', c.nouveau_record ? 'Nouveau record !' : `Record : ${c.record}`));
-    const act = $el('div', 'ex-actions'); act.append(btn('Encore', () => send('exos.encore'), 'main'), btn('Fini', () => send('exos.stop')));
+    const act = $el('div', 'ex-actions'); act.append(again(), btn('Fini', () => send('exos.stop')));
     out.push(box, act);
   } else {
     const meta = $el('p', 'ex-meta');
-    meta.textContent = c.mode === 'chrono' ? 'Défi chrono' : `${c.type}${c.kind === 'quiz' ? '' : ` · niveau ${c.niveau}`}${c.n > 1 ? ` · ${c.i}/${c.n}` : ''}`;
+    meta.textContent = c.mode === 'chrono' ? 'Défi chrono' : `${c.type}${c.kind === 'quiz' || c.similaires ? '' : ` · niveau ${c.niveau}`}${c.n > 1 ? ` · ${c.i}/${c.n}` : ''}`;
     out.push(meta);
     if (c.mode === 'chrono' && c.ends_at) {
       const bar = $el('div', 'ex-bar'), fill = $el('i'), txt = $el('span', 'ex-left');
@@ -400,7 +405,7 @@ function renderBody(c) {
     const more = btn(c.hint ? 'Un autre indice' : 'Indice', () => send('exos.indice')); more.disabled = c.plus === false;   // again and again, until two answers are left
     if (c.etat === 'question') act.append(more, btn('Passer', () => send('exos.passer', { id: c.id, etat: c.etat })), btn('Arrêter', () => send('exos.stop')));
     else if ((c.mode === 'serie' || c.mode === 'table') && c.i < c.n) act.append(btn('Suivant', () => send('exos.passer', { id: c.id, etat: c.etat }), 'main'), btn('Arrêter', () => send('exos.stop')));
-    else act.append(btn('Encore', () => send('exos.encore'), 'main'), btn('Fini', () => send('exos.stop')));
+    else act.append(again(), btn('Fini', () => send('exos.stop')));
     if (c.etat === 'question' && c.hint) act.firstChild.disabled = true;
     out.push(act);
   }

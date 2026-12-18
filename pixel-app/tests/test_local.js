@@ -42,8 +42,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pixel-local-')), FILE = path.
 execFileSync('python3', [path.join(APP, 'tools', 'build_app_bundle.py'), FILE], { stdio: 'pipe' });
 const html = fs.readFileSync(FILE, 'utf8'), index = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
 const want = [...index.matchAll(/<script\s+src="app\/([^"]+)"/g)].map(m => m[1]), got = [...html.matchAll(/<script>\/\* ([^ ]+) \*\//g)].map(m => m[1]);
-check('the bundle: every script of index.html, in order, with the local hub (demo-hub.js, local.js) just before app.js',
-  JSON.stringify(got) === JSON.stringify([...want.slice(0, -1), 'lab/demo-hub.js', 'local.js', 'app.js']), got.join(' '));
+check('the bundle: every script of index.html, in order, with the local hub (demo-hub.js, variantes-local.js, local.js) just before app.js',
+  JSON.stringify(got) === JSON.stringify([...want.slice(0, -1), 'lab/demo-hub.js', 'variantes-local.js', 'local.js', 'app.js']), got.join(' '));
 const sheets = [...index.matchAll(/<link\s+rel="stylesheet"\s+href="app\/([^"]+)"/g)].map(m => m[1]);
 check(`…every stylesheet of index.html inside (${sheets.join(', ')})`, sheets.length >= 5 && sheets.every(f => {
   const css = fs.readFileSync(path.join(WEB, f), 'utf8').split('\n').find(l => l.trim() && !/url\(|^\s*\/\*|^@font-face/.test(l));

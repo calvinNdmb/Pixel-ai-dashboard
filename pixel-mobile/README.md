@@ -1,6 +1,6 @@
 # Pixel pour Android
 
-L'appli Android de Pixel (version 1.2). **Elle n'a pas besoin du Pi : Pixel vit sur ton téléphone.** Relie-la à ton Pi et tu retrouves en plus les lampes, Claude, Codex, l'agenda, le cast, et le partage depuis tes autres applis. Elle affiche la page de Pixel en plein écran, avec ses trois modes : **Pixel**, **Clavier** et **Les deux**. En mode Pixel, l'écran du téléphone reste allumé.
+**Pixel vit sur ton téléphone, même sans Pi.** Relie l'appli Android à ton Pi et tu retrouves en plus les lampes, Claude, Codex, l'agenda, le cast, et le partage depuis tes autres applis. Elle affiche la page de Pixel en plein écran, avec ses trois modes **Pixel**, **Clavier** et **Les deux**. En mode Pixel, l'écran du téléphone reste allumé.
 
 C'est un projet Expo (SDK 58) : une vue web (`react-native-webview`), plus quelques fonctions natives, dont un petit module Kotlin à elle (`modules/pixel-native`).
 
@@ -51,6 +51,18 @@ Quand un téléphone Android touche le tag :
 À savoir : le téléphone doit être sur le Wi-Fi de la maison, NFC allumé et écran déverrouillé. Si `pixel.local` ne répond pas chez toi, mets l'adresse IP du Pi à la place. Un iPhone ouvre la page dans Safari (pas d'appli iOS).
 
 Comment c'est fait : l'appli déclare qu'elle sait ouvrir les tags dont l'adresse finit par `/nfc` (`modules/pixel-native/app.plugin.js`), et `App.tsx` lit l'adresse ; la page est servie par `pixel-app/server.py`.
+
+## Exercices similaires
+
+Ouvre **Exos → Exercices similaires** et photographie un calcul. À la première demande d'autorisation, accepte puis touche de nouveau **Prendre en photo**. La galerie reste accessible si tu refuses.
+
+- **Avec le Pi**, choisis jusqu'à six pages puis **Envoyer à Pixel**. Le Pi transmet les photos à Claude avec sa propre clé. La série se joue sur le téléphone et sur le Pi.
+- **Sans Pi**, choisis une page puis **Lire la photo**. L'appli envoie la photo réduite à Claude. Il faut une connexion Internet, une clé dans **Clé Claude** et du budget disponible sur le téléphone.
+- **Sans connexion**, tape le calcul ou reprends un modèle enregistré. La création, les indices et les corrections fonctionnent sans clé et sans frais.
+
+Vérifie le calcul, corrige-le au besoin, choisis la difficulté et le nombre d'exercices, puis touche **Lancer la série**. Pour retrouver un calcul, touche **Garder ce modèle** avant de lancer la série. Les deux modes ont chacun leur bibliothèque locale, sans synchronisation des modèles ni sauvegarde des photos dans l'appli. [Voir les opérations et les difficultés prises en charge](../pixel-app/README.md#exercices-similaires).
+
+Pour mettre à jour le mode sans Pi et les autorisations de l'appareil photo, recompile l'APK avec la page web à jour (voir [Compiler l'APK](#compiler-lapk)). Depuis `pixel-mobile`, `node --test tests/photoPlug.test.cjs` vérifie la lecture sans Pi avec une API simulée.
 
 ## Les quiz sur mesure, sans Pi
 

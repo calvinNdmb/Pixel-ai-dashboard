@@ -20,7 +20,7 @@ const SAYS = { phone: 'Pixel vit sur ce téléphone.', fallback: 'Ton Pixel (Pi)
 const PANEL: Record<PanelId, { label: string; hint: string }> = {
   caractere: { label: 'Son caractère', hint: 'Câlin, grognon, farceur… son nom, le tien, ses habitudes.' },
   nourrir: { label: 'Le nourrir', hint: 'Son ventre, ses goûts, ses 24 plats.' },
-  exos: { label: 'Exos de maths', hint: 'De petites questions, du CP au collège.' },
+  exos: { label: 'Exos de maths', hint: 'Entraîne-toi à partir d’une photo ou d’un calcul.' },
   look: { label: 'Son look', hint: 'Ses yeux, ses couleurs, ses chapeaux, ses tenues.' },
   habitudes: { label: 'Ses habitudes', hint: 'Son réveil, sa sieste, son coucher ; ses jeux, ses blagues, ses peurs.' },
   souvenirs: { label: 'Ses souvenirs', hint: 'Ton anniversaire, vos records, ton carnet d’humeur.' },
@@ -58,7 +58,7 @@ export function PixelMenu({ where, host, panels, onClose, onPi, onPhone, onLink,
           {where === 'fallback' ? <Item label="Rester sur ce téléphone" hint="Pixel ne revient plus tout seul sur ton Pi ; « Mon Pixel (Pi) », ici, pour y retourner." onPress={go(onPhone)} /> : null}
           {host ? <Item label="Scanner un autre QR code" hint="Un autre Pi, ou un nouveau code d’accès." onPress={go(onLink)} />
             : <Item label="Relier à mon Pixel" hint="Scanne le QR code de ton Pi, ou tape son adresse : les lampes, Claude, Codex, l’agenda, le partage." onPress={go(onLink)} />}
-          {where !== 'pi' ? <Item label="Clé Claude" hint="Pour les quiz sur mesure sans Pi : « quiz sur les volcans »." onPress={go(onKey)} /> : null}
+          {where !== 'pi' ? <Item label="Clé Claude" hint="Pour lire les photos d’exercices et créer des quiz sans Pi." onPress={go(onKey)} /> : null}
           {PixelNative ? <Item label="Notifications du téléphone" hint={notif || '…'} onPress={go(onNotifs)} /> : null}
           {host ? <Item label={sure ? 'Sûr ? Touche encore' : 'Oublier mon Pixel'} hint="Le Pixel du téléphone reste tel qu’il est." warn
             onPress={() => { if (!sure) { setSure(true); return; } onClose(); onForget(); }} /> : null}

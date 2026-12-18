@@ -6,13 +6,17 @@
    - piSeed: while his Pi's page is shown, its last snapshot, so that the phone's Pixel looks and behaves like him;
    - panels: his panels (Caractère, Son look, Ses habitudes, Nourrir, Exos de maths, Souvenirs, Album, Ses amis), opened from the app's menu on either page;
    - sheets: the back button closes such a panel when one is open, before it opens the app's menu;
+   - cameraPlug: Android camera permission for the Exos panel of both pages, only when asked;
+   - photoPlug: read an exercise on the phone without a Pi;
    - quizPlug: no Pi, a quiz made to measure: the app asks Claude with the key typed in the menu (claude.ts). */
 import { useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import { Camera } from 'expo-camera';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import PixelNative, { type PhoneNotif } from '../modules/pixel-native';
 import { readAsk, writeQuiz } from './claude';
 import { saveSeed } from './localStore';
+import { photoPlug } from './photoPlug';
 import { pochePlug } from './poche';
 import type { Page, Plug } from './webBridge';
 
@@ -100,6 +104,41 @@ export function closeSheet(page: Page): boolean {
   return true;
 }
 
+/* Android's WebView drops <input capture> without a CAMERA grant. The panel needs to know the current grant
+   synchronously: after a permission dialog it takes a fresh tap to open the picker. Only the trusted page's
+   {photo_permission:true} can prompt. A new document invalidates pending checks and permission results. */
+const cameras = new WeakMap<Page, { ask(): void; stop(): void }>();
+function watchCamera(page: Page) {
+  let version = 0, asking = false;
+  const check = async (ask = false) => {
+    if (asking) return;
+    asking = ask;
+    const id = ++version;
+    let granted = false;
+    try {
+      const current = await Camera.getCameraPermissionsAsync();
+      if (id !== version) return;
+      granted = current.granted || (ask && current.canAskAgain && (await Camera.requestCameraPermissionsAsync()).granted);
+    } catch { /* the gallery is still available */ }
+    if (id !== version) return;
+    asking = false;
+    page.inject(`window.PixelCameraGranted=${granted};` + (ask ? `window.PixelCours?.cameraReady?.(${granted});` : ''));
+  };
+  page.inject('window.PixelPhotoPermission=true;');
+  check();
+  const sub = AppState.addEventListener('change', state => { if (state === 'active') check(); });   // back from settings
+  cameras.set(page, { ask: () => check(true), stop() { version++; sub.remove(); cameras.delete(page); } });
+}
+const stopCamera = (page: Page) => cameras.get(page)?.stop();
+const cameraPlug: Plug = {
+  start: stopCamera, gone: stopCamera,
+  message(m, page) {
+    if (Platform.OS !== 'android') return;
+    if (Array.isArray(m.panels) && m.panels.includes('exos')) { stopCamera(page); watchCamera(page); }
+    if (m.photo_permission === true) cameras.get(page)?.ask();
+  },
+};
+
 /* ---------- a quiz made to measure, for the phone's own Pixel: the app asks Claude (claude.ts) and hands the questions back ----------
    Only his own page may ask (with a Pi, the Pi writes them), one quiz at a time; a page gone before the answer gets nothing. */
 const quizPages = new WeakSet<Page>();
@@ -117,4 +156,4 @@ const quizPlug: Plug = {
   },
 };
 
-export const PLUGS: Plug[] = [keepAwake, pochePlug, phoneNotifs, piSeed, panels, sheets, quizPlug];
+export const PLUGS: Plug[] = [keepAwake, pochePlug, phoneNotifs, piSeed, panels, sheets, cameraPlug, photoPlug, quizPlug];

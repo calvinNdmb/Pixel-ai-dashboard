@@ -21,8 +21,8 @@ export function ClaudeKey({ onClose }: { onClose(): void }) {
   return (
     <ScrollView style={s.fill} contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
       <Text style={s.title}>CLÉ CLAUDE</Text>
-      <Text style={s.text}>Avec une clé API Claude, Pixel écrit des quiz sur mesure sur ce téléphone, sans Pi : « quiz sur les volcans », « interroge-moi sur les capitales ».</Text>
-      <Text style={s.small}>Crée la clé sur console.anthropic.com. Chaque quiz coûte quelques centimes, facturés sur ton compte. Pixel compte la dépense du mois : tape « budget » pour la voir, « budget 10 » pour changer le plafond (30 € au départ). Règle aussi une limite de dépense dans la console : c’est elle qui ne peut pas être dépassée.</Text>
+      <Text style={s.text}>Sans Pi, Pixel utilise cette clé pour les quiz et pour envoyer les photos d’exercices à Claude. Tu peux aussi saisir un calcul sans clé.</Text>
+      <Text style={s.small}>Crée la clé sur console.anthropic.com. Chaque quiz ou lecture de photo est facturé sur ton compte. Tape « budget » pour voir l’estimation du mois ou « budget 10 » pour changer le plafond (30 € au départ). Règle aussi une limite de dépense dans la console.</Text>
       <Text style={s.small}>La clé reste dans le coffre de ce téléphone et ne part que vers api.anthropic.com.</Text>
       <Text style={s.state}>{kept === undefined ? '…' : kept ? `Une clé est enregistrée (…${kept.slice(-4)}).` : 'Pas de clé pour le moment.'}</Text>
       <TextInput style={s.input} value={typed} onChangeText={t => { setTyped(t); setSaid(''); }} placeholder="sk-ant-…" placeholderTextColor={C.ink}

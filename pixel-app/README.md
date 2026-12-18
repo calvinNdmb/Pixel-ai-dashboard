@@ -588,6 +588,25 @@ Sans clé API (mode démo, ou Claude avec ton abonnement), il joue un petit quiz
 
 **Sans Pi, dans l'appli Android :** les mêmes commandes (`quiz sur les volcans`, `interroge-moi sur les capitales`) marchent sur le Pixel du téléphone. C'est l'appli qui demande le quiz à Claude, avec une clé API que tu lui donnes une fois : bouton retour du téléphone, puis **Clé Claude**. La clé reste dans le coffre du téléphone. Pixel compte ce que coûtent les quiz du mois : tape `budget` pour le voir, `budget 10` pour changer le plafond (30 € au départ), `budget 0` pour l'enlever. Sans clé, il te dit où la mettre. Les discussions avec Claude, elles, restent sur le Pi.
 
+## Exercices similaires
+
+1. Sur le téléphone relié au Pi, ouvre **Exos → Exercices similaires**.
+2. Touche **Prendre en photo** ou **Choisir des photos**, puis **Envoyer à Pixel**. Tu peux aussi taper directement un calcul, même sans clé API.
+3. Choisis l'un des calculs repérés. Touche la photo pour l'agrandir et vérifie les chiffres et le signe. Corrige le calcul dans le champ si nécessaire. Pixel décrit ce que tu vas travailler.
+4. Choisis de 1 à 10 exercices (5 par défaut) et une difficulté, puis **Lancer la série**. Réponds sur le téléphone, l'écran du Pi ou le Stream Deck. **Nouvelle série** renouvelle les questions. **Mes scores** indique tes progrès par opération.
+
+Avec **Même niveau**, `38 + 27` donne d'autres additions à deux chiffres avec une retenue des unités vers les dizaines. Pixel conserve aussi les emprunts des soustractions, la table de multiplication ou le diviseur d'une division exacte. Il calcule et vérifie chaque réponse, même si un résultat faux figure sur la feuille.
+
+Le modèle doit contenir deux entiers entre 0 et 9 999 et un signe parmi +, −, × et ÷. Les soustractions doivent donner un résultat positif ou nul et les divisions tomber juste. Pour les fractions, les problèmes en toutes lettres et les équations, cette fonction ne sait pas encore créer de variantes.
+
+En mode **Automatique**, la première série suit le modèle. La suivante est plus difficile si tout est juste du premier coup sans indice, plus facile en dessous de 60 % de réussite, et du même niveau que le modèle dans les autres cas. Une série exclut le modèle et les doublons. Si les possibilités sont limitées, une question de la série précédente peut revenir. Si nécessaire, choisis une série plus courte.
+
+**Garder ce modèle** enregistre jusqu'à 20 calculs dans **Mes modèles**, dans le stockage local du navigateur ou de l'appli. Tu peux les retirer un par un. Les photos ne font pas partie de cette bibliothèque.
+
+**Lecture et confidentialité** — Le téléphone réduit les images avant l'envoi. Le Pi les transmet à Claude avec sa clé API, sans les enregistrer sur disque. Un envoi peut contenir 6 pages et donner jusqu'à 60 calculs. Le budget mensuel et la limite de 12 envois par heure sont partagés avec **Mes cours**. La génération des séries et leur correction se font sur le Pi sans appel à Claude.
+
+Le téléphone envoie les pages à `POST /api/exercices/photo` puis consulte `GET /api/lectures/{id}`. Le résultat de lecture reste disponible en mémoire pendant 10 minutes. En cas de coupure après réception de l'identifiant, **Vérifier la lecture** reprend la consultation sans renvoyer les photos. Seul le calcul choisi sert à `POST /api/exercices/analyse` puis, avec les réglages, à `POST /api/exercices/serie`. Les autres écrans voient la série de jeu. Les calculs lus ne sont pas ajoutés aux cours.
+
 ## Mes cours : un cours en photo
 
 Prends ton cours en photo, Pixel le lit et te pose des questions dessus pendant une semaine.
@@ -1043,6 +1062,9 @@ python3 tests/test_boutique.py       # son propre serveur de démo sur le port 8
 node tests/test_boutique.js          # port 8177 (BOUTIQUE_PORT=… pour un autre) ; --shots DOSSIER pour les captures
 python3 tests/test_problemes.py      # les problèmes écrits à l'avance par Haiku : les calculs refaits, la réserve (une fausse API)
 python3 tests/test_cours.py          # « Mes cours » : l'envoi des photos, leur lecture (une fausse API), la semaine, les quiz dessus
+python3 tests/test_variantes.py      # calculs, corrections, adaptation, accès aux routes et scores
+python3 tests/test_photo_exos_web.py # de la photo à la série sur le Pi simulé (Playwright Python et Chromium)
+node tests/test_variantes_local.js   # même parcours sur la page du téléphone sans Pi, avec une fausse appli
 python3 tests/test_exos.py           # son serveur de démo sur le port 8181 (EXOS_PY_PORT=… pour un autre)
 node tests/test_exos.js              # port 8185 (EXOS_PORT=… pour un autre) ; --shots DOSSIER pour les captures
 python3 tests/test_habitudes.py      # ses habitudes, sans serveur (horloges fixées)
@@ -1081,6 +1103,7 @@ Pas encore testé avec le vrai matériel :
 | `pixel/quiz.py`, `pixel/budget.py` | les quiz sur mesure, écrits par un deuxième modèle et joués par les exos ; le budget du mois avec une clé API |
 | `pixel/problemes.py` | les petits problèmes des exos, écrits à l'avance par Claude Haiku et mis en réserve (`problemes.json`), chacun vérifié en refaisant son calcul |
 | `pixel/cours.py`, `web/cours.js` | « Mes cours » : un cours pris en photo sur le téléphone, lu par Claude, gardé une semaine (`cours/cours.json`), et les quiz dessus |
+| `pixel/variantes.py`, `web/variantes-local.js`, `web/similaires.js` | Création et vérification des calculs sur le Pi et le téléphone, choix et sauvegarde des modèles |
 | `pixel/look.py`, `web/look.js` | son look : ses yeux, ses couleurs, ses accessoires, les tenues de saison et le pyjama ; le dessin dans les 6 thèmes et le panneau **Son look** du téléphone (`look.css`) ; ses réactions dans `scenes/look.js` |
 | `pixel/habitudes.py`, `web/habitudes.js` | ses habitudes : son emploi du temps, ses mini-jeux, ses rires, ses peurs, ses phrases ; les jeux et sa nuit sur l'écran, le panneau **Habitudes** du téléphone (`habitudes.css`) ; ses scènes et ses blagues dans `scenes/habitudes.js` |
 | `pixel/souvenirs.py`, `pixel/album.py`, `web/souvenirs.js`, `web/album.js` | ses souvenirs, le carnet d'humeur et l'album photo : le serveur, son écran, le panneau **Souvenirs** du téléphone (`souvenirs.css`) ; ses scènes dans `scenes/souvenirs.js` |

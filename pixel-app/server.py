@@ -296,6 +296,7 @@ async def serve(args, cfg, datadir, token):
     # install the app, and with the code Pixel shows on his screen, open Pixel, his Wi-Fi and Claude's API key (pixel/nfc.py)
     nfc.setup(hub, app, token, datadir, HERE / "web", wf, cfg.get("claude", {}), cfg.get("nfc", {}))
     app.router.add_get("/ws", ws_handler)
+    exos.routes(hub, app, token)          # recognise a calculation or play variations of it
     app.router.add_post("/api/cast", cast.api)
     app.router.add_post("/share", cast.share)              # the Android share sheet (manifest.webmanifest share_target)
     app.router.add_get("/cast/{name}", cast.file)

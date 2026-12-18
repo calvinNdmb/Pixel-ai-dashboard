@@ -3,7 +3,7 @@
 // - NotificationRelay, the notification listener (Android asks the user before it runs), never fed silent or ongoing ones;
 // - the main activity opens when the phone touches Pixel's NFC tag (an address ending in /nfc, on any host: his Pi's page
 //   server.py serves to a phone without the app); the system reads the tag itself, so no NFC permission;
-// - <queries> for the launcher's apps, the list the user picks from (no QUERY_ALL_PACKAGES).
+// - <queries> for the launcher's apps and the camera activity (no QUERY_ALL_PACKAGES).
 const { AndroidConfig, withAndroidManifest } = require('expo/config-plugins');
 
 const PKG = 'com.mopi.pixelnative';
@@ -65,6 +65,11 @@ module.exports = function withPixelNative(config) {
     manifest.queries = manifest.queries && manifest.queries.length ? manifest.queries : [{}];
     if (!manifest.queries.some(q => JSON.stringify(q.intent || []).includes('android.intent.category.LAUNCHER'))) {
       manifest.queries[0].intent = [...(manifest.queries[0].intent || []), launcher];
+    }
+    // On Android 11+, WebView's <input capture> checks resolveActivity before opening the camera.
+    const capture = 'android.media.action.IMAGE_CAPTURE';
+    if (!manifest.queries.some(q => (q.intent || []).some(i => i.action?.some(a => a.$['android:name'] === capture)))) {
+      manifest.queries[0].intent = [...(manifest.queries[0].intent || []), { action: [name(capture)] }];
     }
     return c;
   });
