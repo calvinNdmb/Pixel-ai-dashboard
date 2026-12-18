@@ -768,6 +768,7 @@ function drawMenu() {
   box(x, y, MENU.w, MH, G, B);
   txt(phone ? 'TÉLÉPHONE' : 'MENU', x + 24, y + 16, 30, WH, 'left', 'title');
   menuBtn(x + MENU.w - 164, y + 12, 140, 40, 'Fermer', () => { L.menu = null; });
+  if (L.blackout && !phone && !m.off) menuBtn(x + 252, y + 12, 216, 40, 'Écran noir', () => { L.menu = null; L.blackout(); });
   if (m.off) {
     para(m.off === 'poweroff' ? 'Pixel s\'éteint. Attends que la petite lumière verte du Pi s\'arrête avant de le débrancher.' : 'Pixel redémarre…', x + 24, y + 110, MENU.w - 48, 30, AM, 36);
     return;
@@ -884,6 +885,7 @@ const realNow = () => (window.PixelClock ? window.PixelClock.real() : performanc
 Object.assign(L, { full: typeof location !== "undefined" && /[?&]fps=full\b/.test(location.search), fastUntil: 0, dirty: true, fpsWant: 60 });
 function fast(ms = 150) { L.fastUntil = Math.max(L.fastUntil, realNow() + ms); }
 function wantFps() {
+  if (L.covered) return 2;
   const r = realNow();
   if (L.full || !P || L.boot >= 0 || L.banner || rubAt || (PV.id && L.scr === 'visage' && !CA.id) || (L.local && now < L.local.until) || (L.pack && now < L.pack.until) || r < L.fastUntil || r - L.inputAt < 2500 || r - L.changeAt < 1200) return 60;
   if (CA.yt && !CA.yt.err && now - CA.t > 1500) return 10;                // YouTube plays in its own frame: the canvas around it rests
@@ -953,6 +955,7 @@ function frame(t) {
   if (P && L.menu && L.boot < 0) drawMenu();
   drawBanner();
   if (T.fg && !cast) { X.shadowBlur = 0; X.globalAlpha = 1; T.fg(dt); }     // the CRT effects (Rétro), the LCD's glass: never over a cast
+  if (P && L.onFirstDraw) { L.onFirstDraw(); L.onFirstDraw = null; }
 }
 function toCanvas(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
 addEventListener('resize', () => { fitAt = 0; });
@@ -966,7 +969,12 @@ return {
   setState(p) {
     offset = p.server_now - Date.now(); useTheme(p.view.theme);
     for (const id of (p.settings && p.settings.themes) || IDS) loadFonts(THEMES[id]);   // the themes Pixel offers: ready before you pick one
-    if (first) { L.lastToast = p.toast?.id || 0; L.lastBootAt = p.boot_at; if (L.kiosk) L.boot = now; first = false; }
+    if (first) {
+      L.lastToast = p.toast?.id || 0; L.lastBootAt = p.boot_at;
+      if (L.kiosk && !L.direct) L.boot = now;
+      else if (L.direct && p.screen === 'visage' && !p.anim && !p.cast && !RM) L.pack = { id: 'reveil', until: now + 4000 };
+      first = false;
+    }
     if (P && P.codex && P.codex.running && p.codex && !p.codex.running && p.codex.status !== 'arrêté') L.packEv = { id: /^terminé/.test(p.codex.status) ? 'succes' : 'erreur', until: now + 4000 };
     if (PER && P) {                                   // what happened, for his personality (persona.js EVENTS)
       const ev = (n, d) => PER.event(n, d || {}, { visage: L.scr === 'visage' && L.boot < 0 });

@@ -2,6 +2,17 @@
 <html lang="fr" translate="no">
 <head>
 <meta charset="utf-8">
+<style>html.pixel-opening{background:#000;cursor:none}html.pixel-opening body{visibility:hidden}</style>
+<script>
+// Keep the phone's casing and command bar out of the first frame on the Pi.
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('kiosk') || q.get('startup') !== 'direct') return;
+  document.documentElement.classList.add('pixel-opening');
+  // Show the connection status if the socket stalls or a script fails to load.
+  setTimeout(() => document.documentElement.classList.remove('pixel-opening'), 12000);
+})();
+</script>
 <meta name="google" content="notranslate"><!-- the Pi's Chromium speaks English (en_GB): no « Translate » bubble over Pixel's screen -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#d9d2bd">

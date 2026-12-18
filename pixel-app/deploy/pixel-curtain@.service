@@ -1,0 +1,24 @@
+[Unit]
+Description=Hide the desktop until Pixel is ready for %i
+# systemd-backlight@.service restores the initial brightness before sysinit.target.
+After=sysinit.target
+Before=display-manager.service
+
+[Service]
+Type=exec
+User=%i
+RuntimeDirectory=pixel-curtain-%i
+RuntimeDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=yes
+ExecStartPre=/usr/bin/python3 -I /usr/local/lib/pixel/curtain.py hide
+ExecStart=/usr/bin/python3 -I /usr/local/lib/pixel/curtain.py wait
+ExecStopPost=/usr/bin/python3 -I /usr/local/lib/pixel/curtain.py restore
+TimeoutStartSec=5s
+TimeoutStopSec=3s
+RuntimeMaxSec=60s
+
+[Install]
+WantedBy=graphical.target

@@ -83,6 +83,8 @@ body[data-mode="clavier"] .monitor{display:none}
 body[data-mode="clavier"] .kb .cmd{margin:0 0 14px}
 /* Pixel's own 800x480 screen */
 body.kiosk{overflow:hidden;cursor:none;background:#000}
+#pixelNight,#pixelNight::backdrop{background:#000;cursor:none}
+#pixelNight{margin:0;padding:0;border:0;outline:none;width:100%;height:100%;max-width:none;max-height:none;touch-action:none}
 body.kiosk .device{max-width:none;padding:0;height:100%;justify-content:center}
 body.kiosk .monitor{background:none;box-shadow:none;padding:0;border-radius:0;height:100%}
 body.kiosk .recess{padding:0;border-radius:0;height:100%;box-shadow:none;background:#000;display:grid;place-items:center}

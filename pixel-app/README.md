@@ -950,6 +950,33 @@ Le script fait 5 choses :
 4. **Hue :** sur Pixel, ouvre **Réglages**, touche **Associer Hue**, puis appuie sur le bouton du pont dans les 30 secondes.
 5. Redémarre : `sudo reboot`.
 
+## Démarrage discret et écran noir
+
+**Au quotidien**, fais glisser ton doigt du haut vers le bas de l'écran du Pi et touche **Écran noir**. Un toucher ou une touche du clavier réveille l'affichage sans relancer le Pi ni l'écran Freenove. Cette option couvre l'image en noir. Le rétroéclairage peut rester allumé et le Pi continue à fonctionner, y compris le son, le minuteur et les connexions. Le bouton physique conserve sa fonction d'alimentation.
+
+**Si tu vois le logo Freenove**, compare un démarrage après avoir rebranché l'alimentation avec **Redémarrer** dans le menu, en laissant le 5 V branché. Un logo affiché par la carte de l'écran avant Linux échappe aux commandes du Pi. La [notice des modèles 5 et 7 pouces](https://docs.freenove.com/projects/fnk0078/en/latest/fnk0078/codes/tutorial/5_7_inch.html) et la [FAQ Freenove](https://docs.freenove.com/projects/fnk0078/en/latest/fnk0078/codes/tutorial/FAQS.html#how-to-adjust-backlight-brightness) décrivent le rétroéclairage sans donner de commande pour désactiver le logo. Si ta carte dispose d'un interrupteur **Backlight**, tu peux tester un démarrage avec le rétroéclairage coupé, puis le rallumer une fois Pixel prêt. Sur certaines variantes à poussoir, Freenove indique un appui long pour couper et un autre appui pour rallumer. Ne change ni les fils ni le pilote graphique pour ce test.
+
+### Options sur le Pi
+
+Sur Raspberry Pi OS avec bureau et ouverture de session automatique, utilise le compte qui lance Pixel. Le script se lance depuis le dossier `pixel-app` de l'installation. Il ne redémarre jamais le Pi lui-même.
+
+| Commande | Effet au prochain lancement |
+| --- | --- |
+| `sh deploy/demarrage.sh check` | Affiche les réglages envisagés et le rétroéclairage détecté, sans rien modifier. |
+| `sh deploy/demarrage.sh direct` | Remplace le diagnostic vert par le réveil de Pixel. Modifie seulement un réglage du compte, sans privilèges. |
+| `sh deploy/demarrage.sh enable` | Active le réveil direct, réduit les messages système et tente de masquer le bureau si le pilote le permet. Le script utilise `sudo` pour les réglages système. |
+| `sh deploy/demarrage.sh disable` | Désactive le masquage, restaure les fichiers sauvegardés et remet le lancement classique. |
+
+Après `enable` ou `disable`, choisis **Redémarrer** dans le menu du Pi pour voir le résultat. Tu peux toujours rejouer le diagnostic avec **Système → Démarrage**. Pour essayer uniquement l'interface dans un navigateur, ouvre `http://localhost:8080/?kiosk=1&startup=direct` sur la machine du serveur.
+
+### Ce qui change au démarrage
+
+- **Firmware et Linux.** Le script sauvegarde les deux fichiers de `/boot/firmware` dans `/var/lib/pixel-quiet-boot.json`. Il ajoute [`disable_splash=1`](https://www.raspberrypi.com/documentation/computers/config_txt.html#disable_splash) à `config.txt`, retire `splash` de `cmdline.txt` et règle `quiet logo.nologo vt.global_cursor_default=0 systemd.show_status=false`. Les autres paramètres, notamment le disque racine et le bouton GPIO, sont conservés. Si tu as modifié ces fichiers entre-temps, la restauration s'arrête pour préserver tes changements.
+- **Bureau.** Si un seul rétroéclairage est accessible au compte, Pixel installe le service facultatif `pixel-curtain@<utilisateur>.service`. Avant la session graphique, celui-ci tente de mettre la luminosité à zéro, puis rétablit sa valeur après la première image de Pixel ou au bout de 60 secondes. Seule la page locale peut donner ce signal. En cas d'échec du serveur, le lanceur laisse le bureau accessible. Plusieurs sorties actives, un pilote absent ou une luminosité minimale encore visible peuvent laisser apparaître le bureau. La session graphique habituelle reste en place.
+- **Interface.** Le navigateur garde un fond noir jusqu'au premier dessin. Si la connexion tarde plus de 12 secondes, le message de connexion redevient visible dès que le rétroéclairage le permet. Le kiosque utilise le fichier `~/.config/pixel/startup-direct`. Le téléphone garde son interface habituelle.
+
+En cas de souci, ouvre un terminal sur le Pi ou en SSH et lance `sh deploy/demarrage.sh disable` depuis `pixel-app`. Si la luminosité ne revient pas, vérifie aussi la position du bouton **Backlight** et le journal avec `journalctl -b -u "pixel-curtain@$USER.service"`.
+
 ## Coût
 
 L'appli est gratuite. Les réponses de Claude sont facturées à l'usage sur ton compte API Anthropic. Dans `config.toml`, partie `[claude]` :
@@ -1063,6 +1090,10 @@ node tests/test_boutique.js          # port 8177 (BOUTIQUE_PORT=… pour un autr
 python3 tests/test_problemes.py      # les problèmes écrits à l'avance par Haiku : les calculs refaits, la réserve (une fausse API)
 python3 tests/test_cours.py          # « Mes cours » : l'envoi des photos, leur lecture (une fausse API), la semaine, les quiz dessus
 python3 tests/test_variantes.py      # calculs, corrections, adaptation, accès aux routes et scores
+python3 tests/test_quiet_boot.py     # sauvegarde et restauration sur partition de démarrage simulée
+python3 tests/test_curtain.py        # pilote simulé, retour de la luminosité et délai de secours
+python3 tests/test_kiosk.py          # lancement de Pixel et signal de première image, sans écran physique
+node tests/test_startup.js           # Chromium, écran noir, réveil tactile et diagnostic manuel
 python3 tests/test_photo_exos_web.py # de la photo à la série sur le Pi simulé (Playwright Python et Chromium)
 node tests/test_variantes_local.js   # même parcours sur la page du téléphone sans Pi, avec une fausse appli
 python3 tests/test_exos.py           # son serveur de démo sur le port 8181 (EXOS_PY_PORT=… pour un autre)

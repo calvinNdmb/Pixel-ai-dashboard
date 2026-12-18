@@ -54,6 +54,37 @@ function kept() {
 document.addEventListener('visibilitychange', () => { if (document.hidden && P && ws && ws.readyState === 1) keep(P, true); });
 function send(action, args = {}) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ action, args })); }
 Screens.setSend(send);
+if (kiosk) {
+  L.direct = qs.get('startup') === 'direct';
+  if (L.direct) L.onFirstDraw = () => {
+    document.documentElement.classList.remove('pixel-opening');
+    // Let the browser paint the canvas before asking the optional backlight service to uncover it.
+    requestAnimationFrame(() => send('kiosk.ready'));
+  };
+  // Local to the Pi. Keep the system and touch controller running, even if a phone changes screens.
+  // A modal absorbs the entire waking tap, including over a video or the power buttons.
+  const night = document.createElement('dialog');
+  night.id = 'pixelNight';
+  night.setAttribute('aria-label', 'Écran noir. Touche pour réveiller Pixel.');
+  document.body.append(night);
+  // On touchscreens the menu's pointerup can produce a click on the newly opened dialog.
+  let pressed = false;
+  L.blackout = () => { pressed = false; night.showModal(); L.covered = true; };
+  night.addEventListener('pointerdown', () => { pressed = true; });
+  night.addEventListener('pointercancel', () => { pressed = false; });
+  night.addEventListener('click', e => { if (pressed || e.detail === 0) night.close(); });
+  night.addEventListener('keydown', e => {
+    e.stopPropagation();
+    e.preventDefault();
+    night.close();
+  });
+  night.addEventListener('close', () => {
+    L.covered = false; L.dirty = true;
+    Screens.input();
+    if (L.scr === 'visage' && !P?.anim && !P?.cast && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      L.pack = { id: 'reveil', until: performance.now() + 4000 };
+  });
+}
 const POCHE = window.PixelPoche ? window.PixelPoche.app({ send, kiosk }) : null;   // poche.js: the phone sideways becomes a second Pixel
 if (window.PixelCaractere) window.PixelCaractere.app({ send, kiosk });            // caractere.js: the « Caractère » panel (his snapshot: screens.js)
 if (window.PixelLook) window.PixelLook.app({ send, kiosk });                      // look.js: the « Son look » panel (his snapshot: screens.js)

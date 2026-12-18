@@ -104,6 +104,18 @@ async def home_only(request, handler):
     raise web.HTTPForbidden(text="Pixel ne répond qu'aux appareils de la maison.")
 
 
+def kiosk_ready():
+    """Release the optional systemd backlight guard. It owns this short-lived directory."""
+    try:
+        import pwd
+        folder = Path("/run") / ("pixel-curtain-" + pwd.getpwuid(os.getuid()).pw_name)
+        (folder / "ready").touch(exist_ok=False)
+    except (FileNotFoundError, FileExistsError, ImportError):
+        pass  # no guard installed, already visible, or a development machine
+    except (OSError, KeyError):
+        log.warning("Rétroéclairage en attente de la restauration automatique", exc_info=True)
+
+
 def core_actions(hub, datadir):
     v = hub.s["view"]
     ui_file = datadir / "ui.json"
@@ -250,7 +262,8 @@ async def serve(args, cfg, datadir, token):
 
     async def ws_handler(request):
         # the Pi itself, from Pixel's own page (not from a video player shown on the screen), or the access code
-        if not local_page(request) and request.query.get("t") != token:
+        local = local_page(request)
+        if not local and request.query.get("t") != token:
             raise web.HTTPForbidden(text="Code d'accès manquant : scanne le QR code dans Réglages sur l'écran de Pixel.")
         ws = web.WebSocketResponse(heartbeat=20, max_msg_size=WS_MAX)
         await ws.prepare(request)
@@ -262,6 +275,10 @@ async def serve(args, cfg, datadir, token):
                     continue
                 try:
                     m = json.loads(msg.data)
+                    if m["action"] == "kiosk.ready":
+                        if local and not hub.demo:
+                            kiosk_ready()
+                        continue
                     await hub.dispatch(str(m["action"]), m.get("args") or {})
                 except (ValueError, KeyError, TypeError):
                     log.warning("bad message: %.200s", msg.data)
