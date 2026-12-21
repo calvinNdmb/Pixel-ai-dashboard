@@ -7,7 +7,7 @@
   box-shadow:inset 0 2px 0 var(--plastic-hi),inset 0 -4px 0 var(--plastic-lo),0 18px 26px -18px #000}
 body[data-mode="pixel"] .exos,body.kiosk .exos,body.poche .exos{display:none!important}
 .ex-head{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
-.ex-head h2{flex:1;margin:0;font:600 13px var(--f-ui);letter-spacing:.3em;text-transform:uppercase;color:var(--ink)}
+.ex-head h2{flex:1;margin:0;font:600 13px var(--f-ui);letter-spacing:.15em;text-transform:uppercase;color:var(--recess)}
 .ex-day{font:600 15px var(--f-ui);color:#7a5a12;letter-spacing:.06em;white-space:nowrap}
 .exos-go[aria-expanded="true"]{background:var(--ink);color:var(--plastic-hi)}
 .exos .ex-x{width:56px;min-height:56px;flex:none;padding:0;border-radius:50%;border:1px solid var(--ink);background:transparent;color:var(--ink);font:28px/1 var(--f-ui);cursor:pointer}
@@ -23,6 +23,16 @@ body[data-mode="pixel"] .exos,body.kiosk .exos,body.poche .exos{display:none!imp
 .exos h3{margin:14px 0 8px;font:600 12px var(--f-ui);letter-spacing:.2em;text-transform:uppercase;color:var(--c-dim)}
 .ex-big{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ex-big button{min-height:72px;font-size:calc(26px*var(--k-size))}
+.ex-home{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.ex-home button{min-height:68px;font-size:calc(26px*var(--k-size))}
+.ex-quick-count{display:block;font:500 13px/1.5 var(--f-ui)}
+.ex-themes{margin-top:8px}
+.ex-themes .ex-big{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ex-themes button,.ex-set button{overflow-wrap:anywhere}
+.ex-themes .ex-big button{min-height:60px;font-size:calc(22px*var(--k-size))}
+.exos .ex-switch{margin-top:10px;width:100%;border:0;background:transparent;text-decoration:underline;text-underline-offset:4px}
+#exBody[hidden] ~ .ex-more{display:none}
+.ex-body:not([hidden]) ~ .ex-cours{padding:4px 14px}
 .ex-chips{display:flex;flex-wrap:wrap;gap:8px}
 .ex-chips button{flex:1 1 auto;min-width:56px}
 .exos .ex-chips button.pick[aria-pressed="true"]{background:var(--k-bg);color:var(--k-fg);border-color:var(--k-cur);box-shadow:inset 0 0 0 2px var(--k-cur)}
@@ -74,7 +84,10 @@ body[data-mode="pixel"] .exos,body.kiosk .exos,body.poche .exos{display:none!imp
 .ex-expl{margin:0}
 .ex-more details{border-top:1px solid var(--c-line)}
 .ex-more details:first-child{border-top:0}
-.ex-more summary{min-height:52px;display:flex;align-items:center;cursor:pointer;font:calc(22px*var(--k-size)) var(--k-font);color:var(--c-fg)}
+.exos details summary{min-height:56px;display:flex;align-items:center;gap:8px;cursor:pointer;font:calc(22px*var(--k-size)) var(--k-font);color:var(--c-fg)}
+.exos details summary::-webkit-details-marker{display:none}
+.exos details summary::after{content:"";margin:0 6px 4px auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);flex:none}
+.exos details[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
 .ex-stats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:4px 0 0}
 .ex-stats dt{color:var(--c-dim)}
 .ex-stats dd{margin:0;text-align:right}
@@ -112,12 +125,13 @@ body[data-mode="pixel"] .exos,body.kiosk .exos,body.poche .exos{display:none!imp
 .ex-options label{min-width:0}
 .ex-options select{box-sizing:border-box;width:100%;margin-top:6px;min-height:56px;padding:4px 8px;cursor:pointer;
   background:var(--k-bg);color:var(--k-fg);border:2px solid var(--c-line);border-radius:12px;font:calc(22px*var(--k-size)) var(--k-font)}
-.ex-model>button,.ex-reset{width:100%;margin:4px 0}
+.ex-model>button,.ex-adjust>button,.ex-reset{width:100%;margin:4px 0}
 .ex-model>button.main{font-size:calc(27px*var(--k-size));min-height:64px}
 .ex-sources{margin:6px 0 16px;max-height:210px;overflow:auto}
 .ex-sources button,.ex-library-row button{overflow-wrap:anywhere;min-width:0}
 .ex-library{border-top:1px solid var(--c-line);margin-top:10px}
-.ex-library summary{display:list-item;padding:15px 0;cursor:pointer}
+.ex-adjust{margin-top:6px}
+.ex-adjust .ex-options{margin-top:2px}
 .ex-library-row{margin-top:8px}
 .ex-library-row button:first-child{flex:1}
 .ex-cours .ex-big{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -129,3 +143,57 @@ body[data-mode="pixel"] .exos,body.kiosk .exos,body.poche .exos{display:none!imp
 .ex-cours .ex-shots figure.expanded{width:100%;height:auto}
 .ex-cours .expanded .ex-preview,.ex-cours .expanded img{height:auto}
 @media(max-width:359px){.ex-options{grid-template-columns:1fr}.ex-cours .ex-big{grid-template-columns:1fr}}
+
+/* Android in landscape. The question and the controls fit side by side even
+   on short screens. Long questions and expanded options still scroll. */
+@media (orientation:landscape) and (min-width:500px){
+  .companion.landscape:not(.poche) .exos{
+    --touch:clamp(48px,15vh,56px);--gap:clamp(6px,2vh,12px);
+    width:100%;padding:var(--gap) max(12px,env(safe-area-inset-right)) var(--gap) max(12px,env(safe-area-inset-left))}
+  .landscape .ex-head{margin-bottom:var(--gap)}
+  .landscape .exos :is(button,.ex-titre,summary){min-height:var(--touch)}
+  .landscape .exos .ex-x{width:var(--touch)}
+  .landscape .ex-body,.landscape .ex-more{margin-top:0;padding:var(--gap) 12px}
+  .landscape .exos:has(#exBody:not([hidden]) .ex-home):not(:has(.ex-more details[open],.ex-lessons[open])){
+    display:grid;grid-template-columns:3fr 2fr;gap:var(--gap);align-content:start}
+  .landscape .ex-head{grid-column:1/-1}
+  .landscape .exos:has(#exBody:not([hidden]) .ex-home) .ex-head{margin-bottom:0}
+  .landscape .ex-home{gap:var(--gap)}
+  .landscape .exos .ex-home button{min-height:clamp(56px,18vh,72px)}
+  .landscape .ex-themes{margin:0}
+
+  .landscape :is(#exBody:has(.ex-question),#exCours:has(.ex-model)){
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:16px;align-items:center;
+    min-height:calc(100dvh - var(--touch) - 3 * var(--gap));align-content:center}
+  .landscape #exBody:has(.ex-question)>*,
+  .landscape #exCours:has(.ex-model)>*{grid-column:1;min-width:0}
+  .landscape #exBody:has(.ex-question)>:is(.ex-choices,.ex-pad),
+  .landscape #exCours:has(.ex-model)>.ex-model{grid-column:2;grid-row:1/span 10}
+  .landscape .ex-meta{margin:0;color:var(--c-fg)}
+  .landscape .ex-question,.landscape .ex-hint,.landscape .ex-result{margin:4px 0}
+  .landscape .ex-typed{margin:0;padding:0 6px;min-height:1.15em}
+  .landscape .exos .ex-switch,.landscape .ex-actions{margin-top:0}
+  .landscape .ex-actions,.landscape .ex-pad{gap:var(--gap)}
+  .landscape .exos .ex-actions button{padding-inline:4px;overflow-wrap:anywhere}
+  .landscape .exos .ex-choices button{min-height:clamp(64px,21vh,88px)}
+  .landscape .ex-pad{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .landscape .ex-pad button.neg{grid-area:1/4}
+  .landscape .ex-pad button.ok{grid-area:1/4/5/5}
+  .landscape .ex-pad button.ok.half{grid-row-start:2}
+
+  .landscape #exCours .ex-model{margin:0;padding:0 0 0 14px;border:0;border-left:1px solid var(--c-line)}
+  .landscape .ex-cours .ex-big{gap:var(--gap)}
+  .landscape .ex-cours .ex-big button{padding-inline:5px;font-size:calc(22px*var(--k-size))}
+  .landscape .ex-cours .ex-note,.landscape .ex-sources,.landscape .ex-shots{margin:4px 0}
+  .landscape .ex-cours .ex-shots figure:not(.expanded){width:100%;height:clamp(68px,23vh,120px)}
+  .landscape .ex-model .ex-skill,.landscape .ex-adjust{margin-top:0}
+}
+@media (orientation:landscape) and (min-width:500px) and (max-height:340px){
+  .landscape #exBody:has(.ex-choices:not([hidden]))>.ex-actions{grid-area:11/2;margin-top:6px}
+  .landscape #exBody:has(.ex-choices:not([hidden]))>.ex-switch{grid-area:11/1}
+  .landscape .ex-actions button{font-size:calc(19px*var(--k-size))}
+  .landscape .ex-hint,.landscape .ex-result{font-size:calc(18px*var(--k-size));line-height:1.1;padding:4px 8px}
+  .landscape .ex-cours .ex-big button{font-size:calc(19px*var(--k-size))}
+  .landscape .ex-cours .ex-note,.landscape .ex-model .ex-skill{font-size:calc(18px*var(--k-size));line-height:1.12}
+  .landscape .ex-cours .ex-note,.landscape .ex-model .ex-titre,.landscape .ex-model>button{margin:2px 0}
+}

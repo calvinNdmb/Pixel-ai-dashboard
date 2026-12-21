@@ -82,6 +82,13 @@ const errors = page => {
 const scene = page => page.evaluate(() => Screens.persona.state.cur);
 const group = (page, id) => page.evaluate(id => (Screens.persona.scenes.find(s => s.id === id) || {}).group || '', id);
 const free = page => page.evaluate(() => { Screens.persona.stop(); Screens.local.local = null; Screens.local.pack = null; });
+async function tapPocketControl(page, selector) {
+  const button = page.locator(selector);
+  if (await button.isHidden()) await page.locator('#crt').tap();
+  const r = await button.boundingBox();
+  if (!r) throw new Error('Missing pocket control after tap: ' + selector);
+  await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+}
 async function facePoint(page, u = 400, v = 240) {        // a point of the 800x480 canvas, on the page
   const r = await page.locator('#crt').boundingBox();
   return { x: r.x + u / 800 * r.width, y: r.y + v / 480 * r.height };
@@ -254,8 +261,9 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
 
   // the voyage
   await phone.waitForTimeout(3500); await free(phone); await kiosk.evaluate(() => Screens.persona.stop());
+  check('the pocket buttons hide after four seconds', await phone.locator('.poche-hud').isHidden());
   check('the voyage button says "Viens !"', (await phone.locator('.poche-voyage').textContent()) === 'Viens !');
-  await phone.locator('.poche-voyage').tap();
+  await tapPocketControl(phone, '.poche-voyage');
   const left = await until(async () => (await scene(kiosk)) === 'poche-part', 4000);
   check('voyage: Pixel walks off the Pi\'s screen…', left, String(await scene(kiosk)));
   const came = await until(async () => (await scene(phone)) === 'poche-arrive', 4000);
@@ -264,7 +272,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   check('the button now says "Rentre !"', (await phone.locator('.poche-voyage').textContent()) === 'Rentre !');
   await shot(phone, 'poche-pixel7-voyage');
   if (SHOTS) await kiosk.screenshot({ path: path.join(SHOTS, 'poche-pi-parti.png') });
-  await phone.locator('.poche-voyage').tap();
+  await tapPocketControl(phone, '.poche-voyage');
   const back = await until(async () => (await scene(kiosk)) === 'poche-revient', 4000);
   check('"Rentre !": he leaves the phone and comes home to the Pi', back && (await scene(phone)) === 'poche-rentre', `${await scene(kiosk)} ${await scene(phone)}`);
   await phone.waitForTimeout(8000);
@@ -276,16 +284,20 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
 
   // upright again: the remote
   await phone.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await phone.waitForTimeout(300);   // (a test window cannot turn while full screen)
-  await phone.setViewportSize({ width: 412, height: 839 }); await phone.waitForTimeout(900);
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 412, height: 839, mobile: true, deviceScaleFactor: P7.deviceScaleFactor,
+    screenOrientation: { type: 'portraitPrimary', angle: 0 } });
+  await phone.waitForFunction(() => !PixelPoche.on);
   const up = await phone.evaluate(() => ({ on: PixelPoche.on, cls: document.body.classList.contains('poche'), kb: getComputedStyle(document.querySelector('.kb')).display, style: document.getElementById('crt').style.width, wl: window.__wl, scale: Screens.local.scale }));
   check('upright again: back to the remote (keys, his small screen)', !up.on && !up.cls && up.kb !== 'none' && !up.style && !up.scale, JSON.stringify(up));
   check('…every wake lock he asked for is let go', up.wl.asked >= 1 && up.wl.released === up.wl.asked, JSON.stringify(up.wl));
   await shot(phone, 'poche-pixel7-portrait');
-  await phone.setViewportSize({ width: P7.viewport.width, height: P7.viewport.height }); await phone.waitForTimeout(900);
+  await cdp.send('Emulation.setDeviceMetricsOverride', { ...P7.viewport, mobile: true, deviceScaleFactor: P7.deviceScaleFactor,
+    screenOrientation: { type: 'landscapePrimary', angle: 90 } });
+  await phone.waitForFunction(() => PixelPoche.on);
   check('sideways again: the Pixel de poche again', await phone.evaluate(() => PixelPoche.on && document.body.classList.contains('poche')));
   await phone.evaluate(() => document.fullscreenElement && document.exitFullscreen());
-  await phone.locator('.poche-x').tap(); await phone.waitForTimeout(300);
-  check('the × button: back to the remote, even sideways', await phone.evaluate(() => !PixelPoche.on && !document.body.classList.contains('poche')));
+  await tapPocketControl(phone, '.poche-x');
+  check('the × button: back to the remote, even sideways', await until(() => phone.evaluate(() => !PixelPoche.on && !document.body.classList.contains('poche'))));
   check('the phone: no page or console errors', pErr.length === 0, pErr.slice(0, 4).join(' | '));
   await pc.close();
 
@@ -326,7 +338,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   const ul = await uprightPage.evaluate(() => { const r = document.getElementById('crt').getBoundingClientRect(); return { on: PixelPoche.on, how: PixelPoche.how, w: r.width, iw: innerWidth, wl: window.__wl.asked }; });
   check('the button: Pixel full screen even upright (as wide as the phone)', ul.on && ul.how === 'fixe' && ul.w <= ul.iw && ul.w > ul.iw * 0.97 && ul.wl >= 1, JSON.stringify(ul));
   await shot(uprightPage, 'poche-pixel7-bouton');
-  await uprightPage.locator('.poche-x').tap(); await uprightPage.waitForTimeout(300);
+  await tapPocketControl(uprightPage, '.poche-x'); await uprightPage.waitForTimeout(300);
   check('…and × goes back', await uprightPage.evaluate(() => !PixelPoche.on));
 
   /* what is not a turn */
@@ -363,10 +375,10 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
     note: (n => n && !n.hidden && n.textContent)(document.querySelector('.poche-note')) }));
   check('http: not a secure page (no Wake Lock, battery, nor motion for it), and still the Pixel de poche, connected', !hs.secure && !hs.wl && !hs.bat && hs.on && !hs.awake && hs.linked, JSON.stringify(hs));
   check('…he says once why he cannot feel the phone (https needed)', /https/.test(hs.note || '') && /mouvements/.test(hs.note) && /écran allumé/.test(hs.note), String(hs.note));
+  await tapPocketControl(hp, '.poche-note');
+  check('…a touch on the note closes it', await until(() => hp.evaluate(() => document.querySelector('.poche-note').hidden)));
   check('…and draws', (await drawn(hp)) > 6);
   await shot(hp, 'poche-pixel7-http');
-  await hp.locator('.poche-note').tap(); await hp.waitForTimeout(100);
-  check('…a touch on the note closes it', await hp.evaluate(() => document.querySelector('.poche-note').hidden));
   await hp.waitForTimeout(2500); await free(hp);
   p = await facePoint(hp); await hp.touchscreen.tap(p.x, p.y); await hp.waitForTimeout(200);
   check('http: a tap still gets a reaction', ['tap', 'fache', 'retour'].includes(await group(hp, await scene(hp))), await scene(hp));
@@ -388,7 +400,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   check('he falls asleep: the app may let the screen sleep (the page\'s own mode again)', (await lastMode()) === 'both', JSON.stringify(await modes()));
   await ap.evaluate(() => Screens.input()); await ap.waitForTimeout(1500);
   check('woken up: the screen on again', (await lastMode()) === 'pixel', JSON.stringify(await modes()));
-  await ap.locator('.poche-x').tap(); await ap.waitForTimeout(300);
+  await tapPocketControl(ap, '.poche-x'); await ap.waitForTimeout(300);
   check('× (back to the remote): the page\'s own mode', !(await ap.evaluate(() => PixelPoche.on)) && (await lastMode()) === 'both', JSON.stringify(await modes()));
   const apo = await ap.evaluate(() => window.__rn.filter(m => 'poche' in m).map(m => m.poche));
   check('…and the app heard {poche: true} when he showed, {poche: false} when he left', apo[0] === true && apo[apo.length - 1] === false, JSON.stringify(apo));
@@ -435,7 +447,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   await np.evaluate(() => PixelPoche.native.battery(0.12, true)); await np.waitForTimeout(100);
   check('…plugged in: "miam, de l\'électricité !"', (await scene(np)) === 'poche-recharge', await scene(np));
   await np.waitForTimeout(500);
-  await np.locator('.poche-x').tap(); await np.waitForTimeout(300);
+  await tapPocketControl(np, '.poche-x'); await np.waitForTimeout(300);
   npo = await poches();
   check('× (back to the remote): {poche: false}, the app lets the phone turn again', npo[npo.length - 1].poche === false && !(await np.evaluate(() => PixelPoche.on)), JSON.stringify(npo));
   check('the app 1.1: no page or console errors', nErr.length === 0, nErr.slice(0, 4).join(' | '));

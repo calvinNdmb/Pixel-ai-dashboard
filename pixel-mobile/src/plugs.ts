@@ -4,7 +4,7 @@
    - phoneNotifs: no Pi linked, the phone's notifications (only if switched on, only the apps ticked) make the phone's own
      Pixel react while the app is open; nothing leaves the phone (with a Pi linked, the native listener sends them to him);
    - piSeed: while his Pi's page is shown, its last snapshot, so that the phone's Pixel looks and behaves like him;
-   - panels: his panels (Caractère, Son look, Ses habitudes, Nourrir, Exos de maths, Souvenirs, Album, Ses amis), opened from the app's menu on either page;
+   - panels: his panels (Caractère, Ses habitudes, Photo, Exos de maths, Souvenirs, Album, Ses amis), opened from the app's menu on either page;
    - sheets: the back button closes such a panel when one is open, before it opens the app's menu;
    - cameraPlug: Android camera permission for the Exos panel of both pages, only when asked;
    - photoPlug: read an exercise on the phone without a Pi;
@@ -13,10 +13,12 @@ import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { Camera } from 'expo-camera';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import PixelNative, { type PhoneNotif } from '../modules/pixel-native';
+import { notifications as PixelNative, type PhoneNotif } from '../modules/pixel-native';
 import { readAsk, writeQuiz } from './claude';
 import { saveSeed } from './localStore';
 import { photoPlug } from './photoPlug';
+import { landscapeBoot, landscapeReady } from './landscape';
+import { getNextAlarm } from './Reveil';
 import { pochePlug } from './poche';
 import type { Page, Plug } from './webBridge';
 
@@ -62,12 +64,13 @@ const piSeed: Plug = {
   },
 };
 
-/* ---------- his panels: Caractère, Son look, Ses habitudes, Nourrir, Exos de maths, Souvenirs, Album, Ses amis (pixel-app/web/app.js PixelPanel) ----------
+/* ---------- his panels: Caractère, Ses habitudes, Photo, Exos de maths, Souvenirs, Album, Ses amis (pixel-app/web/app.js PixelPanel) ----------
    The page says which ones it has ({panels}); the app's menu (PixelMenu.tsx) offers them, and opens one on the page shown,
    the Pi's or the phone's own Pixel, in this order. An older Pi's page says nothing: no such items; a page without a panel
    (« Ses amis » without a Pi) does not offer it. */
-export const PANELS = ['caractere', 'look', 'boutique', 'habitudes', 'nourrir', 'exos', 'souvenirs', 'album', 'amis'] as const;
+export const PANELS = ['caractere', 'habitudes', 'exos', 'photo', 'souvenirs', 'album', 'amis', 'jeux', 'reveil', 'minuteur'] as const;
 export type PanelId = (typeof PANELS)[number];
+const legacyPhoto = new WeakSet<Page>();
 const panelPages = new Map<Page, PanelId[]>();
 let offered: PanelId[] = [];
 const panelSubs = new Set<() => void>();
@@ -79,14 +82,18 @@ function offer() {
 const subscribePanels = (f: () => void) => { panelSubs.add(f); return () => { panelSubs.delete(f); }; };
 export const usePanels = () => useSyncExternalStore(subscribePanels, () => offered);
 export function openPanel(id: PanelId) {
-  for (const page of panelPages.keys()) page.inject(`window.PixelPanel&&window.PixelPanel(${JSON.stringify(id)});`);
+  for (const page of panelPages.keys()) page.inject(`(window.PixelLandscape?.open || window.PixelPanel)?.(${JSON.stringify(id)});`);
 }
 const panels: Plug = {                                  // no start(): a new document of the page says {panels} again
   message(m, page) {
-    if (!Array.isArray(m.panels)) return;
-    panelPages.set(page, PANELS.filter(id => (m.panels as unknown[]).includes(id))); offer();
+    if (m.legacyPhoto === true) legacyPhoto.add(page);
+    else if (!Array.isArray(m.panels)) return;
+    const ids = Array.isArray(m.panels) ? m.panels : panelPages.get(page) ?? [];
+    const photo = legacyPhoto.has(page) && ids.includes('exos');
+    panelPages.set(page, PANELS.filter(id => ids.includes(id) || (photo && id === 'photo'))); offer();
   },
-  gone(page) { panelPages.delete(page); offer(); },
+  start(page) { legacyPhoto.delete(page); },
+  gone(page) { legacyPhoto.delete(page); panelPages.delete(page); offer(); },
 };
 
 /* ---------- the back button: a panel open on the page (app.js {sheet}) closes before anything else ----------
@@ -156,4 +163,29 @@ const quizPlug: Plug = {
   },
 };
 
-export const PLUGS: Plug[] = [keepAwake, pochePlug, phoneNotifs, piSeed, panels, sheets, cameraPlug, photoPlug, quizPlug];
+// Refresh on returning from Clock. Only the bundled, offline document gets Android's next alarm.
+const clockPages = new WeakMap<Page, () => void>();
+const stopClock = (page: Page) => clockPages.get(page)?.();
+const companion: Plug = {
+  beforeLoad: landscapeBoot,
+  ready(page) {
+    stopClock(page);
+    page.inject(landscapeReady);
+    if (page.kind !== 'phone') return;
+    let revision = 0;
+    async function refresh() {
+      if (AppState.currentState !== 'active') return;
+      const request = ++revision;
+      const next = await getNextAlarm();
+      if (revision === request) page.inject(`window.PixelNextAlarm=${JSON.stringify(next)};window.PixelCompanion?.refresh();`);
+    }
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') refresh(); });
+    const timer = setInterval(refresh, 30000);
+    clockPages.set(page, () => { revision++; sub.remove(); clearInterval(timer); clockPages.delete(page); });
+    refresh();
+  },
+  start: stopClock,
+  gone: stopClock,
+};
+
+export const PLUGS: Plug[] = [companion, keepAwake, pochePlug, phoneNotifs, piSeed, panels, sheets, cameraPlug, photoPlug, quizPlug];

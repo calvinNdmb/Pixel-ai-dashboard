@@ -10,10 +10,28 @@ const L = { inputAt: 0, changeAt: 0, scr: 'visage', ptr: null, blink: { t: -1e9,
 const srv = () => Date.now() + offset;
 let T, G, D, DK, B, AM, PK, WH;
 
-/* backing store: 1x on Pixel's own 800x480 screen, 2x on phones and computers */
+/* Only the app's landscape WebView uses the entire viewport. The theme paints
+   edge to edge, while the face, clock, games and hit targets share a centred
+   800 × 480 stage at a single scale. Never crop the top or bottom of that stage. */
+let insetX = 0, insetY = 0;
 function fitCanvas() {
-  const w = cv.getBoundingClientRect().width, s = L.scale || (!w ? S : (window.devicePixelRatio || 1) * w / W <= 1.05 ? 1 : 2);   // L.scale: the Pixel de poche's own (poche.js)
-  if (s !== S || cv.width !== W * s) { S = s; cv.width = W * S; cv.height = H * S; }
+  const r = cv.getBoundingClientRect();
+  const s = L.scale || (!r.width ? S : (window.devicePixelRatio || 1) * r.width / W <= 1.05 ? 1 : 2);
+  let width = W * s, height = H * s;
+  if (window.PIXEL_LANDSCAPE && L.scale && r.width && r.height) {
+    const density = Math.max(width / r.width, height / r.height);
+    width = Math.round(r.width * density);
+    height = Math.round(r.height * density);
+  }
+  S = s;
+  insetX = Math.floor((width - W * S) / 2);
+  insetY = Math.floor((height - H * S) / 2);
+  if (cv.width !== width) cv.width = width;
+  if (cv.height !== height) cv.height = height;
+}
+function backdrop() { X.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); }
+function fillScreen() {
+  X.save(); backdrop(); X.fillRect(0, 0, W, H); X.restore();
 }
 
 /* ---------- drawing helpers (theme-aware) ---------- */
@@ -132,8 +150,32 @@ const VFIT = { retro: { ku: 1.22, v: [[12, 11], [23.5, 18.9], [37, 35]] }, moder
   neon: { ku: 1.3, v: [[12, 11.5], [23.5, 20.9], [37, 35.7]] }, croquis: { ku: 1.3, v: [[12, 11.5], [23.5, 20.9], [37, 35.7]] }, lcd: { ku: 0.57, v: [[12, 13.6], [23.5, 22.6], [37, 32.3]] } };
 
 /* ---------- Visage ---------- */
+let shortcutsUntil = 0;
+const BELL = ['....##....', '..######..', '.##....##.', '.##....##.', '.##....##.', '.##....##.', '##......##', '##########', '....##....'];
+function drawFaceClock() {
+  if (window.PixelPortraitClock || L.shot || L.menu || window.PixelNourrir?.trayOpen || window.PixelDock?.coversClock?.(KIT)) return;
+  const next = window.PixelNextAlarm, alarm = typeof next === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(next);
+  const lcd = T.id === 'lcd', y = lcd ? 448 : 425;   // the LCD theme outlines his head down to y=412
+  X.save();
+  X.font = F(lcd ? 76 : 100, 'title'); X.textAlign = 'center'; X.textBaseline = 'middle';
+  X.shadowColor = X.fillStyle = G; X.fillText(clock(), W / 2, y, 320);
+  if (alarm) {
+    X.font = F(48); X.textAlign = 'left'; X.shadowColor = X.fillStyle = AM;
+    X.fillText(next, 610, y, 120);
+    X.shadowBlur = 0;
+    BELL.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') X.fillRect(570 + i * 3, y - 14 + j * 3, 3, 3); });
+  }
+  X.restore();
+  const companion = window.PIXEL_COMPANION && window.PixelCompanion?.menu;
+  if (companion || window.PixelReveil?.available()) {
+    const top = lcd ? 412 : 376;
+    hit(224, top, alarm ? 511 : 352, H - top, () => {
+      if (L.petted) return;
+      if (companion) companion(); else window.PixelReveil.panel(true);
+    });
+  }
+}
 function drawVisage() {
-  if (T.top) T.top(clock()); else txt(clock(), W - 24, 16, 30, D, 'right', 'title');
   const md = mood(), pack = packMode(), anim = serverAnim(), ptr = L.ptr && !['endormi', 'reflechit'].includes(md) ? { x: clamp((L.ptr.x - 400) / 120, -1.6, 1.6), y: clamp((L.ptr.y - 230) / 110, -1, 1) } : null;
   const sleepIn = L.kiosk && P ? (P.settings.sleep_min || 10) * 60000 - (now - L.lastInput) : Infinity;
   let pm = PV.id ? PV.m : L.lean || null; if (pm && pack && T.faceFps) pm = snapPix(pm);   // L.lean: the Pixel de poche leans as you tilt the phone (poche.js)
@@ -151,17 +193,12 @@ function drawVisage() {
     X.globalAlpha = 1 - (1 - (T.sleepA ?? 0.6)) * clamp(nap, 0, 1);
     face(400, 236, 16, a.mood, a.lx, a.ly, a); X.globalAlpha = 1; X.restore();
   }
-  if (PER && PER.decor) { X.shadowBlur = 0; PER.decor(PBOX, pm || PV.m, RM ? (head.fit ? { fit: head.fit } : null) : head); glow(); }   // what he wears (his Santa hat in December, the accessories of his shop)
+  if (PER && PER.decor) { X.shadowBlur = 0; PER.decor(PBOX, pm || PV.m, RM ? (head.fit ? { fit: head.fit } : null) : head); glow(); }
   if (PER && PV.id) { X.shadowBlur = 0; PER.drawOver(PBOX, pm || PV.m); glow(); }
-  const parts = [], r = P.lights.rooms[0], w = P.weather, e = nextEvent();
-  if (r) parts.push(`${r.name} ${r.on ? r.bri + ' %' : 'éteint'}`);
-  if (w && w.now) parts.push(temp(w.now.t));
-  if (e) parts.push(`${hm(e.start)} ${e.title}`);
-  const tick = parts.join('   ·   ');
-  if (!L.shot) txt(fit(T.upper ? tick.toUpperCase() : tick, 760, 24), 400, 440, 24, D, 'center');   // L.shot: not in an album photo (web/album.js)
-  hit(0, 0, W, H, pt => {
+  hit(-insetX / S, -insetY / S, cv.width / S, cv.height / S, pt => {
     if (md === 'endormi') { send('mood.set', { name: 'neutre' }); L.sleepy = false; L.local = { name: 'surpris', until: now + 900 }; L.pack = { id: 'reveil', until: now + 5000 }; if (PER) PER.play('reveille'); return; }
     if (L.petted) { L.petted = false; return; }
+    shortcutsUntil = realNow() + 4000; L.dirty = true;
     if (PER) { const h = new Date().getHours(); PER.tap(pt || { x: 400, y: 240 }, PBOX, { night: h >= 23 || h < 6 }); L.local = null; L.pack = null; return; }
     const r2 = LIFE.face.tap(now); L.local = r2 ? { name: r2, until: now + 2600 } : { name: 'content', until: now + 1800 };
     if (r2) L.pack = null; else if (rnd() < 0.3) L.pack = { id: 'rire', until: now + 3000 };      // sometimes a tap makes him laugh
@@ -762,7 +799,7 @@ function drawMenu() {
   const y = m.direct ? MENU.y : ease(-MH - 8, MENU.y, q), x = m.direct ? ease(W + 8, MENU.x, q) : MENU.x;   // from the top, or from the right
   if (k < 1) L.dirty = true;
   if (m.confirm && now > m.confirm.until) m.confirm = null;
-  X.globalAlpha = 0.55 * k; X.fillStyle = B; X.fillRect(0, 0, W, H); X.globalAlpha = 1;
+  X.globalAlpha = 0.55 * k; X.fillStyle = B; fillScreen(); X.globalAlpha = 1;
   hit(0, 0, W, H, () => { L.menu = null; L.dirty = true; });                 // touching outside the panel closes it
   hit(x, y, MENU.w, MH, () => {});                                            // the panel itself swallows touches
   box(x, y, MENU.w, MH, G, B);
@@ -833,7 +870,7 @@ function addonFace(key, want, md, x, y, w, h, m) {   // his face in a box: the p
   X.save(); moveFace(m, x, y, w, h); live(f.life, x + w / 2, y + h / 2, w / 42, md || 'neutre', { calm: true }); X.restore();
   return null;
 }
-const KIT = { X, W, H, L, PER, txt, wrap, fit, para, box, bar, hit, fast, glow, header, clock, srv, mood, packMode, face: addonFace,
+const KIT = { X, W, H, L, PER, fillScreen, txt, wrap, fit, para, box, bar, hit, fast, glow, header, clock, srv, mood, packMode, face: addonFace,
   send: (a, x) => send(a, x), get T() { return T; }, get c() { return { G, D, DK, B, AM, PK, WH }; }, get now() { return now; }, get P() { return P; }, get PV() { return PV; } };
 
 /* ---------- loop and API ---------- */
@@ -937,30 +974,44 @@ function frame(t) {
   if (!L.dirty && r - drawnAt < 1000 / L.fpsWant - 3) return false;   // skipped: the lab's clock does not count it
   L.dirty = false; drawnAt = r;
   const dt = Math.min(120, t - last); last = t; fdt = dt; update(); hits = [];
-  X.setTransform(S, 0, 0, S, 0, 0); X.globalAlpha = 1; X.shadowBlur = 0; T.bg(dt); glow();
+  backdrop(); X.globalAlpha = 1; X.shadowBlur = 0; T.bg(dt);
+  X.setTransform(S, 0, 0, S, insetX, insetY); glow();
   const cast = P ? castSync() : null;                 // a photo, a video... from a phone, over the screen that is open
+  if (cast || L.scr !== 'visage' || L.sleepy || L.menu || L.boot >= 0) shortcutsUntil = 0;
+  L.showShortcuts = !L.shot && r < shortcutsUntil;    // only visible controls receive taps
   if (!cast !== !L.casting) { L.casting = !!cast; const sc = cv.parentElement; if (sc && sc.classList) sc.classList.toggle('casting', L.casting); }   // style.css: no scanlines over a cast
   if (!P) { txt('CONNEXION À PIXEL' + '.'.repeat(1 + Math.floor(now / 400) % 3), 40, 200, 40, G); if (L.error) para(L.error, 40, 260, 720, 28, AM); }
   else if (L.boot >= 0) drawBoot();
   else {                                            // a cast covers everything: the exercises (an add-on) and the food tray wait under it
     if (PER) PV = PER.update(dt, personaCtx());
     if (cast) drawCast(cast);
-    else { const ad = addonOn(); if (!ad || !ad.instead()) (DRAW[L.scr] || drawVisage)(dt); if (ad) addonDraw(ad, dt); }
+    else {
+      const ad = addonOn();
+      if (!ad || !ad.instead()) {
+        (DRAW[L.scr] || drawVisage)(dt);
+        if (L.scr === 'visage' && (!ad || (ad.name === 'habitudes' && L.sleepy))) drawFaceClock();   // behind the night veil
+      }
+      if (ad) addonDraw(ad, dt);
+    }
   }
   if (P && L.boot < 0 && !cast && window.PixelNourrir) window.PixelNourrir.over(NOUR);   // Nourrir: his food tray (web/nourrir.js), never over a cast
   if (P && L.boot < 0 && !cast && window.PixelDock) { X.save(); try { window.PixelDock.over(KIT); } catch (e) { /* never stops him */ } X.restore(); }   // his buttons on the right, what he hears (web/dock.js)
   if (P && L.boot < 0 && !cast && window.PixelAlbum && window.PixelAlbum.over) { X.save(); try { window.PixelAlbum.over(KIT); } catch (e) { /* never stops him */ } X.restore(); }   // the album's flash (web/album.js), never over a cast
-  if (P && L.boot < 0 && !cast && window.PixelWifi && window.PixelWifi.over) { X.save(); try { window.PixelWifi.over(KIT); } catch (e) { /* never stops him */ } X.restore(); }   // « Pas de Wi-Fi » over his face (web/wifi.js)
+  if (P && L.showShortcuts && window.PixelWifi?.over) { X.save(); try { window.PixelWifi.over(KIT); } catch (e) { /* never stops him */ } X.restore(); }
   if (P && L.boot < 0 && !cast && window.PixelBoutique) window.PixelBoutique.over(NOUR);   // his shop (web/boutique.js): its bag, its tray, the coins he wins
   if (P && L.menu && L.boot < 0) drawMenu();
   drawBanner();
-  if (T.fg && !cast) { X.shadowBlur = 0; X.globalAlpha = 1; T.fg(dt); }     // the CRT effects (Rétro), the LCD's glass: never over a cast
+  if (T.fg && !cast) { backdrop(); X.shadowBlur = 0; X.globalAlpha = 1; T.fg(dt); }     // the CRT effects (Rétro), the LCD's glass: never over a cast
   if (P && L.onFirstDraw) { L.onFirstDraw(); L.onFirstDraw = null; }
 }
-function toCanvas(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+function toCanvas(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) * cv.width / r.width - insetX) / S,
+    y: ((e.clientY - r.top) * cv.height / r.height - insetY) / S };
+}
 addEventListener('resize', () => { fitAt = 0; });
 return {
-  local: L,
+  local: L, edgeToEdge: true,
   start() {
     loadFonts(T);                                   // the other themes' fonts come with the server's list of themes
     fitCanvas(); requestAnimationFrame(frame);

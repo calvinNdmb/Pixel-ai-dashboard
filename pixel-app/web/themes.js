@@ -1487,8 +1487,8 @@ retro.fg = () => {
   // once in a while (about every 20 s) a strip of lines jumps sideways for a moment
   const k = Math.floor(t / 20000), at = hash(k) * 19000;
   if (!H.RM && t % 20000 > at && t % 20000 < at + 140) {
-    const y = Math.floor(40 + hash(k + 1) * 380), h = 6 + Math.floor(hash(k + 2) * 14), s = H.S || 1, dx = (hash(k + 3) < 0.5 ? -1 : 1) * (4 + hash(f) * 8);
-    X.drawImage(X.canvas, 0, y * s, W * s, h * s, dx, y, W, h);
+    const y = Math.floor(40 + hash(k + 1) * 380), h = 6 + Math.floor(hash(k + 2) * 14), s = X.canvas.height / HT, dx = (hash(k + 3) < 0.5 ? -1 : 1) * (4 + hash(f) * 8);
+    X.drawImage(X.canvas, 0, y * s, X.canvas.width, h * s, dx, y, W, h);
   }
   X.restore();
 };

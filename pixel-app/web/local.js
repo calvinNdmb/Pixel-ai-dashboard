@@ -167,7 +167,7 @@ addEventListener('online', () => { if (Date.now() - wAt > 10 * 60000) refresh();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - wAt > 30 * 60000) refresh(); });
 
 /* ---------- typed commands: the city, the help; the rest is demo-hub's parser, and what needs Claude says so ---------- */
-const HELP = "minuteur 10 · pause · humeur content · anim danse · animations · fais le poisson · scènes · thème … · météo Lyon (ta ville) · caractère câlin · mange une pomme · exo · table de 7 · quiz sur les volcans · on joue ? · raconte une blague · couche-toi à 20 h 30 · mets ton chapeau · yeux de chat · prends une photo · montre l'album · je suis content · tu te souviens ? · le reste (lampes, Claude, Codex, agenda, cast, ses amis) : relie Pixel à ton Pi";
+const HELP = "minuteur 10 · pause · humeur content · anim danse · animations · fais le poisson · scènes · thème … · météo Lyon (ta ville) · caractère câlin · mange une pomme · exo · table de 7 · quiz sur les volcans · on joue ? · raconte une blague · couche-toi à 20 h 30 · prends une photo · montre l'album · je suis content · tu te souviens ? · le reste (lampes, Claude, Codex, agenda, cast, ses amis) : relie Pixel à ton Pi";
 const cmd0 = A.cmd;                 // any other text goes to Claude (chat.ask): on the Pi, so he says so
 A.cmd = ({ text } = {}) => {
   const raw = String(text ?? '').trim(), t = hub.norm(raw); let m;
@@ -195,8 +195,8 @@ function budAdd(model, u) {
   bud().usd += (tok('input_tokens') * p[1] + tok('cache_read_input_tokens') * p[1] * 0.1 + tok('cache_creation_input_tokens') * p[1] * 1.25 + tok('output_tokens') * p[2]) / 1e6;
 }
 const QUIZ_SAYS = {
-  no_key: 'Pour un quiz sur mesure, donne ta clé Claude à l’appli : bouton retour du téléphone, puis « Clé Claude ».',
-  auth: 'Ta clé Claude est refusée. Vérifie-la dans le menu de l’appli, « Clé Claude ».', access: 'Cette clé n’a pas accès au modèle qui écrit les quiz.',
+  no_key: 'Pour un quiz sur mesure, demande à un adulte de ouvrir « Clé Claude du téléphone » dans l’espace parents.',
+  auth: 'Ta clé Claude est refusée. Un adulte peut la vérifier dans l’espace parents.', access: 'Cette clé n’a pas accès au modèle qui écrit les quiz.',
   rate: 'Trop de demandes d’un coup : réessaie dans une minute.', network: 'Pas d’internet : je n’arrive pas à écrire le quiz.', timeout: 'Le quiz met trop de temps à venir. Réessaie.',
   refusal: 'Je ne peux pas faire de quiz là-dessus. Un autre sujet ?', long: 'Le quiz était trop long. Demande moins de questions.',
 };
@@ -225,7 +225,7 @@ A['quiz.creer'] = ({ sujet = '', nombre = null, niveau = null, lecon = null } = 
 /* Calculations from a photo (cours.js). Only the bundled page asks the native app
    to read a JPEG. Neither the photo nor the transcription is saved in S. */
 const PHOTO_SAYS = {
-  no_key: 'Pour lire une photo, ajoute ta clé dans le menu de l’appli, « Clé Claude ».',
+  no_key: 'Pour lire la photo, demande à un adulte de ouvrir « Clé Claude du téléphone » dans l’espace parents. Tu peux aussi taper ton calcul.',
   auth: QUIZ_SAYS.auth, access: 'Cette clé ne donne pas accès à la lecture des photos.', rate: QUIZ_SAYS.rate,
   network: 'Impossible de lire la photo sans Internet. Tu peux aussi saisir le calcul.',
   timeout: 'La lecture prend trop de temps. Réessaie ou saisis le calcul.',
@@ -274,7 +274,7 @@ function brightness() { const b = S.sys.bright || 1, f = b < 1 ? `brightness(${b
 /* ---------- what is kept: his look, his settings and brightness, a lasting mood, the timer, the city, and the rest that is not the Pi's ---------- */
 const KEY = 'pixel_local', MAX = 200 * 1024, ITEM = 64 * 1024;
 const SKIP = new Set(['screen', 'mood', 'view', 'settings', 'timer', 'weather', 'anim', 'scene', 'toast', 'act', 'boot_at', 'keys', 'server_now', 'kept_at',
-  'lights', 'chat', 'codex', 'agenda', 'sys', 'poche', 'cast', 'cast_recent', 'airplay', 'solo', 'yt', 'ytcast', 'telephone']);   // live, or the Pi's
+  'lights', 'chat', 'codex', 'agenda', 'sys', 'poche', 'cast', 'cast_recent', 'airplay', 'solo', 'yt', 'ytcast', 'telephone', 'reveil']);   // live, or the Pi's
 const VIEW = ['theme', 'units_f', 'crt_off'], TIMER = ['mode', 'total', 'left', 'running', 'ends_at', 'done'];
 function pick() {
   const st = { v: 1, at: 0, view: {}, settings: { themes: [...(S.settings.themes || [])], sleep_min: S.settings.sleep_min }, sys: { bright: S.sys.bright }, timer: {}, extra: {} };

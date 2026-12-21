@@ -5,6 +5,7 @@
      (window.ReactNativeWebView.postMessage), may run a script before the page's own (beforeLoad) or send it one
      (page.inject), and knows when the page starts loading, is ready, or goes away. */
 import { useEffect, useMemo, type RefObject } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WebView } from 'react-native-webview';
 import { PLUGS } from './plugs';
 
@@ -43,6 +44,11 @@ const docs = new WeakMap<Page, string>();                // the document each We
 /* the plugs, for one WebView; view: its key, a new one (its process was gone) is a new page, the old one is gone */
 export function usePlugs(kind: Page['kind'], web: RefObject<WebView<object> | null>, view = 0) {
   const page = useMemo<Page>(() => ({ kind, view, inject: js => web.current?.injectJavaScript(`${js}\ntrue;`) }), [kind, web, view]);
+  const { left, right } = useSafeAreaInsets();
+  // Some Android WebViews do not expose the cutout through CSS safe-area-inset-right.
+  // Refresh after a page load and when the user turns the phone the other way round.
+  const inset = `document.documentElement?.style.setProperty('--px-safe-left','${Math.ceil(left)}px');` + `document.documentElement?.style.setProperty('--px-safe-right','${Math.ceil(right)}px');`;
+  useEffect(() => { page.inject(inset); }, [page, inset]);
   useEffect(() => () => { for (const p of PLUGS) { try { p.gone?.(page); } catch { /* one plug failing leaves the others */ } } }, [page]);
   return useMemo(() => {
     const each = (f: (p: Plug) => void) => { for (const p of PLUGS) { try { f(p); } catch { /* idem */ } } };
@@ -55,7 +61,7 @@ export function usePlugs(kind: Page['kind'], web: RefObject<WebView<object> | nu
         docs.set(page, d); each(p => p.start?.(page));
       },
       message(m: PageMessage) { each(p => p.message?.(m, page)); },
-      ready() { each(p => p.ready?.(page)); },
+      ready() { page.inject(inset); each(p => p.ready?.(page)); },
     };
-  }, [page]);
+  }, [page, inset]);
 }

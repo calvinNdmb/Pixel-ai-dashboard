@@ -22,6 +22,7 @@ async function run(browser) {
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => {
     window.sent = [];
+    window.PIXEL_COMPANION = true;
     window.ReactNativeWebView = { postMessage: m => window.sent.push(JSON.parse(m)) };
   });
   await page.goto(pageUrl);
@@ -146,12 +147,36 @@ async function run(browser) {
   // Use the real Exos panel and file input too. The native bridge provides only the transcription.
   await act('stop');
   await page.evaluate(() => { PixelHub.S.budget.usd = 0; window.sent = []; });
-  await page.locator('.exos-go').click();
+  await page.evaluate(() => PixelPanel('exos'));
+  await page.locator('#exPhotoGo').waitFor();
+  assert.equal(await page.locator('#exBody button:visible').count(), 2);
+  assert.equal(await page.locator('.ex-scores summary').isVisible(), true);
+  assert.equal(await page.locator('.ex-set summary').isVisible(), true);
+  assert.equal(await page.locator('.ex-themes .ex-chips').first().isVisible(), false);
+  await page.locator('.ex-themes summary').click();
+  assert.equal(await page.locator('.ex-themes .ex-chips').first().isVisible(), true);
+  await page.locator('.ex-themes summary').click();
+  await page.locator('#exQuick').click();
+  await page.locator('.ex-question').waitFor();
+  assert.equal(await page.locator('#exMore').isVisible(), false);
+  assert.equal((await current()).n, 5);
+  const firstQuestion = (await current()).id;
+  await page.evaluate(() => PixelExos.panel(false));
+  assert.equal(await page.evaluate(() => PixelExos.photo()), true);
+  assert.equal((await current()).id, firstQuestion);
+  assert.equal(await page.locator('.ex-question').isVisible(), true);
+  await act('stop');
   await page.locator('#exPhotoGo').click();
+  await page.locator('#exCours').getByRole('button', { name: 'Retour', exact: true }).click();
+  await page.evaluate(() => PixelExos.panel(false));
+  assert.equal(await page.evaluate(() => PixelPanel('photo')), true);
+  assert.equal(await page.locator('#exMore').isVisible(), false);
+  assert.equal(await page.locator('#exCount').isVisible(), false);
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choisir une photo', exact: true }).click();
   await (await chooser).setFiles(path.join(APP, 'preview.png'));
-  await page.getByRole('button', { name: 'Lire la photo', exact: true }).click();
+  // The phone resizes the selected image on a canvas before it can request a reading.
+  await page.getByRole('button', { name: 'Lire la photo', exact: true }).click({ timeout: 25000 });
   await page.waitForFunction(() => sent.some(m => m.exercices_photo));
   const ok = await page.evaluate(() => {
     const { id, pages } = sent.find(m => m.exercices_photo).exercices_photo;
@@ -165,6 +190,14 @@ async function run(browser) {
   await page.locator('#exSkill').filter({ hasText: 'avec retenue' }).waitFor();
   await page.locator('#exStartSeries').click();
   assert.match(await page.locator('.ex-question').innerText(), /^\d{2} \+ \d{2} = \?$/);
+  assert.equal((await current()).n, 5);
+  assert.equal(await page.locator('.ex-pad').isVisible(), false);
+  await page.locator('.ex-switch').click();
+  assert.equal(await page.locator('.ex-pad').isVisible(), true);
+  assert.equal(await page.locator('.ex-choices').isVisible(), false);
+  await page.locator('.ex-switch').click();
+  assert.equal(await page.locator('.ex-pad').isVisible(), false);
+  assert.equal(await page.locator('.ex-choices').isVisible(), true);
   assert.equal((await current()).kind, 'addition');
   assert.equal(await page.evaluate(() => PixelCours.pages), 0);
   assert.deepEqual(errors, []);

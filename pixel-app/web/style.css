@@ -150,3 +150,28 @@ body[data-mode="pixel"] .cast,body.kiosk .cast{display:none}
 .ytr-err{margin:0;font:13px/1.4 var(--f-ui);color:var(--amber)}
 .ytr-open{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .ytc-code{font:22px var(--f-crt)!important;color:var(--g)!important;letter-spacing:.06em}
+
+/* Android home – portrait. The computer and the stand-alone Pi keep their controls. */
+.companion:not(.poche){background:var(--desk);overflow:hidden}
+.companion:not(.poche) :is(.kb,.modes,.cmd,.cast,.mfoot,.poche-go){display:none!important}
+.companion:not(.poche) .device{max-width:none;min-height:100%;height:100dvh;padding:0;gap:0;justify-content:center}
+.companion:not(.poche) .monitor{height:100%;padding:0;display:grid;grid-template-rows:1.2fr auto 1fr;justify-items:center;align-items:center;
+  background:radial-gradient(ellipse at 50% 45%,#102417 0%,#09150f 50%,#060e09 88%);border-radius:0;box-shadow:none}
+.companion:not(.poche) .recess{background:transparent;box-shadow:none;width:min(94vw,90vh,620px);border-radius:0;padding:0}
+.companion:not(.poche) .screen{border-radius:8% / 13%;box-shadow:0 12px 64px #01050360}
+.companion:not(.poche) .screen canvas{touch-action:none}
+.comp-head{color:var(--g);background:none;border:none;align-self:end;padding:0 10px 6vh;width:100%;cursor:pointer;text-align:center}
+.comp-head time{font:400 min(29vw,16vh,160px)/.9 var(--f-crt);font-variant-numeric:tabular-nums;letter-spacing:.015em;text-shadow:0 0 32px #46ff822b}
+.comp-alarm{display:flex;align-items:center;justify-content:center;gap:8px;color:#b1d5bc;font:500 min(5.2vw,4vh,24px)/1.4 var(--f-ui);font-variant-numeric:tabular-nums;margin-top:8px}
+.comp-alarm svg{width:1em;height:1em}
+.comp-tip{font:500 clamp(13px,3.8vw,16px)/1.5 var(--f-ui);color:#aac9b5;opacity:0;transition:opacity .45s}
+.comp-tip.visible{opacity:1}
+.poche .comp-head,.poche .comp-tip{display:none!important}
+.companion:not(.poche) .exos{position:fixed;inset:0;z-index:25;margin:auto;overflow:auto;overscroll-behavior:contain;border-radius:0}
+#compTimer{background:var(--desk);color:var(--plastic-hi);width:min(92vw,400px);border:1px solid #536353;border-radius:24px;padding:24px;text-align:center}
+#compTimer::backdrop{background:#030806bf}
+#compTimer h2{margin:0 auto 6px;font-size:19px}
+#compTimer output{display:block;color:var(--g);font:min(22vw,88px)/1.1 var(--f-crt)}
+#compTimer div{display:flex;gap:10px}
+#compTimer button{width:100%;font:600 16px/1.2 var(--f-ui);color:var(--plastic-hi);border:1px solid #536353;background:transparent;min-height:50px;border-radius:14px;margin-top:12px}
+#compTimer .toggle{color:var(--desk);background:var(--g)}

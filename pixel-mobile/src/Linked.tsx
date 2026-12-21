@@ -11,7 +11,7 @@ import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LocalPixel, type LocalHandle } from './LocalPixel';
 import { usePoche } from './poche';
-import { C } from './theme';
+import { C, pixelText, primary } from './theme';
 import type { PageMessage } from './webBridge';
 
 const LOAD_MS = 15000, QUIET_MS = 15000, LOST_MS = 10000, IDLE_MS = 60000, FIRST_MS = 5000, MAX_MS = 120000, BACK_MS = 20000;
@@ -107,15 +107,15 @@ export function Linked({ ref, url, Page, hold, onMenu, onRelink, onWhere }: Prop
   const onIdle = useCallback((idle: number, busy: boolean) => { if (backRef.current && !holdRef.current && idle >= IDLE_MS && !busy) goPi(); }, [goPi]);
 
   if (on === 'pi') return <Page key={round} url={url} link={link} />;
-  const text = back ? 'Ton Pixel (Pi) répond à nouveau' : why === 'refus' ? 'Ton Pixel (Pi) ne reconnaît pas ce téléphone : Pixel vit sur ton téléphone'
-    : 'Ton Pixel (Pi) ne répond pas : Pixel vit sur ton téléphone';
+  const text = back ? 'Ton Pixel (Pi) répond à nouveau' : why === 'refus' ? 'Pi non reconnu. Pixel reste sur ce téléphone.'
+    : 'Pi hors ligne. Pixel reste sur ce téléphone.';
   return (
     <View style={s.fill}>
       {hidden || poche.on ? null : (
         <View style={s.banner} accessibilityRole="alert">
           <Text style={s.text} numberOfLines={2}>{text}</Text>
           {back ? <Btn label="Revenir" onPress={goPi} /> : why === 'refus' ? <Btn label="Relier" onPress={onRelink} /> : null}
-          <Pressable onPress={() => setHidden(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Cacher ce message"><Text style={s.x}>×</Text></Pressable>
+          <Pressable onPress={() => setHidden(true)} style={s.dismiss} accessibilityRole="button" accessibilityLabel="Cacher ce message"><Text style={s.hide}>Masquer</Text></Pressable>
         </View>
       )}
       <LocalPixel ref={local} onMenu={onMenu} onIdle={onIdle} />
@@ -129,9 +129,10 @@ function Btn({ label, onPress }: { label: string; onPress(): void }) {
 
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: C.desk },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: C.bar, borderBottomWidth: 1, borderColor: C.ink },
-  text: { flex: 1, color: C.plastic, fontSize: 13, lineHeight: 17 },
-  btn: { backgroundColor: C.plastic, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
-  btnText: { color: C.desk, fontSize: 13, fontWeight: '700' },
-  x: { color: C.ink, fontSize: 22, lineHeight: 22, paddingHorizontal: 4 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 2, backgroundColor: C.bar, borderBottomWidth: 1, borderColor: C.ink },
+  text: { ...pixelText, flex: 1, color: C.plastic, fontSize: 18, lineHeight: 20 },
+  btn: { ...primary, paddingHorizontal: 14, minHeight: 48, justifyContent: 'center' },
+  btnText: { ...pixelText, color: C.desk, fontSize: 18 },
+  dismiss: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
+  hide: { ...pixelText, color: C.soft, fontSize: 19 },
 });

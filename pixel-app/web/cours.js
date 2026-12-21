@@ -112,7 +112,12 @@ function openExercises() {
     document.getElementById('exos')?.scrollIntoView({ block: 'start' });
   } });
   msg = ''; pending = ''; render(true);
-  el.scrollIntoView({ block: 'start' });
+  if (window.PIXEL_LANDSCAPE) document.getElementById('exos').scrollTop = 0;
+  else el.scrollIntoView({ block: 'start' });
+}
+function closeExercises() {
+  if (!editor || sending) return;
+  editor = null; clear(); msg = ''; render(true);
 }
 async function texte(id, pre, b) {              // what Pixel read: to check it
   if (!pre.hidden) { pre.hidden = true; b.textContent = 'Voir le texte'; return; }
@@ -127,9 +132,15 @@ const left = c => Math.max(1, Math.round((c.fin - Date.now()) / DAY));
 
 function render(force) {
   if (!el) return;
+  const lessonsOpen = !!el.querySelector('.ex-lessons[open]');
   const on = (!!C || !!editor) && !busyCur;
   const body = document.getElementById('exBody');
   if (body) body.hidden = !!editor && !busyCur;
+  if (window.PIXEL_LANDSCAPE) {
+    const title = document.querySelector('#exos .ex-head h2');
+    const name = editor && !busyCur ? 'Créer des exercices' : 'Maths';
+    if (title && title.textContent !== name) title.textContent = name;
+  }
   const shortcut = document.getElementById('exPhotoGo');
   if (shortcut) shortcut.disabled = sending;
   if (el.hidden !== !on) el.hidden = !on;
@@ -141,11 +152,12 @@ function render(force) {
   if (editor) {
     const head = $el('div', 'ex-model-head'), back = $el('button', null, 'Retour');
     back.type = 'button'; back.disabled = sending;
-    back.onclick = () => { editor = null; clear(); msg = ''; render(true); document.getElementById('exPhotoGo')?.focus(); };
-    head.append($el('h3', null, 'Exercices similaires'), back); out.push(head);
-    if (!reviewed) out.push($el('p', 'ex-note', 'Prends une opération en photo ou tape-la pour t’entraîner avec de nouveaux nombres.'));
+    back.onclick = () => { closeExercises(); document.getElementById('exPhotoGo')?.focus(); };
+    const title = !window.PIXEL_LANDSCAPE ? 'Exercices similaires' : pages.length ? 'Ta photo' : 'Avec une photo';
+    head.append($el('h3', null, title), back); out.push(head);
+    if (!reviewed && !pages.length) out.push($el('p', 'ex-note', 'Cadre juste le calcul, sans ton nom ni ton visage.'));
   } else {
-    out.push($el('h3', null, 'Mes cours'), $el('p', 'ex-note', `Prends ton cours en photo. Pixel te pose des questions dessus pendant ${C.jours || 7} jours.`));
+    out.push($el('p', 'ex-note', `Prends ton cours en photo. Pixel te pose des questions dessus pendant ${C.jours || 7} jours.`));
   }
   if (!canRead && !reviewed) out.push($el('p', 'ex-why', local ? 'Ouvre l’appli Android pour lire une photo.' : C?.pourquoi));
   if (C?.lecture && !sending) out.push($el('p', 'ex-lit', 'Pixel lit déjà des photos. Attends un instant.'));
@@ -159,7 +171,10 @@ function render(force) {
       zoom.type = 'button'; zoom.append(im); zoom.setAttribute('aria-expanded', 'false');
       zoom.setAttribute('aria-label', `Agrandir ou réduire la page ${i + 1}`);
       zoom.onclick = () => zoom.setAttribute('aria-expanded', String(f.classList.toggle('expanded')));
-      f.append(zoom); if (!reviewed) f.append(x); shots.append(f);
+      f.append(zoom);
+      // On the phone there is only one image and “Annuler” already removes it.
+      if (!reviewed && !(window.PIXEL_LANDSCAPE && local)) f.append(x);
+      shots.append(f);
     });
     out.push(shots);
   }
@@ -175,6 +190,7 @@ function render(force) {
     const big = $el('div', 'ex-big'), can = canRead && !C?.lecture && !sending && pages.length < PAGES_MAX;
     const bCam = $el('button', pages.length ? null : 'main', pages.length ? 'Une autre page' : 'Prendre en photo');
     const bGal = $el('button', null, local ? 'Choisir une photo' : 'Choisir des photos');
+    if (window.PIXEL_LANDSCAPE && editor) { bCam.className += ' ex-camera'; bGal.className = 'ex-gallery'; }
     bCam.type = bGal.type = 'button'; bCam.disabled = bGal.disabled = !can;
     bCam.onclick = () => {
       if (window.PixelPhotoPermission && !window.PixelCameraGranted && window.ReactNativeWebView) {
@@ -190,7 +206,7 @@ function render(force) {
         name.setAttribute('aria-label', 'Titre du cours'); name.oninput = () => { titre = name.value; }; name.disabled = sending || !!pending;
         out.push(name);
       }
-      out.push($el('p', 'ex-note', local ? 'La photo sera envoyée à Claude avec la clé du téléphone.' :
+      out.push($el('p', 'ex-note', local ? (window.PIXEL_LANDSCAPE ? 'La photo sera envoyée à Claude pour lire le calcul.' : 'La photo sera envoyée à Claude avec la clé du téléphone.') :
         'Le Pi envoie les photos à Claude pour la lecture. Il ne les enregistre pas sur disque.'));
       const act = $el('div', 'ex-big'), go = $el('button', 'main', pending ? 'Vérifier la lecture' : local ? 'Lire la photo' : 'Envoyer à Pixel');
       const no = $el('button', null, 'Annuler');
@@ -208,6 +224,9 @@ function render(force) {
       const pre = $el('pre', 'ex-texte'); pre.hidden = true;
       const chips = $el('div', 'ex-chips'), q = $el('button', 'main', 'Quiz'), v = $el('button', null, 'Voir le texte'), del = $el('button', null, 'Oublier');
       q.type = v.type = del.type = 'button';
+      // The WebSocket may announce a lesson before the upload poll has finished.
+      // Wait until its final render so the preview stays open when requested.
+      q.disabled = v.disabled = del.disabled = sending || !!C.lecture;
       q.addEventListener('click', () => { send('cours.quiz', { id: c.id }); msg = `Pixel prépare un quiz sur « ${c.titre} »…`; render(true); });
       v.addEventListener('click', () => texte(c.id, pre, v));
       del.addEventListener('click', () => { if (confirm(`Oublier le cours « ${c.titre} » ?`)) send('cours.supprime', { id: c.id }); });
@@ -218,7 +237,26 @@ function render(force) {
     }
     out.push(ul);
   }
-  el.replaceChildren(...out);
+  if (editor && window.PIXEL_LANDSCAPE) {
+    // Keep a single source of truth for the picker, permissions and retries.
+    // Once a photo is chosen, the right side is reserved for its next step.
+    const source = $el('div', 'ex-source');
+    let split = out.length;
+    if (pages.length && !reviewed) split = out.findIndex(node => node.classList.contains('ex-shots')) + 1;
+    else if (!sending) split = out.indexOf(editor.root);
+    source.append(...out.slice(0, split));
+    if (pages.length && !reviewed) {
+      const read = $el('div', 'ex-read');
+      read.append(...out.slice(split).filter(node => node !== editor.root));
+      el.replaceChildren(source, read);
+    } else el.replaceChildren(source, ...out.slice(split));
+  } else if (editor) el.replaceChildren(...out);
+  else {
+    const lessons = $el('details', 'ex-lessons');
+    lessons.open = lessonsOpen || !!pages.length || sending || !!msg;
+    lessons.append($el('summary', null, 'Mes cours' + (C.liste.length ? ' (' + C.liste.length + ')' : '')), ...out);
+    el.replaceChildren(lessons);
+  }
 }
 
 function mount(tries = 0) {                      // exos.js puts #exCours in its panel when the page is ready
@@ -236,7 +274,7 @@ return {
     busyCur = busy;
     render(false);
   },
-  cameraReady, openExercises,
+  cameraReady, openExercises, closeExercises,
   get pages() { return pages.length; },
 };
 })();

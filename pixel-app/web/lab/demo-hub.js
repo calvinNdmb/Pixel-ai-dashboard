@@ -594,7 +594,11 @@ if (CAR) {
    weather, his sleep (habitudes.dort when the habits are there, else his quiet hours) and his birthday (souvenirs.fete), as
    look.py's tick does. The undo list stays in this page. Lab-only: lab.look { date, dort, fete } pretends another day (an ISO
    date and time, null: today), his sleep or a birthday (null: the real ones). */
-const LOOK = window.PixelLook, lookSim = { off: 0, dort: null, fete: null };
+// In the phone app, retain old snapshots for round trips without enabling the Lab's shop, rewards or outfits.
+if (LOCAL) for (const key of ['look', 'boutique']) restorable(key, v => {
+  if (v && typeof v === 'object' && !Array.isArray(v)) S[key] = v;
+});
+const LOOK = LOCAL ? null : window.PixelLook, lookSim = { off: 0, dort: null, fete: null };
 let lookSet = null, lookAfter = null;                    // (args, par): the shop below puts on what you bought through it; lookAfter():
                                                          // what he wears changed (the shop's snapshot follows)
 function lookCommand(raw) {                              // look.py command(): true when it was one of his
@@ -798,7 +802,7 @@ const NOUR = (() => {
    wears is « Son look » (above): it puts on what you bought, one item per slot with his free ones. Kept in this browser
    (pixel_lab_boutique), like the server's boutique.json.
    lab.boutique { pieces, vide }: the lab's buttons (set his purse; empty his wardrobe). ---------- */
-const WR = window.PixelWardrobe;
+const WR = LOCAL ? null : window.PixelWardrobe;
 const BOUT = (() => {
   if (!WR) return null;
   const START = 20, GIFT = 5, MAX = 99999, RAISONS = ['exo', 'objectif', 'repas', 'minuteur', 'cadeau', 'labo'], QUOI = ['achat', 'porte', 'retire', 'cadeau'];

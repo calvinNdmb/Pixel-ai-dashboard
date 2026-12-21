@@ -1053,7 +1053,7 @@ function screenSide(Sc) {
     const X = k.X, { AM, WH, D } = k.c, t = performance.now(), cur = PER && PER.state.cur, pix = !!k.T.faceFps;
     const a = (cur ? 0.32 : 0.56) * clamp((t - V.sleptAt) / 1800, 0, 1);
     X.save(); X.shadowBlur = 0;
-    X.globalAlpha = a; X.fillStyle = '#04050d'; X.fillRect(0, 0, W, HT);
+    X.globalAlpha = a; X.fillStyle = '#04050d'; k.fillScreen();
     X.globalAlpha = Math.min(1, a * 1.6);
     for (let i = 0; i < 9; i++) { const x = (i * 97 + 41) % 760 + 20, y = 62 + (i * 53) % 90, tw = 0.4 + 0.6 * Math.abs(Math.sin(t / 900 + i)); X.globalAlpha = Math.min(1, a * 1.6) * tw; icon(k, 'etoile', x, y, 2, WH); }
     X.globalAlpha = Math.min(1, a * 1.8); icon(k, 'lune', 730, 64, 5, AM);
@@ -1101,6 +1101,17 @@ const PANEL = (() => {
   const setSw = (b, on) => b.setAttribute('aria-checked', String(!!on));
   function sprite(name, c1, c2) {                                    // a game's icon, in the theme's colours
     const g = SCREEN && SCREEN.ICONS[name], cv = el('canvas', 'hab-ic'); if (!g) return cv;
+    if (window.PIXEL_LANDSCAPE && name === 'coeur') {
+      // Simon has four coloured keys. A second heart would look like another favourite control.
+      cv.width = cv.height = 13; cv.setAttribute('aria-hidden', 'true');
+      const ink = cv.getContext('2d');
+      ['#82cfff', '#ffcd70', '#59f0b1', '#c4a5ff'].forEach((color, i) => {
+        const x = i % 2 * 7, y = i < 2 ? 0 : 7;
+        ink.fillStyle = color;
+        ink.fillRect(x + 1, y, 4, 6); ink.fillRect(x, y + 1, 6, 4);
+      });
+      return cv;
+    }
     cv.width = g[0].length; cv.height = g.length; cv.setAttribute('aria-hidden', 'true');
     const x = cv.getContext && cv.getContext('2d');
     if (x) g.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') { x.fillStyle = row[i] === '+' ? c2 || c1 : c1; x.fillRect(i, j, 1, 1); } });
@@ -1117,7 +1128,7 @@ const PANEL = (() => {
     // his schedule
     const sched = el('div', 'hab-sched');
     const actif = sw('Il suit son emploi du temps', 'Sinon, il ne se couche jamais tout seul.', v => send('habitudes.horaires', { actif: v }));
-    const rv = timeSelect('Réveil', 4 * 60, 12 * 60, 15, v => send('habitudes.horaires', { reveil: v }));
+    const rv = timeSelect('Lever de Pixel', 4 * 60, 12 * 60, 15, v => send('habitudes.horaires', { reveil: v }));
     const cb = timeSelect('Coucher', 18 * 60, 26 * 60, 15, v => send('habitudes.horaires', { coucher: v }));
     const napSw = sw('Une sieste', null, v => send('habitudes.horaires', { sieste: v ? { de: 13 * 60 + 30, duree: 60 } : null }));
     const nd = timeSelect('Début', 11 * 60, 17 * 60, 15, v => send('habitudes.horaires', { sieste: { de: v } }));
@@ -1126,7 +1137,7 @@ const PANEL = (() => {
     ns.addEventListener('change', () => { send('habitudes.horaires', { sieste: { duree: Number(ns.value) } }); ns.blur(); }); nl.append(el('span', null, 'Durée'), ns);
     const napRow = el('div', 'hab-row'); napRow.append(nd.l, nl);
     const weSw = sw('Le week-end, d’autres horaires', 'Debout plus tard le samedi et le dimanche, au lit plus tard le vendredi et le samedi.', v => send('habitudes.horaires', { weekend: v ? {} : null }));
-    const wr = timeSelect('Réveil', 5 * 60, 12 * 60, 15, v => send('habitudes.horaires', { weekend: { reveil: v } }));
+    const wr = timeSelect('Lever de Pixel', 5 * 60, 12 * 60, 15, v => send('habitudes.horaires', { weekend: { reveil: v } }));
     const wc = timeSelect('Coucher', 18 * 60, 26 * 60, 15, v => send('habitudes.horaires', { weekend: { coucher: v } }));
     const weRow = el('div', 'hab-row'); weRow.append(wr.l, wc.l);
     const mainRow = el('div', 'hab-row'); mainRow.append(rv.l, cb.l);
@@ -1171,7 +1182,9 @@ const PANEL = (() => {
     form.addEventListener('submit', e => { e.preventDefault(); const c = cleanPhrase(inp.value); if (!c) { fmsg.textContent = 'Écris une petite phrase (60 lettres au plus).'; return; } send('habitudes.apprendre', { moment: msel.value, phrase: c }); inp.value = ''; fmsg.textContent = `Il retient : « ${c} »`; });
     inp.addEventListener('keydown', e => e.stopPropagation());       // typing a phrase is not a command (app.js)
     const h3 = t => el('h3', 'hab-h', t);
-    root.append(now, wake, h3('Son emploi du temps'), sched, h3('Ses jeux préférés'), el('p', 'hab-note', 'Touche ♥ pour choisir ses deux jeux préférés : quand tu choisis l’un d’eux, il saute de joie. On joue en touchant son écran.'), jeux, propose,
+    const games = el('div', 'hab-games');
+    games.append(h3('Ses jeux préférés'), jeux, propose);
+    root.append(now, wake, h3('Son emploi du temps'), sched, games,
       h3('Ce qui le fait rire'), rires, rireBtns, el('p', 'hab-note', 'Les chatouilles : tapote vite son visage, ou frotte-le. Plus il est farceur, plus il rit.'),
       h3('Ses peurs'), el('p', 'hab-note', 'Rien de vraiment effrayant. Quand il a peur, caresse-le : il prend du courage, et jour après jour sa peur diminue.'), peurs,
       h3('Ses expressions'), el('p', 'hab-note', 'Apprends-lui tes phrases : il les dira de temps en temps, à la place des siennes. Cinq par moment.'), form, exprs);
@@ -1195,6 +1208,11 @@ const PANEL = (() => {
         c.heart.setAttribute('aria-pressed', String(fav)); c.c.classList.toggle('fav', fav);
         c.rec.textContent = r ? (id === 'pfc' ? `Parties gagnées : ${r}` : id === 'etoiles' ? `Record : ${r} étoiles` : id === 'simon' ? `Record : ${r} couleurs` : `Record : trouvé ${r} fois`) : 'Pas encore de record';
         c.play.disabled = asleep; c.play.title = asleep ? 'Il dort : on jouera plus tard' : '';
+        if (window.PIXEL_LANDSCAPE) {
+          c.play.textContent = asleep ? 'Il dort' : 'Jouer';
+          c.rec.textContent = r ? (id === 'pfc' ? r + (r === 1 ? ' victoire' : ' victoires') : 'Record ' + r) : 'À découvrir';
+          c.play.setAttribute('aria-label', c.play.textContent + ' · ' + JEUX[id]);
+        }
       }
       setSw(propose, H.jeux.propose);
       for (const [id, b] of Object.entries(chips)) b.setAttribute('aria-pressed', String(H.rires.aime.includes(id)));
@@ -1215,8 +1233,28 @@ const PANEL = (() => {
     }
     return { render };
   }
-  function open() {
+  function open(section) {
     if (!sheet || document.body.classList.contains('poche')) return;
+    if (window.PIXEL_LANDSCAPE && !sheet.querySelector('details')) {
+      // Keep sleep settings up front, with the less frequent controls one tap away.
+      const body = sheet.querySelector('.hab-body');
+      for (const heading of [...body.querySelectorAll(':scope > .hab-h')].slice(1)) {
+        const group = el('details');
+        group.append(el('summary', null, heading.textContent));
+        heading.replaceWith(group);
+        while (group.nextElementSibling && !group.nextElementSibling.matches('.hab-h')) group.append(group.nextElementSibling);
+      }
+      const toggles = body.querySelectorAll('.hab-sched .hab-sw');
+      toggles[0].querySelector('.hab-sw-t').textContent = 'Sommeil automatique';
+      toggles[0].querySelector('small').textContent = 'Pixel suit ces horaires.';
+      toggles[2].querySelector('.hab-sw-t').textContent = 'Horaires du week-end';
+      toggles[2].querySelector('small').textContent = 'Vendredi et samedi soir.';
+      body.querySelector('.hab-sched .hab-note').textContent = 'Pour te réveiller, utilise Réveil dans le menu.';
+      body.querySelector('.hab-games .hab-sw small').textContent = 'Seulement en journée.';
+      paint();
+    }
+    sheet.classList.toggle('games-only', section === 'jeux');
+    sheet.querySelector('.hab-title').textContent = section === 'jeux' ? 'Mes jeux' : 'Ses habitudes';
     sheet.hidden = false; document.body.classList.add('hab-open'); sheet.firstChild.scrollTop = 0;
     if (snap) ui.render(snap);
     const x = sheet.querySelector('.hab-x'); if (x) x.focus({ preventScroll: true });
@@ -1238,7 +1276,10 @@ const PANEL = (() => {
   function paint() {                                                  // the game icons in the theme's colours
     if (!sheet) return;
     const cs = getComputedStyle(document.body), c1 = cs.getPropertyValue('--c-fg').trim() || '#46ff82', c2 = cs.getPropertyValue('--k-act').trim() || '#ffb347';
-    sheet.querySelectorAll('.hab-jeu-ic').forEach(s => s.replaceChildren(sprite(s.dataset.icon, c1, c2)));
+    sheet.querySelectorAll('.hab-jeu-ic').forEach(s => {
+      const color = window.PIXEL_LANDSCAPE && { lune: '#82cfff', ciseaux: '#59f0b1', etoile: '#ffcd70', coeur: '#c4a5ff' }[s.dataset.icon];
+      s.replaceChildren(sprite(s.dataset.icon, color || c1, color ? '#f3faf7' : c2));
+    });
   }
   let painted = '';
   function state(H, theme) {
@@ -1259,7 +1300,7 @@ return {
   fearOn: k => (SCREEN ? SCREEN.fearOn(k) : false), favoris: () => ((SCREEN && SCREEN.state && SCREEN.state.jeux && SCREEN.state.jeux.favoris) || []),
   get screen() { return SCREEN; },
   /* the phone (app.js PixelPanel('habitudes')): the panel */
-  panel(on) { if (!PANEL) return false; if (on === false) PANEL.close(); else PANEL.open(); return true; },
+  panel(on, section) { if (!PANEL) return false; if (on === false) PANEL.close(); else PANEL.open(section); return true; },
   build: (root, o) => (PANEL ? PANEL.build(root, o) : null),
   get panelOpen() { return !!(PANEL && PANEL.isOpen); },
 };

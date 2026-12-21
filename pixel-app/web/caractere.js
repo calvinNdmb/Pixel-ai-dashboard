@@ -310,6 +310,17 @@ function build(root, o = {}) {
 let sheet = null, ui = null, opener = null, lastSnap = null;
 function open() {
   if (!sheet || document.body.classList.contains('poche')) return;
+  if (window.PIXEL_LANDSCAPE && !sheet.querySelector('details')) {
+    const body = sheet.querySelector('.car-body');
+    for (const heading of [...body.querySelectorAll('.car-h')].slice(1)) {
+      const group = el('details');
+      group.append(el('summary', null, heading.textContent));
+      heading.replaceWith(group);
+      while (group.nextElementSibling && !group.nextElementSibling.matches('.car-h,.car-actions')) group.append(group.nextElementSibling);
+    }
+    body.querySelector('.car-h').remove();
+    body.querySelector('.car-presets').after(body.querySelector('.car-actions'));
+  }
   sheet.hidden = false; document.body.classList.add('car-open'); sheet.firstChild.scrollTop = 0;
   if (lastSnap) ui.render(lastSnap);
   const x = sheet.querySelector('.car-x'); if (x) x.focus();

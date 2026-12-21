@@ -23,8 +23,13 @@ let reT = 0;
 function connect() {
   ws = LOCAL ? PixelLocal.socket() : new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${WS}`);
   ws.onopen = () => { opened = true; retry = 500; L.error = null; $('conn').textContent = 'connecté'; $('conn').classList.add('ok'); };
-  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.type !== 'state') return; P = m.data; Screens.setState(P); keep(P); if (kiosk || follow) L.scr = P.screen; render(); };
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.type !== 'state') return; P = m.data; Screens.setState(P); keep(P); if (companion?.active) L.scr = 'visage';
+    else if (kiosk || follow) L.scr = P.screen;
+    if (!LOCAL) window.PixelReveil?.state(P);
+    tellPanels(); companion?.refresh(P); render();
+  };
   ws.onclose = () => {
+    if (!LOCAL) { window.PixelReveil?.state(null); tellPanels(); companion?.refresh(); }
     $('conn').textContent = 'déconnecté'; $('conn').classList.remove('ok');
     if (!opened && !kiosk) never();
     clearTimeout(reT); reT = setTimeout(connect, retry = Math.min(retry * 2, 8000));
@@ -46,7 +51,7 @@ let keptAt = 0;
 function keep(p, now) {
   if (kiosk || (!now && Date.now() - keptAt < 20000)) return;
   keptAt = Date.now();
-  store.set('pixel_snap', JSON.stringify({ ...p, chat: p.chat && { ...p.chat, messages: [] }, codex: p.codex && { ...p.codex, lines: [] }, humeur: undefined, kept_at: keptAt }));   // humeur: the mood journal stays on the Pi (pixel/souvenirs.py)
+  store.set('pixel_snap', JSON.stringify({ ...p, chat: p.chat && { ...p.chat, messages: [] }, codex: p.codex && { ...p.codex, lines: [] }, humeur: undefined, reveil: undefined, kept_at: keptAt }));   // humeur: the mood journal stays on the Pi (pixel/souvenirs.py)
 }
 function kept() {
   try { const s = JSON.parse(store.get('pixel_snap')); if (!s || !s.view || !s.keys) return null; s.server_now += Date.now() - s.kept_at; return s; } catch { return null; }   // his clock goes on
@@ -87,7 +92,7 @@ if (kiosk) {
 }
 const POCHE = window.PixelPoche ? window.PixelPoche.app({ send, kiosk }) : null;   // poche.js: the phone sideways becomes a second Pixel
 if (window.PixelCaractere) window.PixelCaractere.app({ send, kiosk });            // caractere.js: the « Caractère » panel (his snapshot: screens.js)
-if (window.PixelLook) window.PixelLook.app({ send, kiosk });                      // look.js: the « Son look » panel (his snapshot: screens.js)
+if (!LOCAL) window.PixelReveil?.app({ send, kiosk });
 
 function show(screen) {
   if (!NAV.includes(screen)) return;
@@ -128,28 +133,55 @@ if (!kiosk) {
   if (!LOCAL && /Android/i.test(navigator.userAgent) && !window.ReactNativeWebView)                       // in Chrome on Android: the link to the real app, if Pixel has it
     fetch('/pixel.apk', { method: 'HEAD' }).then(r => { if (r.ok) $('apk').hidden = false; }, () => {});
 }
-/* the phone app's menu (pixel-mobile PixelMenu.tsx): « Son caractère », « Le nourrir », « Exos de maths », « La boutique » open their panel
-   here (PixelPanel(id)), the Pi's page or the phone's own Pixel alike; in Pixel mode the keys come back first, their sheets
-   live with them. The page says once which ones it has ({panels}): an older Pi's page says nothing, the menu then has none. */
-const PANELS = { caractere: () => window.PixelCaractere && PixelCaractere.open(), nourrir: () => window.PixelNourrir && PixelNourrir.panel(true),
-  exos: () => window.PixelExos && PixelExos.panel(true), boutique: () => window.PixelBoutique && PixelBoutique.panel(true),
-  amis: () => window.PixelAmis && PixelAmis.panel && PixelAmis.panel(true) };   // amis.js: « Ses amis » (Pi only for now: without one it says so)
-Object.assign(PANELS, { souvenirs: () => window.PixelSouvenirs && PixelSouvenirs.panel(true, 'souvenirs'), album: () => window.PixelSouvenirs && PixelSouvenirs.panel(true, 'album') });   // souvenirs.js: one sheet, two doors
-PANELS.look = () => window.PixelLook && PixelLook.open();                       // « Son look » (look.js)
-PANELS.habitudes = () => window.PixelHabitudes && PixelHabitudes.panel(true);         // « Ses habitudes » (habitudes.js)
+// The Android app only offers panels supported by the current page and hub.
+const PANELS = {
+  caractere: () => PixelCaractere.open(),
+  nourrir: () => PixelNourrir.panel(true),
+  exos: () => PixelExos.panel(true),
+  photo: () => PixelExos.photo(),
+  amis: () => PixelAmis.panel(true),
+  souvenirs: () => PixelSouvenirs.panel(true, 'souvenirs'),
+  album: () => PixelSouvenirs.panel(true, 'album'),
+  habitudes: () => PixelHabitudes.panel(true),
+  jeux: () => PixelHabitudes.panel(true, 'jeux'),
+  reveil: () => PixelReveil.panel(true),
+  minuteur: () => companion.timer(),
+};
+function availablePanels() {
+  const available = {
+    caractere: window.PixelCaractere, nourrir: !window.PIXEL_LANDSCAPE && window.PixelNourrir, exos: window.PixelExos,
+    photo: window.PixelExos?.photo && window.PixelCours && (LOCAL || P?.cours),
+    amis: !LOCAL && window.PixelAmis?.panel, souvenirs: window.PixelSouvenirs, album: window.PixelSouvenirs,
+    habitudes: window.PixelHabitudes, jeux: window.PixelHabitudes,
+    reveil: !LOCAL && window.PixelReveil?.available(), minuteur: companion?.active && P?.timer,
+  };
+  return Object.keys(PANELS).filter(id => available[id]);
+}
 window.PixelPanel = id => {
-  if (kiosk || !Object.hasOwn(PANELS, id) || document.body.classList.contains('poche')) return false;   // Pixel de poche: the whole phone is his face
+  if (kiosk || !availablePanels().includes(id) || document.body.classList.contains('poche')) return false;
   if (document.body.dataset.mode === 'pixel') setMode('both');
   PANELS[id](); return true;
 };
-if (!kiosk) toApp({ panels: Object.keys(PANELS).filter(id => ({ caractere: window.PixelCaractere, nourrir: window.PixelNourrir, exos: window.PixelExos, boutique: window.PixelBoutique, souvenirs: window.PixelSouvenirs, album: window.PixelSouvenirs, amis: !LOCAL && window.PixelAmis && window.PixelAmis.panel, look: window.PixelLook, habitudes: window.PixelHabitudes })[id]) });   // amis: through his Pi only
-/* the row under the keys: each feature adds its own button when its script runs (some later, with the first state); kept
-   here in one order, whatever order they came in: Miroir de Pixel, Agendas, then his own (Caractère, Son look, Boutique, Habitudes,
-   Nourrir, Exos, Souvenirs, Album, Amis), then the Android app's link. A button not listed stays where it is, after them. */
-const FOOT = document.querySelector('.kb .kfoot > span'), FOOT_ORDER = ['#follow', 'a[href$="reglages.html"]', '#piSettings', '.car-go', '.look-go',
-  '.bout-go', '.hab-go', '.nour-go', '.exos-go', '.souv-go', '.amis-go', '#apk'];
+let lastPanels = '';
+function tellPanels() {
+  if (kiosk) return;
+  const panels = availablePanels();
+  if (panels.join() === lastPanels) return;
+  lastPanels = panels.join();
+  if ($('alarmGo')) $('alarmGo').hidden = !panels.includes('reveil');
+  toApp({ panels });
+}
+// Stable order even when panels mount asynchronously.
+const FOOT = document.querySelector('.kb .kfoot > span'), FOOT_ORDER = ['#follow', 'a[href$="reglages.html"]', '#piSettings', '.car-go', '#alarmGo',
+  '.hab-go', '.nour-go', '.exos-go', '.souv-go', '.amis-go', '#apk'];
 if (LOCAL && $('piSettings')) $('piSettings').hidden = true;   // « Réglages du Pi » (/nfc: a code on his screen, his Wi-Fi, Claude's key): a Pi's
 if (FOOT && !kiosk) {
+  if (!LOCAL && window.PixelReveil) {
+    const alarm = document.createElement('button');
+    Object.assign(alarm, { type: 'button', id: 'alarmGo', className: 'follow', textContent: 'Réveil du Pi', hidden: true });
+    alarm.onclick = () => window.PixelPanel('reveil');
+    FOOT.append(alarm);
+  }
   const rank = e => { const i = FOOT_ORDER.findIndex(q => e.matches(q)); return i < 0 ? FOOT_ORDER.length : i; };
   const sortFoot = () => {
     const kids = [...FOOT.children], sorted = kids.map((e, i) => [e, rank(e), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
@@ -159,10 +191,10 @@ if (FOOT && !kiosk) {
 }
 /* the phone app's back button closes an open panel first (PixelSheet.close(): true when one was), the topmost first; the page
    tells the app whether one is shown ({sheet}), so that the button knows (pixel-mobile src/plugs.ts) */
-const SHEETS = [['#exos', () => PixelExos.panel(false)], ['#nour', () => PixelNourrir.panel(false)], ['#bout', () => PixelBoutique.panel(false)], ['.car-sheet', () => PixelCaractere.close()],
+const SHEETS = [['#exos', () => PixelExos.panel(false)], ['#nour', () => PixelNourrir.panel(false)], ['.car-sheet', () => PixelCaractere.close()],
   ['#amis', () => PixelAmis.panel(false)]];
 SHEETS.push(['#souv', () => PixelSouvenirs.back()]);   // souvenirs.js: its full screen photo first, then the sheet
-SHEETS.push(['.look-sheet', () => PixelLook.close()]);                           // « Son look » (look.js)
+SHEETS.push(['#reveil', () => PixelReveil.panel(false)], ['#compTimer', () => companion.closeTimer()]);
 SHEETS.push(['.hab-sheet', () => PixelHabitudes.panel(false)]);                     // « Ses habitudes » (habitudes.js)
 const openSheets = () => SHEETS.filter(([q]) => { const e = document.querySelector(q); return !!e && !e.hidden && e.getClientRects().length > 0; });
 let sheetTold = null;                                 // what the app was last told
@@ -266,6 +298,11 @@ cv.addEventListener('pointerup', e => {
   if (POCHE && POCHE.up(p)) return;                  // Pixel de poche: only his face, no swipe nor quick menu
   // swipe down opens the quick menu (from the top edge even while petting Pixel), swipe up closes it
   const vertical = Math.abs(dy) > 90 && Math.abs(dy) > 1.5 * Math.abs(dx), across = Math.abs(dx) > 90 && Math.abs(dx) > 2 * Math.abs(dy);
+  if (companion?.active) {
+    if (vertical) { L.petted = false; toApp({ menu: true }); return; }
+    if (!across) { Screens.hit(p.x, p.y); companion.hint(); }
+    return;
+  }
   if (Screens.menuOpen) { if ((vertical && dy < 0) || (across && dx > 0)) Screens.menu(false); else if (!vertical && Math.abs(dx) < 20 && Math.abs(dy) < 20) Screens.hit(p.x, p.y); return; }
   if (vertical && window.PixelNourrir && PixelNourrir.swipe(dy, down0y)) return;   // Nourrir: a swipe up from the bottom edge brings his food tray, down puts it away
   if (vertical && dy > 0 && (!L.petted || down0y < 120)) { L.petted = false; Screens.menu(true); return; }
@@ -383,7 +420,18 @@ function castRender() {                                     // what is on his sc
   }));
 }
 
+const companion = !kiosk && window.ReactNativeWebView ? window.PixelCompanion : null;
+if (companion) {
+  companion.init({ send, menu: () => toApp({ menu: true }), activate() {
+    L.scr = 'visage';
+    if (document.body.dataset.mode !== 'both') setMode('both');
+    tellPanels();
+  } });
+  if (window.PIXEL_COMPANION) companion.start();
+}
+tellPanels();
 buildOsk();
 connect();
+if (companion && window.PIXEL_LANDSCAPE) POCHE?.enter('fixe'); // render the correct layout on the first frame
 Screens.start();
 })();

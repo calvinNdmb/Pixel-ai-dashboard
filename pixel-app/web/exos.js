@@ -12,7 +12,7 @@
    - « Exos de maths » on the Pi's screen (its Exos button: web/dock.js): what to do, as the phone's panel has it (one
      exercise, a series of 5, the 60 s challenge, a riddle, a table); the exercise chosen takes its place.
    - On a phone (app.js's page, not the kiosk): an « Exos » button under the keys opens a panel (exos.css): start buttons,
-     the question with its choices and a keypad, the hint, the correction, the scores and the settings.
+     the question with a choice of two input methods, the hint, the correction, the scores and the settings.
    Loaded after screens.js and before app.js. Nothing changes until an exercise is opened. */
 window.PixelExos = (() => {
 const Sc = typeof Screens !== 'undefined' ? Screens : null; if (!Sc || !Sc.addon) return null;
@@ -43,7 +43,7 @@ function state(p) {
   const first = !P; P = p; E = p.exos || null;
   const c = cur();
   if (c && c.id !== V.cur) { V.cur = c.id; V.buf = ''; V.nudged = false; V.pressed = -1; V.exoAt = Date.now(); }
-  if (!c) V.cur = -1;
+  if (!c) { V.cur = -1; padOn = false; }
   const last = E && E.last;
   if (last && last.id !== V.lastId) { if (!first && c && c.mode === 'chrono') V.flash = { ok: last.ok, answer: last.answer, at: nowMs() }; V.lastId = last.id; }
   const ev = E && E.ev;
@@ -281,7 +281,7 @@ function submit() {
 addEventListener('keydown', e => {
   const c = cur();
   if (!c || L.scr !== 'visage' || L.boot >= 0 || castOn() || e.ctrlKey || e.metaKey || e.altKey || !visible()) return;
-  const t = e.target; if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]')) return;
+  const t = e.target; if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], #exos button, #exos summary')) return;
   const q = c.etat === 'question', key = e.key;
   let done = true;
   if (q && /^[0-9]$/.test(key)) { if (c.clavier === '' && key >= '1' && key <= '4') choose(+key - 1); else if (V.buf.length < 8) V.buf += key; }
@@ -300,7 +300,7 @@ addEventListener('keydown', e => {
 
 /* ---------- the phone: the « Exos » panel ---------- */
 const $el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
-let panel = null, goBtn = null, shown = '', shownStats = '', padBuf = '', chronoT = 0;
+let panel = null, goBtn = null, shown = '', shownStats = '', padBuf = '', padOn = false, chronoT = 0;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 function mountPanel() {
   const foot = document.querySelector('.kb .kfoot > span'); if (!foot || kioskPage || panel) return;
@@ -316,18 +316,35 @@ function mountPanel() {
   const cours = $el('div', 'ex-body ex-cours'); cours.id = 'exCours'; cours.hidden = true;   // « Mes cours » (web/cours.js), with a Pi
   panel.append(head, body, cours, more);
   document.querySelector('.kb').after(panel);
-  if (store.get('pixel.exos.open') === '1') togglePanel(true);
+  if (!window.PIXEL_COMPANION && store.get('pixel.exos.open') === '1') togglePanel(true);
   panelState();
 }
-function togglePanel(on) {
+function togglePanel(on, directPhoto = false) {
   if (!panel) return;
   const v = on == null ? panel.hidden : !!on;
+  if (v && window.PIXEL_LANDSCAPE) {
+    // The Android home has separate Maths and Photo entries. Reopening Maths
+    // must not take the child straight back into the previous photo editor.
+    if (!directPhoto && !cur()) window.PixelCours?.closeExercises?.();
+    const close = panel.querySelector('.ex-x');
+    close.textContent = 'Fermer';
+    close.setAttribute('aria-label', 'Fermer');
+    panel.classList.add('ex-app');
+    panel.classList.toggle('ex-direct', directPhoto);
+  }
   panel.hidden = !v; goBtn.setAttribute('aria-expanded', String(v)); store.set('pixel.exos.open', v ? '1' : '0');
   if (!v) clearInterval(chronoT);                          // the challenge's clock stops with the panel; it starts again when it opens
   if (v) { shown = ''; shownStats = ''; panelState(); panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 }
 function btn(text, fn, cls) { const b = $el('button', cls || null, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
 const go = args => () => { send('exos.nouveau', args); padBuf = ''; };
+function photo() {
+  if (!panel || !window.PixelCours) return false;
+  if (panel.hidden) togglePanel(true, true);
+  // An exercise in progress (possibly started on the Pi) can only be stopped explicitly.
+  if (!cur() && (P?.cours || window.PIXEL_LOCAL)) PixelCours.openExercises();
+  return true;
+}
 function panelState() {
   if (!panel) return;
   const c = cur();
@@ -335,7 +352,7 @@ function panelState() {
   if (goBtn.textContent !== (c && panel.hidden ? 'Exos •' : 'Exos')) goBtn.textContent = c && panel.hidden ? 'Exos •' : 'Exos';
   if (panel.hidden || !E) return;
   const st = E.stats, goal = st.objectif || 5, done = st.aujourdhui || 0;
-  const day = document.getElementById('exDay'), dtext = `${'★'.repeat(Math.min(done, goal, 10))}${'☆'.repeat(Math.max(0, Math.min(goal, 10) - done))} ${done}/${goal}`;
+  const day = document.getElementById('exDay'), dtext = window.PIXEL_LANDSCAPE ? `Aujourd’hui  ${done} / ${goal}` : `★ ${done}/${goal}`;
   if (day.textContent !== dtext) { day.textContent = dtext; day.title = `Aujourd'hui : ${done} exo${done > 1 ? 's' : ''} sur ${goal}`; }
   const key = JSON.stringify(c ? [c.id, c.etat, c.tries, c.hint, c.faux, c.elimine, c.plus, c.ok, c.mode === 'chrono' ? 0 : c.i] : null);
   if (key !== shown) { shown = key; if (!c || c.id !== (renderBody.id || -1)) padBuf = ''; renderBody(c); }
@@ -344,19 +361,26 @@ function panelState() {
 }
 function renderBody(c) {
   const body = document.getElementById('exBody'), out = [];
+  if (window.PIXEL_LANDSCAPE) panel.scrollTop = 0;
   const again = () => btn(c.similaires ? 'Nouvelle série' : 'Encore', () => send('exos.encore'), 'main');
   renderBody.id = c ? c.id : -1;
   clearInterval(chronoT);
+  document.getElementById('exMore').hidden = !!c;
   if (!c) {
-    const big = $el('div', 'ex-big');
-    big.append(btn('Calcul mental', go(CALCUL)), btn('Un exo', go({ mode: 'exo' })), btn('Série de 5', go({ mode: 'serie', n: 5 })), btn('Défi chrono', go({ mode: 'chrono' })), btn('Une énigme', go({ kind: 'enigme' })));
+    const big = $el('div', 'ex-home');
     if (window.PixelCours && (P.cours || window.PIXEL_LOCAL)) {
-      const photo = btn('Exercices similaires', () => PixelCours.openExercises(), 'main');
-      photo.id = 'exPhotoGo'; big.append(photo);
+      const snap = btn('Photographier un exo', photo, 'main');
+      snap.id = 'exPhotoGo'; big.append(snap);
     }
+    const quick = btn('Défi express', go({ mode: 'serie', n: 5 }));
+    quick.id = 'exQuick'; quick.append($el('span', 'ex-quick-count', '5 questions')); big.append(quick);
+    const themes = $el('details', 'ex-themes'), modes = $el('div', 'ex-big');
+    modes.append(btn('Un exo', go({ mode: 'exo' })), btn('Calcul mental', go(CALCUL)),
+      btn('Défi chrono', go({ mode: 'chrono' })), btn('Une énigme', go({ kind: 'enigme' })));
     const tables = $el('div', 'ex-chips'); for (let n = 2; n <= 10; n++) tables.append(btn(`× ${n}`, go({ mode: 'table', table: n }), 'chip'));
     const kinds = $el('div', 'ex-chips'); for (const kd of E.kinds || []) kinds.append(btn(kd.label, go({ kind: kd.id }), 'chip'));
-    out.push(big, $el('h3', null, 'Les tables'), tables, $el('h3', null, 'Un type d’exo'), kinds);
+    themes.append($el('summary', null, 'Choisir un thème'), modes, $el('h3', null, 'Les tables'), tables, $el('h3', null, 'Un type d’exo'), kinds);
+    out.push(big, themes);
   } else if (c.etat === 'bilan') {
     const chrono = c.mode === 'chrono', box = $el('div', 'ex-result ok');
     box.append($el('p', 'ex-verdict', chrono ? 'Temps écoulé !' : c.kind === 'quiz' ? 'Quiz terminé !' : 'Série terminée !'), $el('p', 'ex-score', chrono ? `${c.bons} en une minute` : `${c.bons} / ${c.total}`));
@@ -399,10 +423,17 @@ function renderBody(c) {
         m.setAttribute('aria-label', 'Moins'); pad.append(m);
       }
       pad.append(btn('OK', () => { if (padBuf.trim()) { send('exos.repondre', { value: padBuf.trim(), id: c.id }); padBuf = ''; typed.textContent = ' '; } }, 'ok' + (neg ? ' half' : '')));
-      out.push(typed, pad);
+      const toggle = btn('', () => { padOn = !padOn; showInput(); }, 'ex-switch');
+      const showInput = () => {
+        ch.hidden = padOn;
+        typed.hidden = pad.hidden = !padOn;
+        toggle.textContent = padOn ? 'Voir les choix' : 'Taper ma réponse';
+      };
+      showInput();
+      out.push(typed, pad, toggle);
     }
     const act = $el('div', 'ex-actions');
-    const more = btn(c.hint ? 'Un autre indice' : 'Indice', () => send('exos.indice')); more.disabled = c.plus === false;   // again and again, until two answers are left
+    const more = btn(c.hint && !window.PIXEL_LANDSCAPE ? 'Un autre indice' : 'Indice', () => send('exos.indice')); more.disabled = c.plus === false;   // again and again, until two answers are left
     if (c.etat === 'question') act.append(more, btn('Passer', () => send('exos.passer', { id: c.id, etat: c.etat })), btn('Arrêter', () => send('exos.stop')));
     else if ((c.mode === 'serie' || c.mode === 'table') && c.i < c.n) act.append(btn('Suivant', () => send('exos.passer', { id: c.id, etat: c.etat }), 'main'), btn('Arrêter', () => send('exos.stop')));
     else act.append(again(), btn('Fini', () => send('exos.stop')));
@@ -459,6 +490,6 @@ return {
     const t = Date.now(); if (t - V.offerAt < 25 * 60000 || t - V.exoAt < 20 * 60000) return false;
     return Math.random() * 100 < 25 + 0.75 * trait('studieux');
   },
-  choose, panel: on => togglePanel(on), layout: { face: { x: FX, y: FY, w: FW, h: FH }, choices: CH.map(([x, y]) => ({ x, y, w: CW, h: CHH })) },
+  choose, photo, panel: on => togglePanel(on), layout: { face: { x: FX, y: FY, w: FW, h: FH }, choices: CH.map(([x, y]) => ({ x, y, w: CW, h: CHH })) },
 };
 })();

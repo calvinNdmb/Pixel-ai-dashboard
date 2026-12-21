@@ -13,7 +13,14 @@ type Events = { onNotif(n: PhoneNotif): void };
 
 declare class PixelNativeModule extends NativeModule<Events> {
   readonly version: string;
+  pickAgendaPhoto(): Promise<string | null>;                // one resized JPEG, null on cancellation
+  nextAlarmAt(): Promise<number>;                            // Android's next alarm, in ms since epoch, or 0
+  showAlarms(): Promise<boolean>;
+  setAlarm(hour: number, minute: number, days: number[]): Promise<boolean>; // java.util.Calendar, Sunday = 1, [] = once
   setPixel(url: string | null): Promise<void>;                 // Pixel's QR code address (http://pixel.local:8080/?t=<code>), or none
+}
+
+declare class NotificationModule extends PixelNativeModule {
   getNotif(): Promise<NotifSettings>;
   setNotifOn(on: boolean): Promise<void>;
   setNotifTitle(on: boolean): Promise<void>;
@@ -25,4 +32,7 @@ declare class PixelNativeModule extends NativeModule<Events> {
   sendTest(): Promise<TestResult>;                             // to his Pi, the way the listener sends (a Pi linked)
 }
 
-export default requireOptionalNativeModule<PixelNativeModule>('PixelNative');
+const pixel = requireOptionalNativeModule<PixelNativeModule>('PixelNative');
+export const notifications = pixel && 'getNotif' in pixel && typeof pixel.getNotif === 'function'
+  ? pixel as NotificationModule : null;
+export default pixel;

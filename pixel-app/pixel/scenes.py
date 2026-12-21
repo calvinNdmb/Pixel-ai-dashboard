@@ -31,6 +31,8 @@ SCENES = _read()
 BY_ID = {i: (label, group) for i, label, group in SCENES}
 IDS = [i for i, _, _ in SCENES]
 LIFE = [i for i, _, g in SCENES if g == "vie"]
+# The Lab still carries its old wardrobe packs. The dashboard and phone no longer load them.
+PLAYABLE = {i for i in IDS if not i.startswith(("boutique-", "look-"))}
 
 
 def _bare(k):
@@ -44,7 +46,7 @@ def _bare(k):
 # what people may type after "fais" or "joue": the id, the label, the label without its article
 WORDS = {}
 for _i, _label, _g in SCENES:
-    if _i.startswith("ami-"):                   # a friend's visit (pixel/amis.py): they need the friend, no words of their own
+    if _i not in PLAYABLE or _i.startswith("ami-"):  # a friend's visit needs the friend, no words of its own
         continue
     for _w in (_i, _i.replace("-", " "), _label):
         _k = anims.key(_w)

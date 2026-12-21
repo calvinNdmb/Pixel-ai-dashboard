@@ -21,7 +21,7 @@ window.PixelSimilaires = function ({ post, started }) {
 
   const root = make('section', 'ex-model'), sources = make('div', 'ex-chips ex-sources');
   const input = make('input', 'ex-titre'), description = make('p', 'ex-skill');
-  const go = button('Lancer la série', start, 'main'), keep = button('Garder ce modèle', bookmark);
+  const go = button('', start, 'main'), keep = button('Garder ce modèle', bookmark);
   const library = make('details', 'ex-library'), error = make('p', 'ex-why');
   let active = null, serial = 0, timer, starting = false, uncertain = false;
   let saved = [];
@@ -33,7 +33,8 @@ window.PixelSimilaires = function ({ post, started }) {
   input.id = 'exExpression'; input.placeholder = '38 + 27'; input.maxLength = 80;
   input.autocomplete = 'off'; input.spellcheck = false;
   input.addEventListener('input', () => { uncertain = false; check(300); });
-  const label = make('label', null, 'Calcul à reproduire');
+  const manual = window.PIXEL_LANDSCAPE ? 'Ou écris ton calcul' : 'Ou tape ton calcul';
+  const label = make('label', null, manual);
   label.htmlFor = input.id;
   const settings = make('div', 'ex-options');
   settings.append(
@@ -42,19 +43,28 @@ window.PixelSimilaires = function ({ post, started }) {
   );
   const autoNote = make('p', 'ex-note', 'La première série garde le niveau du modèle. La suivante s’adapte à tes réponses et aux indices utilisés.');
   autoNote.hidden = true;
-  const difficulty = settings.querySelector('#exDifficulty');
-  difficulty.onchange = () => { autoNote.hidden = difficulty.value !== 'auto'; };
+  const count = settings.querySelector('#exCount'), difficulty = settings.querySelector('#exDifficulty');
+  const options = make('details', 'ex-adjust'), summary = make('summary');
+  options.append(summary, settings, autoNote, keep);
+  function updateOptions() {
+    go.textContent = 'Lancer ' + count.value + (count.value === '1' ? ' exercice' : ' exercices');
+    summary.textContent = 'Options · ' + difficulty.selectedOptions[0].textContent;
+    autoNote.hidden = difficulty.value !== 'auto';
+  }
+  count.onchange = difficulty.onchange = updateOptions;
+  updateOptions();
   error.hidden = true; error.setAttribute('role', 'alert');
   go.id = 'exStartSeries'; go.disabled = keep.disabled = true;
   description.id = 'exSkill'; description.setAttribute('aria-live', 'polite'); input.setAttribute('aria-describedby', description.id);
   sources.setAttribute('aria-label', 'Calculs repérés');
-  const choices = make('p', 'ex-note', 'Choisis un calcul, puis vérifie les chiffres et le signe.');
+  const choices = make('p', 'ex-note', 'Choisis un calcul');
   choices.hidden = true;
-  root.append(choices, sources, label, input, description, settings, autoNote, error, go, keep, library);
+  root.append(choices, sources, label, input, description, error, go, options, library);
   renderLibrary();
 
   function report(message = '') { error.textContent = message; error.hidden = !message; }
   function sync() {
+    go.hidden = options.hidden = !input.value.trim();
     go.disabled = !active || starting;
     const kept = active && saved.includes(active.expression);
     keep.disabled = go.disabled || !!kept;
@@ -65,7 +75,7 @@ window.PixelSimilaires = function ({ post, started }) {
     clearTimeout(timer);
     const id = ++serial, expression = input.value.trim();
     active = null; report(); sync();
-    description.textContent = expression ? 'Vérification…' : 'Deux nombres entiers et un signe (+, −, × ou ÷). Division sans reste.';
+    description.textContent = expression ? 'Vérification…' : window.PIXEL_LANDSCAPE ? 'Utilise +, −, × ou ÷. Pixel changera les nombres.' : '';
     if (!expression) return;
     timer = setTimeout(async () => {
       try {
@@ -86,7 +96,8 @@ window.PixelSimilaires = function ({ post, started }) {
     input.value = expression; uncertain = incertain; check(0);
   }
   function choose(items) {
-    choices.hidden = !items.length;
+    choices.hidden = sources.hidden = items.length < 2;
+    label.textContent = items.length ? 'Vérifie le calcul' : manual;
     sources.replaceChildren();
     for (const { expression, incertain } of items) {
       const b = button(expression + (incertain ? ' ?' : ''), () => use(expression, incertain));
@@ -121,7 +132,7 @@ window.PixelSimilaires = function ({ post, started }) {
   async function start() {
     if (!active || starting) return;
     starting = true; sync(); report();
-    const data = { expression: active.expression, nombre: Number(settings.querySelector('#exCount').value), difficulte: difficulty.value };
+    const data = { expression: active.expression, nombre: Number(count.value), difficulte: difficulty.value };
     try {
       if (local) PixelLocal.similaires(data);
       else await post('serie', data);

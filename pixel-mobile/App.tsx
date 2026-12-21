@@ -1,16 +1,10 @@
-/* Pixel on your phone: Pixel's own page (his screen, his keys, the Pixel / Clavier / Les deux modes) in a full-screen app.
-   With no Pi linked, Pixel lives on the phone itself (src/LocalPixel.tsx): no QR code, no network needed. Linking his Pi is
-   optional (the menu's "Relier à mon Pixel": scan the QR code Pixel shows when you swipe left on his face). Its address and
-   your access code are kept in the phone's secure storage, and mirrored for the native parts (modules/pixel-native) that
-   work with the app closed: "Partager > Pixel" from any app, and the phone's notifications (off by default). Linked, the
-   app shows the Pi's page, and the phone's own Pixel whenever the Pi does not answer (src/Linked.tsx). On both pages, the
-   same native features (src/plugs.ts): the screen kept on in Pixel mode, Pixel de poche held sideways and full screen with
-   the phone's senses, and the menu's « Son caractère », « Le nourrir », « Exos de maths », which open his panels there.
-   The back button closes a panel open on the page, goes back in the Pi's page, then opens the app's menu (src/PixelMenu.tsx);
-   once more, it leaves. */
+/* Pixel always opens in landscape. The top right shortcut, clock and Android back open the native menu.
+   Pixel lives locally unless a parent links a Pi. Both WebViews use the same plugs (src/plugs.ts).
+   Older Pis may still serve their own full control panel. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { NavigationBar } from 'expo-navigation-bar';
 import * as SecureStore from 'expo-secure-store';
 import { StatusBar } from 'expo-status-bar';
@@ -21,12 +15,18 @@ import { LAYER, useBack } from './src/back';
 import { Linked, type LinkedHandle, type PiLink } from './src/Linked';
 import { LocalPixel } from './src/LocalPixel';
 import { forgetPi, readHome, saveHome, takeLink, type Home } from './src/localStore';
+import { Bus } from './src/Bus';
+import { Agenda, needsIntroduction } from './src/Agenda';
 import { ClaudeKey } from './src/ClaudeKey';
 import { Notifs } from './src/Notifs';
+import { ParentGate } from './src/ParentGate';
+import { ScreenHeader } from './src/ScreenHeader';
+import { Reveil } from './src/Reveil';
 import { PixelMenu } from './src/PixelMenu';
 import { closeSheet, openPanel, showOnPhone, usePanels } from './src/plugs';
 import { usePoche } from './src/poche';
-import { C } from './src/theme';
+import { C, control, inputFrame, panel as frame, pixelText, primary } from './src/theme';
+import { useKeyboardLimit } from './src/keyboard';
 import { parseMessage, sameOrigin, usePlugs, webProps } from './src/webBridge';
 
 const KEY = 'pixel_url';                                       // what Pixel's QR code holds: http://pixel.local:8080/?t=<code>
@@ -37,17 +37,32 @@ const LINK_MS = 120000;                                        // a link older t
 const isPixelUrl = (u: string) => /^https?:\/\/[^/\s?]+\/?\?t=[\w-]+$/.test(u.trim());
 const hostOf = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/?\?.*$/, '');
 const mirror = (u: string | null) => { PixelNative?.setPixel(u).catch(() => {}); };   // for the share screen and the notifications
-type Panel = 'none' | 'menu' | 'notifs' | 'cle';
+type Panel = 'none' | 'menu' | 'dayMenu' | 'bus' | 'homework' | 'agendaIntro' | 'agenda' | 'notifs' | 'cle' | 'reveil' | 'linkGate';
 
 export default function App() {
+  const keyboardLimit = useKeyboardLimit();
   const [url, setUrl] = useState<string | null | undefined>(undefined);   // undefined: reading it, null: no Pi linked
   const [home, setHome] = useState<Home>('pi');                          // linked: Pixel on the Pi, or on the phone (the menu's choice)
   const [setup, setSetup] = useState(false), [panel, setPanel] = useState<Panel>('none'), [seen, setSeen] = useState<'pi' | 'phone'>('phone');
+  const [linkDraft, setLinkDraft] = useState<string>();
+  const requestLink = useCallback((draft?: string) => {
+    setLinkDraft(draft); setPanel('linkGate');
+  }, []);
   const poche = usePoche();                                              // Pixel de poche: no system bars, the edges in his theme's colour
-  const panels = usePanels();                                            // Caractère, Nourrir, Exos: the page shown has them (plugs.ts)
+  const panels = usePanels();                                            // Caractère, Photo, Exos: the page shown has them (plugs.ts)
   const linked = useRef<LinkedHandle>(null);                             // "Mon Pixel (Pi)" while the phone's Pixel stands in: try him now
   useEffect(() => {
-    Promise.all([SecureStore.getItemAsync(KEY).catch(() => null), readHome()]).then(([u, h]) => { setHome(h); setUrl(u); mirror(u); });
+    // The manifest covers launch. Permit either horizontal direction, including on return from Camera.
+    const landscape = () => ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
+    landscape();
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') landscape(); });
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    Promise.all([SecureStore.getItemAsync(KEY).catch(() => null), readHome(), needsIntroduction()]).then(([u, h, intro]) => {
+      setHome(h); setUrl(u); mirror(u);
+      if (intro) setPanel(current => current === 'none' ? 'agendaIntro' : current);
+    });
   }, []);
   const save = useCallback(async (u: string) => {
     await SecureStore.setItemAsync(KEY, u.trim()); mirror(u.trim()); await saveHome('pi'); setHome('pi'); setUrl(u.trim()); setSetup(false);
@@ -56,24 +71,34 @@ export default function App() {
     let alive = true;
     const ask = async (u?: string | null, fresh = false) => {            // each link once, and only a fresh one
       const tag = NFC_URL.exec(u ?? '');
-      if (tag) {                                                         // the phone touched Pixel's tag: the app is open; with a code on it and no Pi linked, it links
+      if (tag) {                                                         // the phone touched Pixel's tag: the app is open; let a parent confirm the proposed link
         if (!tag[2] || (await SecureStore.getItemAsync(KEY).catch(() => null))) return;
         if (!fresh && (await SecureStore.getItemAsync(NFC_OFF).catch(() => null)) === u) return;   // the launch that brought it may be given again
-        if (alive) save(`${tag[1]}/?t=${tag[2]}`);
+        if (alive) requestLink(`${tag[1]}/?t=${tag[2]}`);
         return;
       }
       const at = Number(LINK_URL.exec(u ?? '')?.[1]);
       if (!at || Math.abs(Date.now() - at) > LINK_MS || !(await takeLink(at)) || !alive) return;
-      setPanel('none'); setSetup(true);
+      requestLink();
     };
     Linking.getInitialURL().then(ask, () => {});
     const sub = Linking.addEventListener('url', e => ask(e.url, true));
     return () => { alive = false; sub.remove(); };
-  }, [save]);
+  }, [requestLink]);
   const forget = useCallback(async () => {
     const u = await SecureStore.getItemAsync(KEY).catch(() => null), m = /^(https?:\/\/[^/\s?#]+)\/?\?t=([\w-]+)$/.exec(u ?? '');
     if (m) await SecureStore.setItemAsync(NFC_OFF, `${m[1]}/nfc?t=${m[2]}`).catch(() => {});
     await SecureStore.deleteItemAsync(KEY); mirror(null); forgetPi(); setHome('pi'); setUrl(null);
+  }, []);
+  // Don't leave a key editor or unlocked pairing page on screen after switching apps.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => {
+      if (state !== 'background') return;
+      setSetup(false);
+      setLinkDraft(undefined);
+      setPanel(current => ['cle', 'notifs', 'linkGate'].includes(current) ? 'none' : current);
+    });
+    return () => sub.remove();
   }, []);
   const goHome = useCallback((h: Home) => { setHome(h); saveHome(h); }, []);
   const openMenu = useCallback(() => setPanel('menu'), []);
@@ -85,31 +110,56 @@ export default function App() {
   const piUrl = url && home === 'pi' ? url : null;                       // linked, and Pixel lives on the Pi
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
-      {poche.on ? <><StatusBar hidden /><NavigationBar hidden /></> : null}
-      <SafeAreaView style={[s.fill, poche.on && poche.bg ? { backgroundColor: poche.bg } : null]}>
-        {url === undefined ? <ActivityIndicator style={s.fill} color={C.green} />
-          : setup ? <Setup onDone={save} onCancel={() => setSetup(false)} />
-          : piUrl ? <Linked ref={linked} url={piUrl} Page={PixelPage} hold={panel !== 'none'} onMenu={openMenu} onRelink={() => setSetup(true)} onWhere={setSeen} />
-          : <LocalPixel onMenu={openMenu} />}
-        {panel === 'menu' && !setup && url !== undefined ? (
-          <PixelMenu where={piUrl ? (seen === 'phone' ? 'fallback' : 'pi') : 'phone'} host={url ? hostOf(url) : null} onClose={closePanel}
-            onPi={() => (home === 'pi' ? linked.current?.retry() : goHome('pi'))} onPhone={() => goHome('phone')} onLink={() => setSetup(true)} onForget={forget}
-            onNotifs={() => setPanel('notifs')} onKey={() => setPanel('cle')} panels={poche.on ? [] : panels} onPanel={openPanel} />
+      <StatusBar hidden />
+      <NavigationBar hidden />
+      <View style={[s.fill, { maxHeight: keyboardLimit }]}>
+        {/* The face paints behind a side cutout. The touch controls keep their own safe margins. */}
+        <SafeAreaView edges={poche.on && !setup ? ['top', 'bottom'] : undefined}
+          style={[s.fill, poche.on && poche.bg ? { backgroundColor: poche.bg } : null]}>
+          {url === undefined ? <ActivityIndicator style={s.fill} color={C.green} />
+            : setup ? <Setup compact={keyboardLimit !== undefined} initial={linkDraft} onDone={save} onCancel={() => { setSetup(false); openMenu(); }} />
+            : piUrl ? <Linked ref={linked} url={piUrl} Page={PixelPage} hold={panel !== 'none'} onMenu={openMenu} onRelink={() => requestLink()} onWhere={setSeen} />
+            : <LocalPixel onMenu={openMenu} />}
+        </SafeAreaView>
+        {panel !== 'none' && !setup && url !== undefined ? (
+          <SafeAreaView style={s.cover}>
+            <View style={s.fill}>
+              {(panel === 'menu' || panel === 'dayMenu') ? (
+                <PixelMenu initial={panel === 'dayMenu' ? 'day' : 'home'} where={piUrl ? (seen === 'phone' ? 'fallback' : 'pi') : 'phone'} host={url ? hostOf(url) : null} onClose={closePanel}
+                  onPi={() => (home === 'pi' ? linked.current?.retry() : goHome('pi'))} onPhone={() => goHome('phone')} onLink={() => { setLinkDraft(undefined); setSetup(true); }} onAgenda={() => setPanel('agenda')}
+                  onBus={() => setPanel('bus')} onHomework={() => setPanel('homework')} onAlarm={() => setPanel('reveil')} onForget={forget}
+                  onNotifs={() => setPanel('notifs')} onKey={() => setPanel('cle')} panels={panels} onPanel={openPanel} />
+              ) : null}
+              {panel === 'linkGate' ? <View style={s.cover}><ParentGate onClose={closePanel} onUnlock={() => { closePanel(); setSetup(true); }} /></View> : null}
+              {panel === 'bus' ? <View style={s.cover}><Bus onClose={() => setPanel('dayMenu')} /></View> : null}
+              {(panel === 'agenda' || panel === 'agendaIntro' || panel === 'homework') ? (
+                <View style={s.cover}>
+                  <Agenda initial={panel === 'agendaIntro'} homeworkOnly={panel === 'homework'}
+                    onMaths={panels.includes('exos') ? () => { closePanel(); openPanel('exos'); } : undefined}
+                    onClose={() => setPanel(panel === 'agendaIntro' ? 'none' : panel === 'homework' ? 'menu' : 'dayMenu')} />
+                </View>
+              ) : null}
+              {panel === 'reveil' ? <View style={s.cover}><Reveil onClose={() => setPanel('dayMenu')} /></View> : null}
+              {panel === 'notifs' ? <View style={s.cover}><Notifs linked={!!url} onClose={closePanel} onLocalTest={localTest} /></View> : null}
+              {panel === 'cle' ? <View style={s.cover}><ClaudeKey onClose={openMenu} /></View> : null}
+            </View>
+          </SafeAreaView>
         ) : null}
-        {panel === 'notifs' && !setup ? <View style={s.cover}><Notifs linked={!!url} onClose={closePanel} onLocalTest={localTest} /></View> : null}
-        {panel === 'cle' && !setup ? <View style={s.cover}><ClaudeKey onClose={closePanel} /></View> : null}
-      </SafeAreaView>
+      </View>
     </SafeAreaProvider>
   );
 }
 
 /* linking the Pi (the menu's "Relier à mon Pixel"): scan Pixel's QR code, or type his address */
-function Setup({ onDone, onCancel }: { onDone: (u: string) => void; onCancel: () => void }) {
+function Setup({ initial, onDone, onCancel, compact }: { compact: boolean; initial?: string; onDone: (u: string) => void; onCancel: () => void }) {
   const [perm, ask] = useCameraPermissions();
   const [scan, setScan] = useState(false);
-  const [typed, setTyped] = useState('http://pixel.local:8080/?t=');
+  const [typed, setTyped] = useState(initial ?? 'http://pixel.local:8080/?t=');
+  const [focused, setFocused] = useState(false);
   const done = useRef(false);
+  const valid = isPixelUrl(typed);
+  const denied = perm && !perm.granted && !perm.canAskAgain;
+  const submit = () => { if (valid) onDone(typed); };
   useBack(LAYER.setup, () => { if (scan) setScan(false); else onCancel(); });
   if (scan && perm?.granted) {
     return (
@@ -117,27 +167,46 @@ function Setup({ onDone, onCancel }: { onDone: (u: string) => void; onCancel: ()
         <CameraView style={s.fill} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
           onBarcodeScanned={r => { if (!done.current && isPixelUrl(r.data)) { done.current = true; onDone(r.data); } }} />
         <View style={s.scanHint}>
-          <Text style={s.text}>Vise le QR code affiché par Pixel</Text>
-          <Pressable style={s.btnGhost} onPress={() => setScan(false)}><Text style={s.btnGhostText}>Annuler</Text></Pressable>
+          <Text style={s.scanText}>Visez le QR code affiché par Pixel.</Text>
+          <Pressable style={s.cancelScan} onPress={() => setScan(false)} accessibilityRole="button">
+            <Text style={s.altText}>Annuler</Text>
+          </Pressable>
         </View>
       </View>
     );
   }
   return (
-    <View style={[s.fill, s.center]}>
-      <Text style={s.title}>PIXEL</Text>
-      <Text style={s.text}>Sur l’écran de ton Pi, glisse vers la gauche sur le visage de Pixel : il affiche un QR code. Scanne-le pour relier ce téléphone à ton Pixel.</Text>
-      <Pressable style={s.btn} onPress={async () => { if (perm?.granted || (await ask()).granted) setScan(true); }}>
-        <Text style={s.btnText}>Scanner le QR code</Text>
-      </Pressable>
-      {perm && !perm.granted && !perm.canAskAgain
-        ? <Text style={s.small}>L’appareil photo est refusé : autorise-le dans les réglages du téléphone, ou tape l’adresse.</Text> : null}
-      <Text style={[s.small, s.gapTop]}>Ou tape son adresse complète, avec le code après ?t= :</Text>
-      <TextInput style={s.input} value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-      <Pressable style={[s.btnGhost, !isPixelUrl(typed) && s.off]} disabled={!isPixelUrl(typed)} onPress={() => onDone(typed)}>
-        <Text style={s.btnGhostText}>Valider</Text>
-      </Pressable>
-      <Pressable style={[s.btnGhost, s.gapTop]} onPress={onCancel}><Text style={s.btnGhostText}>Retour à Pixel</Text></Pressable>
+    <View style={s.fill}>
+      <ScrollView contentContainerStyle={s.setupPage} keyboardShouldPersistTaps="handled" bounces={false}>
+        {!compact && <ScreenHeader title="Relier le téléphone au Pi" onBack={onCancel} />}
+        <View style={s.setupBody}>
+          <View style={s.columns}>
+            <View style={[s.card, compact && s.hidden]}>
+              <Text style={s.heading} accessibilityRole="header">Avec le QR code</Text>
+              <Text style={[s.hint, denied && s.warning]} accessibilityLiveRegion="polite">
+                {denied ? 'Autorisez la caméra dans les réglages du téléphone ou saisissez l’adresse du Pi.'
+                  : 'Sur le Pi, glissez vers la gauche sur le visage de Pixel pour afficher le QR code.'}
+              </Text>
+              <Pressable style={({ pressed }) => [s.btn, pressed && s.dim]} accessibilityRole="button"
+                onPress={async () => { if (perm?.granted || (await ask()).granted) setScan(true); }}>
+                <Text style={s.btnText}>Scanner le QR code</Text>
+              </Pressable>
+            </View>
+            <View style={[s.card, compact && s.typing]}>
+              {!compact && <Text style={s.heading} accessibilityRole="header">Avec l’adresse du Pi</Text>}
+              {!compact && <Text style={s.hint}>Ajoutez le code après ?t=</Text>}
+              <TextInput style={[s.input, compact && s.grow, focused && s.focus]} value={typed} onChangeText={setTyped}
+                accessibilityLabel="Adresse complète du Pi avec le code" autoCapitalize="none" autoCorrect={false}
+                autoComplete="off" importantForAutofill="no" keyboardType="url" disableFullscreenUI
+                onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} returnKeyType="go" onSubmitEditing={submit} />
+              <Pressable style={({ pressed }) => [s.btn, s.alt, (!valid || pressed) && s.dim]} disabled={!valid}
+                accessibilityRole="button" accessibilityState={{ disabled: !valid }} onPress={submit}>
+                <Text style={s.altText}>Relier au Pi</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -149,12 +218,13 @@ function PixelPage({ url, link }: { url: string; link: PiLink }) {
   const plugs = usePlugs('pi', web, round);                       // the native features (src/plugs.ts), the same on both pages
   const poche = usePoche();
   useBack(LAYER.page, () => {
-    if (closeSheet(plugs.page)) return;                           // a panel open on it (Caractère, Nourrir, Exos): it closes
+    if (closeSheet(plugs.page)) return;                           // a panel open on it (Caractère, Photo, Exos): it closes
     if (!canGoBack.current) link.onMenu();                        // on Pixel's page: the app's menu
     else web.current?.goBack();
   });
   const onMessage = (e: WebViewMessageEvent) => {                 // the page says which mode is on, the Pixel de poche, whether the Pi answers, or that it has no access
     const m = sameOrigin(e.nativeEvent.url, url) ? parseMessage(e.nativeEvent.data) : null; if (!m) return;   // the Pi's own page only
+    if (m.menu === true) link.onMenu();
     link.onMessage(m); plugs.message(m);
   };
   return (
@@ -173,17 +243,26 @@ function PixelPage({ url, link }: { url: string; link: PiLink }) {
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: C.desk },
   web: { flex: 1, backgroundColor: C.desk },
-  center: { alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14 },
-  title: { color: C.plastic, fontSize: 28, fontWeight: '700', letterSpacing: 8, fontFamily: 'monospace' },
-  text: { color: C.plastic, fontSize: 16, lineHeight: 23, textAlign: 'center' },
-  small: { color: C.ink, fontSize: 13, textAlign: 'center' },
-  gapTop: { marginTop: 28 },
-  input: { alignSelf: 'stretch', borderWidth: 1, borderColor: C.ink, borderRadius: 10, color: C.green, fontFamily: 'monospace', paddingHorizontal: 12, paddingVertical: 10 },
-  btn: { backgroundColor: C.plastic, borderRadius: 999, paddingHorizontal: 22, paddingVertical: 12, marginTop: 6 },
-  btnText: { color: C.desk, fontSize: 16, fontWeight: '700' },
-  btnGhost: { borderColor: C.ink, borderWidth: 1, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 9 },
-  btnGhostText: { color: C.plastic, fontSize: 14, fontWeight: '600' },
-  off: { opacity: 0.4 },
-  scanHint: { position: 'absolute', left: 0, right: 0, bottom: 40, alignItems: 'center', gap: 12 },
+  setupPage: { flexGrow: 1 },
+  setupBody: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 },
+  columns: { flexDirection: 'row', width: '100%', maxWidth: 760, gap: 14 },
+  card: { ...frame, flex: 1, padding: 12, gap: 8 },
+  typing: { flexDirection: 'row', alignItems: 'center', padding: 6 },
+  hidden: { display: 'none' },
+  heading: { ...pixelText, color: C.blue, fontSize: 25 },
+  hint: { ...pixelText, flexGrow: 1, color: C.soft, fontSize: 20, lineHeight: 21 },
+  warning: { color: C.amber },
+  input: { ...pixelText, ...inputFrame, minHeight: 48, color: C.plastic, fontSize: 21, paddingHorizontal: 10, paddingVertical: 6 },
+  grow: { flex: 1 },
+  focus: { borderColor: C.green },
+  btn: { ...primary, minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10 },
+  btnText: { ...pixelText, color: C.desk, fontSize: 22, textAlign: 'center' },
+  alt: { ...control },
+  altText: { ...pixelText, color: C.green, fontSize: 22, textAlign: 'center' },
+  dim: { opacity: 0.52 },
+  scanHint: { position: 'absolute', left: 16, right: 16, bottom: 14, flexDirection: 'row', alignItems: 'center',
+    ...frame, gap: 12, paddingLeft: 18, paddingRight: 8, paddingVertical: 8 },
+  scanText: { ...pixelText, flex: 1, color: C.plastic, fontSize: 20, lineHeight: 22 },
+  cancelScan: { ...control, minHeight: 48, paddingHorizontal: 18, justifyContent: 'center' },
   cover: { ...StyleSheet.absoluteFill, backgroundColor: C.desk },
 });

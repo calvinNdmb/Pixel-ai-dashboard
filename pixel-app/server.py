@@ -20,7 +20,7 @@ import psutil
 import segno
 from aiohttp import WSMsgType, web
 
-from pixel import anims, commands, scenes, timer
+from pixel import anims, commands, reveil, scenes, timer
 from pixel.agenda import Agenda
 from pixel.airplay import AirPlay
 from pixel.cast import Cast, local_page
@@ -42,7 +42,6 @@ from pixel import nourrir                # Nourrir: his belly, his tastes, his m
 from pixel import exos                   # little math exercises (and riddles)
 from pixel import souvenirs, album       # his memories and your mood journal; his photo album (/api/album, /album/NAME)
 from pixel import amis                   # les amis de Pixel: visits from house to house, through a relay (docs/AMIS.md)
-from pixel import look                   # his look: eyes, colours, what he wears, the seasons' outfits, his pyjama
 from pixel import quiz                   # quizzes made to measure, written by a second Claude model
 from pixel import problemes              # word problems written ahead of time by Claude (Haiku), kept in reserve
 from pixel import cours                  # « Mes cours »: a lesson in photos, read by Claude, kept a week for quizzes on it
@@ -51,7 +50,6 @@ from pixel import habitudes              # his habits: his day (wake-up, nap, be
 from pixel import wifi                   # his Wi-Fi: the networks around him, joining one from his own screen (web/wifi.js)
 from pixel import nfc                    # the NFC tag's page (/nfc): a code on his screen, then the Wi-Fi and Claude's API key
 from pixel import voix                   # his ears: the microphone, words heard on the Pi (Vosk), then a command or Claude
-from pixel import boutique               # his shop: coins, accessories, what he wears
 
 HERE = Path(__file__).resolve().parent
 log = logging.getLogger("pixel")
@@ -59,8 +57,8 @@ log = logging.getLogger("pixel")
 # (agenda.import: 2 MiB at most, about 2.2 MiB once in JSON); any longer one closes that page's socket (it reconnects).
 WS_MAX = 3 * 1024 * 1024
 # The features of 1.3.0 start one by one: one that cannot start (a bug, a data folder it cannot use) is logged, and Pixel
-# starts without it (the others read them defensively: getattr(hub, "amis", None), hub.s.get("look")...).
-OPTIONAL = {"habitudes": ("habitudes",), "souvenirs": ("souvenirs", "humeur"), "album": ("album",), "amis": ("amis",), "look": ("look",)}
+# starts without it (the others read them defensively: getattr(hub, "amis", None)...).
+OPTIONAL = {"habitudes": ("habitudes",), "souvenirs": ("souvenirs", "humeur"), "album": ("album",), "amis": ("amis",)}
 
 
 def optional(hub, name, setup, *args):
@@ -160,7 +158,7 @@ def core_actions(hub, datadir):
     @hub.action("scene.play")
     async def scene_play(id):
         """One of Pixel's personality scenes (web/persona.js): the fish, the nap... Each screen plays it on the face."""
-        if id in scenes.BY_ID:
+        if id in scenes.PLAYABLE:
             hub.s["anim"] = None
             hub.s["scene"] = {"id": id, "t0": time.time() * 1000}
             hub.s["screen"] = "visage"
@@ -219,8 +217,6 @@ async def serve(args, cfg, datadir, token):
     exos.setup(hub, datadir)             # math exercises: the exos.* actions, data_dir/exos.json
     optional(hub, "souvenirs", souvenirs.setup, hub, datadir)   # souvenirs.* and humeur.*: souvenirs.json, humeur.json (after exos and nourrir: he reads them)
     optional(hub, "amis", amis.setup, hub, datadir)             # his friends: the amis.* actions, data_dir/amis.json, the relay once there is a friend
-    optional(hub, "look", look.setup, hub, datadir)             # « Son look »: the look.* actions, data_dir/look.json
-    boutique.setup(hub, datadir)         # his shop (data_dir/boutique.json): after « Son look », which wears what it sells
     port = args.port
     host = socket.gethostname()
     url = f"http://{host}.local:{port}/?t={token}"
@@ -240,6 +236,7 @@ async def serve(args, cfg, datadir, token):
     Codex(hub, cfg.get("codex", {}))
     optional(hub, "voix", voix.setup, hub, cfg.get("voix", {}))         # voix.toggle: the micro button of his screen (web/dock.js)
     tick = timer.setup(hub)
+    alarm = optional(hub, "reveil", reveil.setup, hub, datadir)
     deck = Deck(hub, cfg.get("streamdeck", {}))
     hub.s["settings"]["claude"] = claude.C["status"]
     cast = Cast(hub, cfg.get("cast", {}), datadir, token, qr_rows)     # photos, videos, texts and links from a phone
@@ -333,6 +330,8 @@ async def serve(args, cfg, datadir, token):
     jobs = [hub.broadcaster(), hub.every(1, system.sample), hub.every(5, hue.refresh), hub.every(1200, weather.refresh),
             hub.every(600, agenda.refresh), hub.every(0.25, tick), hub.every(10, deck.connect), hub.every(1, cast.tick), ytcast.run(),
             hub.every(1, ecran.tick), airplay.run()]
+    if alarm:
+        jobs.append(hub.every(1, alarm.tick))
     if wf:
         jobs.append(hub.every(10, wf.poll))             # is a network up, which Wi-Fi, the networks around him
     log.info("Pixel prêt. Écran : http://localhost:%s/?kiosk=1   Téléphone : %s", port, url)

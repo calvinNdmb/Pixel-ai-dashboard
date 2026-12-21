@@ -1,11 +1,11 @@
 """His look (« Son look »), the server's side (pixel/look.py): the catalogue, cleaning, the changes (look.set and its friends),
 the seasons and the night with a fixed clock, saving (look.json, « Remettre comme avant »), the typed commands, Claude's
-set_look tool and what get_status says.
+retired set_look tool and the absence of the wardrobe in the dashboard and get_status.
 
     python3 tests/test_look.py        # the rules, then a demo server on port 8406 (a temporary data folder), started twice
     LOOK_PY_PORT=8407 python3 tests/test_look.py      # another port for the demo server
 
-The same rules in JavaScript (web/look.js: Pixel Lab, Pixel sans Pi, the screens) are compared with node, case by case.
+The same rules in JavaScript (web/look.js in Pixel Lab) are compared with node, case by case.
 How he looks in the six themes, the panel, the lab: tests/test_look.js (Chromium).
 """
 import asyncio
@@ -288,9 +288,10 @@ def rules():
     ok("…a broken « porte » never breaks it", W[5].startswith("Tu as des yeux ronds. Tu portes une citrouille") and W[6] == "Il a des yeux ronds. Il porte des antennes.")
 
     # Claude
-    tool = next((t for t in TOOLS if t["name"] == "set_look"), None)
+    ok("set_look is unavailable to Claude", not any(t["name"] == "set_look" for t in TOOLS) and check("set_look", {"yeux": "chat"}))
+    tool = L.TOOL
     p = tool and tool["input_schema"]["properties"]
-    ok("Claude has a set_look tool: every shape, colour, item and outfit, nothing else allowed",
+    ok("the archived set_look tool: every shape, colour, item and outfit, nothing else allowed",
        bool(tool) and p["yeux"]["enum"] == list(L.SHAPES) and p["couleur_yeux"]["enum"] == L.EYE_COLORS and p["couleur_joues"]["enum"] == L.CHEEK_COLORS
        and p["porte"]["items"]["enum"] == list(L.ITEMS) and set(p["enleve"]["items"]["enum"]) == set(L.ITEMS) | {"lunettes", "tout"}
        and p["tenue"]["enum"] == list(L.TENUES) and tool["input_schema"]["additionalProperties"] is False and tool.get("eager_input_streaming")
@@ -298,8 +299,8 @@ def rules():
     good = [{"yeux": "chat"}, {"porte": ["chapeau", "noeud"]}, {"enleve": ["tout"]}, {"normal": True}, {"couleur_yeux": "arc", "couleur_joues": "rose"}, {"tenue": "hiver"}]
     bad = [{}, {"yeux": "laser"}, {"porte": "chapeau"}, {"porte": []}, {"porte": ["chapeau"] * 6}, {"enleve": ["x"]}, {"normal": False}, {"couleur_joues": "arc"},
            {"foo": 1}, {"tenue": 3}, {"yeux": ["chat"]}, {"porte": [{"a": 1}]}, "x", None, [1]]
-    ok("tool input checks (check()): valid ones pass, anything else is refused", all(check("set_look", a) is None for a in good) and all(check("set_look", a) for a in bad),
-       str([a for a in good if check("set_look", a)] + [a for a in bad if not check("set_look", a)]))
+    ok("tool input checks (check()): valid ones pass, anything else is refused", all(L.check_tool(a) is None for a in good) and all(L.check_tool(a) for a in bad),
+       str([a for a in good if L.check_tool(a)] + [a for a in bad if not L.check_tool(a)]))
     ok("Claude's tool does nothing without the feature", run(L.run_tool(Hub({}, demo=True), {"yeux": "chat"})) == "pas de look sur ce Pixel")
 
     # his scenes (web/scenes/look.js)
@@ -309,7 +310,8 @@ def rules():
                           for w in (i, i.replace("-", " "), label) for k in (anims.key(w), scenes._bare(anims.key(w)))}
     ok("his scenes' labels name no other pack's scene (scenes.py keeps the first)", not (words(True) & words(False)), str(words(True) & words(False)))
     ps = next(t for t in TOOLS if t["name"] == "play_scene")["input_schema"]["properties"]["scene"]["enum"]
-    ok("Claude's play_scene does not offer his reactions to a change (they need a reason)", not [i for i in ps if i.startswith("look-") and scenes.BY_ID[i][1] == "evt"])
+    ok("the Pi and Claude cannot play wardrobe reactions", not set(ps).intersection(own) and not scenes.PLAYABLE.intersection(own)
+       and all(not scenes.find(i) and check("play_scene", {"scene": i}) for i in own))
 
     # the same rules in JavaScript (web/look.js)
     J = js({"clean": CLEAN, "apply": APPLY, "season": [[d, m, f] for d, m, f in SEASON], "resolve": [[look, d, x] for look, d, x in RESOLVE],
@@ -333,7 +335,7 @@ def rules():
 
 
 class Rec:
-    """A hub with the real features (caractère, nourrir, exos, look, as server.py sets them up) and every other action only recorded."""
+    """A hub with the legacy wardrobe explicitly enabled, other actions recorded."""
     def __init__(self, datadir, now=lambda: FIX):
         self.hub = Hub({}, demo=True)
         self.hub.s["lights"]["rooms"] = [{"id": "0", "name": "Salon", "on": True, "bri": 80}]
@@ -366,7 +368,8 @@ def commands_saving_claude(J):
        {k: s[k] for k in L.SAVED} == L.DEFAULT and s["change"] is None and s["avant"] == 0 and s["porte"] == {**EMPTY, "nuit": False, "saison": None}
        and set(s) == set(L.SAVED) | {"porte", "change", "avant"})
 
-    # the phrases, through pixel/commands.py (nothing before him takes them; what is not his goes to Claude as before)
+    ok("the normal command parser never calls the wardrobe", R.cmd("mets ton chapeau") == [("chat.ask", {"text": "mets ton chapeau"})])
+    # Exercise the legacy parser directly, as the Lab does in JavaScript.
     real = {n: hub.actions[n] for n in ("look.set", "look.avant")}
 
     def spy(name):
@@ -379,13 +382,14 @@ def commands_saving_claude(J):
     py = [py_command(st, t) for t, st, _ in PHRASES]
     ok(f"look.py command(): {len(PHRASES)} phrases do what they should", py == [w for _, _, w in PHRASES],
        json.dumps([(t, p) for (t, _, w), p in zip(PHRASES, py) if p != w], ensure_ascii=False))
-    ok("…and the lab and Pixel sans Pi (web/look.js) answer them the same", J["cmd"] == [w for _, _, w in PHRASES],
+    ok("…and the lab (web/look.js) answers them the same", J["cmd"] == [w for _, _, w in PHRASES],
        json.dumps([(t, j) for (t, _, w), j in zip(PHRASES, J["cmd"]) if j != w], ensure_ascii=False))
     for text, state, want in PHRASES:
         K.L.update({k: v for k, v in snap_look(state).items() if k != "change"})
         K.history = [L.clean({})] * state.get("avant", 0)
         hub.s["toast"] = None
-        calls = R.cmd(text)
+        R.calls = []
+        calls = R.calls if run(L.run_command(hub, commands.norm(text), text)) else R.cmd(text)
         toast = (hub.s["toast"] or {}).get("msg", "")
         got = ("claude" if calls == [("chat.ask", {"text": text})] else "avant" if calls == [("look.avant", {})]
                else calls[0][1] if len(calls) == 1 and calls[0][0] == "look.set" else "toast" if not calls and "mets ton chapeau" in toast else calls)
@@ -400,7 +404,7 @@ def commands_saving_claude(J):
     R.cmd("sois grognon")
     ok("« sois grognon » still changes his character", hub.s["caractere"]["preset"] == "grognon")
     R.cmd("aide")
-    ok("« aide » names « mets ton chapeau » and « yeux de chat »", "mets ton chapeau" in hub.s["toast"]["msg"] and "yeux de chat" in hub.s["toast"]["msg"])
+    ok("« aide » no longer advertises accessories", all(s not in hub.s["toast"]["msg"] for s in ("mets ton chapeau", "yeux de chat", "achète le bonnet")))
     run(hub.dispatch("caractere.reset"))
 
     # look.set and its friends, through the hub
@@ -468,13 +472,14 @@ def commands_saving_claude(J):
 
     # Claude
     claude = Claude(hub, {})
-    out = run(claude.run_tool("set_look", {"yeux": "coeur", "couleur_yeux": "rose", "porte": ["couronne"]}))
-    ok(f"Claude's set_look changes his look and says so (« {out} »)", s["yeux"] == "coeur" and s["accessoires"]["tete"] == "couronne" and out.startswith("ok. Tu as des yeux en cœur roses")
+    ok("an old set_look call does nothing", run(claude.run_tool("set_look", {"yeux": "coeur"})) == "outil inconnu")
+    out = run(L.run_tool(hub, {"yeux": "coeur", "couleur_yeux": "rose", "porte": ["couronne"]}))
+    ok(f"the archived tool changes his look and says so (« {out} »)", s["yeux"] == "coeur" and s["accessoires"]["tete"] == "couronne" and out.startswith("ok. Tu as des yeux en cœur roses")
        and "une couronne" in out)
-    out = run(claude.run_tool("set_look", {"enleve": ["couronne", "tout"]}))
+    out = run(L.run_tool(hub, {"enleve": ["couronne", "tout"]}))
     ok("…« tout » takes everything off", s["accessoires"] == EMPTY)
     st = json.loads(run(claude.run_tool("get_status", {})))
-    ok(f"get_status tells Claude his look (« {st.get('look')} »)", st.get("look", "").startswith("Tu as des yeux en cœur roses"))
+    ok("get_status omits the wardrobe even on a legacy hub", "look" not in st)
     ok("get_status without the feature: no « look »", "look" not in Claude(Hub({}, demo=True), {}).status())
 
     # saving
@@ -553,31 +558,23 @@ async def through_the_server(first):
                 await pump(wait)
 
             await pump(0.5)
-            lk = lambda: state["look"]  # noqa: E731
+            ok("the dashboard omits the wardrobe, including after a restart", "screen" in state and "look" not in state)
             if first:
-                ok("the server's snapshot: « look », the look of every day, what he wears now", {k: lk()[k] for k in L.SAVED} == L.DEFAULT
-                   and set(lk()["porte"]) == set(L.SLOTS) | {"nuit", "saison"})
                 await act("screen.show", screen="meteo")
                 await act("look.set", yeux="etoile", couleur_yeux="arc", porte=["casquette"])
-                ok("look.set through the WebSocket: star eyes, a rainbow, a cap; his face comes up to show it",
-                   lk()["yeux"] == "etoile" and lk()["couleur_yeux"] == "arc" and lk()["accessoires"]["tete"] == "casquette" and lk()["change"]["quoi"] == "porte"
-                   and state["screen"] == "visage")
-                await act("cmd", text="mets ton nœud papillon")
-                await act("cmd", text="joues roses")
-                ok("typed commands reach him", lk()["accessoires"]["cou"] == "noeud" and lk()["couleur_joues"] == "rose")
-                await act("cmd", text="look ?")
-                ok("« look ? »: he says how he looks", "Il a des yeux en étoile arc-en-ciel et les joues roses" in (state.get("toast") or {}).get("msg", ""), str(state.get("toast")))
-            else:
-                ok("after a restart: the same look, « Remettre comme avant » still there", lk()["yeux"] == "etoile" and lk()["accessoires"]["cou"] == "noeud"
-                   and lk()["couleur_joues"] == "rose" and lk()["change"] is None and lk()["avant"] == 3, json.dumps(lk(), ensure_ascii=False))
-                await act("look.avant")
-                ok("…and it works", lk()["couleur_joues"] == "theme" and lk()["accessoires"]["cou"] == "noeud")
+                await act("scene.play", id="look-dodo")
+                ok("legacy wardrobe actions cannot dress him or switch screens", "look" not in state and state.get("screen") == "meteo" and not state.get("scene"))
+                await act("scene.play", id="poisson")
+                ok("his normal scenes still work", (state.get("scene") or {}).get("id") == "poisson" and state.get("screen") == "visage")
 
 
 if __name__ == "__main__":
     J = rules()
     commands_saving_claude(J)
     with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "look.json"
+        saved = json.dumps({"accessoires": {"tete": "casquette"}, "yeux": "lunettes", "nuit": True})
+        path.write_text(saved)
         for first in (True, False):
             srv = start_server(PORT, tmp)
             try:
@@ -585,5 +582,6 @@ if __name__ == "__main__":
             finally:
                 srv.terminate()
                 srv.wait()
+            ok("his previous look remains untouched on disk", path.read_text() == saved)
     print("\n%d failure(s)" % len(fails))
     sys.exit(1 if fails else 0)

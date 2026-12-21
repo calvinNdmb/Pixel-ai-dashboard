@@ -3,10 +3,9 @@
    - hears every snapshot (it wraps Screens.setState, so app.js and the lab need nothing): it gives the pack his belly, plays
      the meal ('nourrir-repas') on every screen when the server says he ate, and a rumble ('nourrir-faim') when his belly
      gets emptier: never at night, never within 20 min of another hint, never over another scene;
-   - on the Pi's touch screen and the Pixel de poche: his food tray. A small plate on the right edge of his face screen, just
-     above the bottom right corner (outside his face box PBOX: its touch zones, strokes and the long press stay as they were;
-     above the info line at y 440, which may run from x 20 to 780; off the lab's corner menus, the 64 px corners), or a
-     swipe up from the bottom edge (app.js), slides up a tray of the 24 foods; touch one and he eats it. A swipe down,
+   - on the Pi's touch screen and the Pixel de poche: his food tray. Tap his face to show the plate for four seconds,
+     on the right edge, outside the face box and clear of the clock. Tap the plate, or swipe up from the bottom edge
+     on the Pi, to slide up a tray of the 24 foods; touch one and he eats it. A swipe down,
      a touch above the tray, « Fermer » or 20 s untouched put it away. screens.js calls over(K) after drawing each screen,
      K being its own drawing helpers; the grid of drawings is drawn once into a canvas, then copied: cheap on the Pi;
    - on the phone (the app, not the Pi's screen nor the lab): a « Nourrir » button under the keys (by « Agendas ») opens a panel: his
@@ -16,6 +15,7 @@
 window.PixelNourrir = (() => {
 const Sc = typeof Screens !== 'undefined' ? Screens : null, PF = window.PixelFoods;
 if (!Sc || !PF) return null;
+if (window.PIXEL_LANDSCAPE) { PF.set({ on: false }); return null; }
 const L = Sc.local, PER = Sc.persona, W = 800, H = 480;
 const qs = new URLSearchParams(location.search), KIOSK = qs.has('kiosk'), LAB = !!window.PixelHub;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), out = x => 1 - (1 - clamp(x, 0, 1)) ** 3;
@@ -29,6 +29,7 @@ const set0 = Sc.setState, ss0 = Sc.setSend;
 Sc.setState = p => { set0(p); try { heard(p); } catch (e) { console.warn('Pixel: nourrir', e); } };
 Sc.setSend = fn => { send = fn; ss0(fn); };
 function heard(p) {
+  if (window.PIXEL_LANDSCAPE) { PF.set({ on: false }); return; }  // late Android injection
   const first = !P; P = p;
   const n = p && p.nourrir; PF.set(n);
   if (!n) { if (tray.open) closeTray(true); return panelDraw(); }
@@ -56,7 +57,7 @@ const feed = id => { if (!PF.BY[id]) return; send('nourrir.donner', { plat: id }
 
 /* ---------- the tray (the Pi's touch screen, the Pixel de poche, the lab) ---------- */
 const tray = { open: false, t: -1e9 }, TR = { x: 8, w: 784, h: 196, gx: 19, gy: 62, cell: 58, step: 64 }, HANDLE = { x: 736, y: 352, w: 64, h: 64 };
-const shown = () => !!(P && P.nourrir && P.nourrir.on) && L.scr === 'visage' && L.boot < 0 && !Sc.menuOpen && !L.sleepy
+const shown = () => !window.PIXEL_LANDSCAPE && !!(P && P.nourrir && P.nourrir.on) && L.scr === 'visage' && L.boot < 0 && !Sc.menuOpen && !L.sleepy
   && (L.kiosk || !!(window.PixelPoche && window.PixelPoche.on)) && !(PER && PER.state.cur === 'poche-part') && !above();   // not on the Pi's empty screen while he is in your pocket
 /* over his face screen, these come first: the quick menu (over everything, a cast too), a cast (pixel/cast.py: screens.js draws
    it instead, and does not call over()), and every add-on of screens.js's ORDER (an open exercise, a game, a friend's visit,
@@ -88,7 +89,7 @@ function over(K) {                  // screens.js, after each drawn screen
   if (!shown()) { if (tray.open) { tray.open = false; tray.t = -1e9; } return; }
   if (tray.open && r - Math.max(tray.t, L.inputAt || 0) > 20000) closeTray();      // left alone: it goes away
   const k = RM ? (tray.open ? 1 : 0) : tray.open ? out((r - tray.t) / 220) : 1 - out((r - tray.t) / 220);
-  if (k > 0) drawTray(K, k); else if (!L.sleepy) drawHandle(K);
+  if (k > 0) drawTray(K, k); else if (L.showShortcuts && !L.sleepy) drawHandle(K);
 }
 function drawHandle(K) {            // a small plate in the corner, a dot when he is hungry
   const X = K.X, T = K.T, c = T.c, n = P.nourrir, x = HANDLE.x + 8, y = HANDLE.y + 8, s = 48;
