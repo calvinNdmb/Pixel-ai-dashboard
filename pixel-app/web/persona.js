@@ -37,6 +37,7 @@ const A = { el: [34, 23], er: [66, 23], mouth: [48, 37], top: [48, 13], c: [48, 
 const SC = [], BY = {};
 function S(id, label, group, o) { const s = { id, label, group, w: 1, ...o }; SC.push(s); BY[id] = s; return s; }
 const L = (...lines) => lines;                                                          // lines to pick from
+const christmas = d => d.getMonth() === 11 && d.getDate() <= 25;
 // a line can also be a function of the scene's data (o): « Dans 10 min… », « Plus que 17 dodos avant Noël ! »
 function xmasLine() {
   const d = new Date(), t = new Date(d.getFullYear(), d.getMonth(), d.getDate()), n = Math.round((new Date(d.getFullYear(), 11, 25) - t) / 864e5);
@@ -122,7 +123,7 @@ S('reveille', 'Je dormais pas', 'retour', { dur: 3100, anim: [[0, 'reveil'], [90
 // the first time you come back on Christmas Eve, Christmas Day or New Year's Day
 S('joyeux-noel', 'Joyeux Noël', 'retour', { dur: 5400, side: true, anim: [[0, 'salut'], [2500, 'etoiles']], mood: 'excite',
   say: [[200, 2400, L('Joyeux Noël !', 'Ho ho ho ! Joyeux Noël !')], [2600, 5200, L('Le Père Noël est passé ?', 'Tu as eu des cadeaux ?', 'Vive le vent d’hiver !')]],
-  move: e => ({ y: e < 4400 ? jumps(e, 600, 30) : 0 }), props: (D, e) => { D.snow(e, 1 - seg(e, 4800, 5400)); if (e > 2500) D.stars(e - 2500); } });
+  move: e => ({ y: e < 4400 ? jumps(e, 600, 12) : 0 }), props: (D, e) => { D.snow(e, 1 - seg(e, 4800, 5400), 8); if (e > 2500) D.stars(e - 2500); } });
 S('bonne-annee', 'Bonne année', 'retour', { dur: 5000, side: true, anim: [[0, 'etoiles'], [2600, 'rire']], mood: 'excite',
   say: [[200, 2400, () => `Bonne année ${new Date().getFullYear()} !`], [2600, 4800, L('Plein de bonnes choses !', 'Que des pixels heureux !', 'Et une bonne santé !')]],
   move: e => ({ y: e < 3800 ? jumps(e, 500, 34) : 0 }), props: (D, e) => D.stars(e) });
@@ -233,7 +234,7 @@ S('nuit', 'Bâillements de nuit', 'vie', { quiet: true, dur: 7200, w: 6, when: c
 S('neige', 'La neige', 'vie', { dur: 9000, w: 4, side: true, when: c => c.xmas && !c.night, anim: [[0, 'curieux'], [2000, 'etoiles'], [6600, 'content']], mood: 'excite',
   say: [[400, 2000, L('Oh ! Il neige !', 'De la neige !', 'Regarde, il neige !')], [2300, 6400, () => xmasLine()], [6700, 8700, L('J’adore Noël !', 'Vivement les cadeaux !', 'Ho ho ho !')]],
   move: e => ({ y: e > 2000 && e < 6400 ? jumps(e - 2000, 700, 18) : 0, r: 0.05 * Math.sin(e / 700) * (1 - seg(e, 8000, 9000)) }),
-  props: (D, e) => D.snow(e, seg(e, 0, 900) * (1 - seg(e, 8200, 9000))) });
+  props: (D, e) => D.snow(e, seg(e, 0, 900) * (1 - seg(e, 8200, 9000)), 6) });
 
 // --- events ---
 S('noir', 'Dans le noir', 'evt', { dur: 4800, anim: [[0, 'panique'], [2600, 'timide']], mood: 'surpris',
@@ -568,6 +569,18 @@ function event(name, data = {}, ctx = {}) {
   start(pickd.id, { data: { ...data, event: name } });
   return pickd.id;
 }
+// A single Christmas greeting on the first quiet morning view, even after restarting the app.
+function christmasHello(d) {
+  if (!christmas(d) || d.getDate() !== 25 || d.getHours() < 5 || d.getHours() >= 12) return false;
+  const day = d.toDateString();
+  if (st.feteDay === day || carNight(d.getHours())) return false;
+  st.feteDay = day;
+  try {
+    if (localStorage.getItem('pixel.noel') === day) return false;
+    localStorage.setItem('pixel.noel', day);
+  } catch { /* the in-memory guard still works */ }
+  return true;
+}
 /* any input. info: { wake: true if it woke him up from his nap }. Returns the scene played, or '' */
 function input(info = {}) {
   const now = H.now(), gap = st.seen ? Date.now() - st.seen : 0, h = new Date().getHours();
@@ -577,10 +590,12 @@ function input(info = {}) {
   else if (gap >= 2 * 3600e3) id = 'manque';
   else if (gap >= 20 * 60e3) id = 'retour';
   else if (info.wake) id = 'reveille';
-  // the first hello of Christmas Eve, Christmas Day and New Year's Day is a special one
-  const d = new Date(), day = d.toDateString(), fete = d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25) ? 'joyeux-noel' : d.getMonth() === 0 && d.getDate() === 1 ? 'bonne-annee' : '';
-  if (id && id !== 'reveille' && fete && st.feteDay !== day) { st.feteDay = day; id = fete; }
-  if (id && !(st.cur && st.cur.sc.group === 'retour')) { start(id); st.annoy = 0; }
+  if (id && !(st.cur && st.cur.sc.group === 'retour')) {
+    const d = new Date(), day = d.toDateString();
+    if (id !== 'reveille' && christmasHello(d)) id = 'joyeux-noel';
+    else if (id !== 'reveille' && d.getMonth() === 0 && d.getDate() === 1 && st.feteDay !== day) { st.feteDay = day; id = 'bonne-annee'; }
+    start(id); st.annoy = 0;
+  }
   return id;
 }
 
@@ -633,8 +648,9 @@ function update(dt, ctx = {}) {
   }
   if (st.cur && st.cur.sc.sulk && CAR.k.sulk) carSulk(st.cur, now);              // a grumpy one sulks longer, a patient one shorter
   if (st.cur && st.cur.sc.group === 'vie' && ctx.canLive === false && !st.cur.forced) st.cur = null;   // something else needs his face
+  if (!st.cur && st.life && ctx.canLive && !ctx.rm && ctx.idle > 800 && christmasHello(d)) start('joyeux-noel');
   if (!st.cur && st.life && !ctx.rm && ctx.canLive && ctx.idle > Math.min(75000, st.every[0]) && now >= st.nextLife) {
-    const c = { wet: /pluie|orage|neige/.test(ctx.weather || ''), sunny: ctx.weather === 'soleil', day: hr >= 9 && hr < 19, night: carNight(hr), xmas: d.getMonth() === 11,
+    const c = { wet: /pluie|orage|neige/.test(ctx.weather || ''), sunny: ctx.weather === 'soleil', day: hr >= 9 && hr < 19, night: carNight(hr), xmas: christmas(d),
       meal: (hr === 12 || (hr === 19 && d.getMinutes() >= 30) || (hr === 13 && d.getMinutes() < 30)),
       h: hr, mn: d.getMinutes(), wd: d.getDay(), mo: d.getMonth(), dd: d.getDate(), kind: ctx.weather || '', date: d };   // wd 0 = Sunday, mo 0 = January
     const ok = LIFE.filter(s => (!s.when || s.when(c)) && !st.hist.includes(s.id) && (!c.night || s.quiet) && (!s.caractere || carAffinity(s) > 0));      // at night only the quiet ones (quiet: true)
@@ -700,7 +716,7 @@ function paint(box, m, fn) {                         // fn(D): props drawn with 
   }
   for (const f of crisp) { X.save(); try { f(X); } finally { X.restore(); } }       // text and signs: always sharp
 }
-/* what he wears, drawn after his face, scene or not: his Santa hat all December and in the Christmas scenes (only without
+/* what he wears, drawn after his face, scene or not: his Santa hat from December 1 to 25 (only without
    « Son look », web/look.js, which dresses him for the seasons itself), and the accessories bought in his shop
    (web/scenes/boutique.js PixelWardrobe), as « Son look » puts them on (web/boutique.js says which: setWear). An accessory on
    his head takes the Santa hat's place. head: where his head is in the face's grid ({dx, dy, rot, pu, pv}: the pack's own
@@ -708,7 +724,7 @@ function paint(box, m, fn) {                         // fn(D): props drawn with 
 let WEAR = [];
 const WD = () => (typeof window !== 'undefined' && window.PixelWardrobe) || null;
 const wearing = slot => { const w = WD(); return !!w && WEAR.some(id => w.BY[id] && (!slot || w.BY[id].slot === slot)); };
-const hatOn = () => (new Date().getMonth() === 11 || (!!st.cur && ['neige', 'joyeux-noel'].includes(st.cur.sc.id))) && !wearing('tete')
+const hatOn = () => christmas(new Date()) && !wearing('tete')
   && !(typeof window !== 'undefined' && window.PixelLook);
 function decor(box, m, head) {
   const santa = hatOn(), worn = wearing(); if (!santa && !worn) return;
@@ -739,10 +755,12 @@ function bubble(text, box, m, T, side) {
     left: { x: left.x - 24 - w, y: left.y - h / 2, tail: { x: left.x - 6, y: left.y, side: -1 } },
     below: { x: chin.x - w / 2, y: chin.y + 26, tail: { x: chin.x, y: chin.y + 6, side: 2 } },
   };
-  const fits = b => b.x >= 8 && b.x + w <= W - 8 && b.y >= 44 && b.y + h <= HT - 46;
+  const full = box.w >= 600, bottom = full ? 370 : HT - 46;   // leave room for the clock on the main face
+  const fits = b => b.x >= 8 && b.x + w <= W - 8 && b.y >= 44 && b.y + h <= bottom;
   let b = (side ? ['right', 'left', 'above', 'below'] : ['above', 'right', 'left', 'below']).map(k => spot[k]).find(fits);
   if (!b) b = { ...spot.above, y: Math.max(8, spot.above.y) };                 // no room anywhere: above him, over the header
-  let { x, y, tail } = b; x = clamp(x, 8, W - 8 - w); y = clamp(y, 8, HT - h - 46);
+  if (full && hatOn()) b = { x: W / 2 - w / 2, y: 8 };       // a short caption above the hat, clear of the pompom
+  let { x, y, tail } = b; x = clamp(x, 8, W - 8 - w); y = clamp(y, 8, bottom - h);
   if (top.y < -40 || top.y > HT + 120 || top.x < -200 || top.x > W + 200) { x = clamp(W / 2 - w / 2, 8, W - 8 - w); y = 70; tail = null; }   // he is off screen: the bubble stays in view
   if (tail) {
     X.fillStyle = c.bg; X.strokeStyle = c.fg; X.lineWidth = 2; X.beginPath();
@@ -849,20 +867,23 @@ function drawKit(g, box, m, c, U, T, pix, k = 1, crisp = []) {
       }
       g.globalAlpha = 1;
     },
-    snow(e, q = 1) {                                // snowflakes falling all over the screen
+    snow(e, q = 1, count = 18) {                    // snowflakes falling all over the screen
       g.globalAlpha = q; g.fillStyle = col.hi;
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < count; i++) {
         const speed = 34 + (i * 37 % 10) * 4, y = 44 + ((e / 1000) * speed + i * 53) % 440, x = (i * 97 + 31) % 780 + 10 + Math.sin(e / 700 + i) * 12;
         g.beginPath(); g.arc(x, y, Math.max(1.5, (0.5 + (i % 3) * 0.25) * U), 0, TAU); g.fill();
       }
       g.globalAlpha = 1;
     },
     santa() {                                       // a Santa hat on his head, its tip flopping to the side
-      const P = (u, v) => project(box, m, u, v), a = P(34, 13.5), b = P(62, 13.5), tip = P(71, 1), c1 = P(41, -1), c2 = P(60, 3);
-      g.fillStyle = col.acc; g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo(c1.x, c1.y, tip.x, tip.y); g.quadraticCurveTo(c2.x, c2.y, b.x, b.y); g.closePath(); g.fill();
-      const l = P(32, 12), r = P(64, 12), r2 = P(64, 16), l2 = P(32, 16);       // the white band, just above his eyes, then the pompom
-      g.fillStyle = col.hi; g.beginPath(); g.moveTo(l.x, l.y); g.lineTo(r.x, r.y); g.lineTo(r2.x, r2.y); g.lineTo(l2.x, l2.y); g.closePath(); g.fill();
-      g.beginPath(); g.arc(tip.x, tip.y, 2.8 * U, 0, TAU); g.fill();
+      const P = (u, v) => project(box, m, u, v), a = P(34, 13), b = P(62, 13), tip = P(69, 9), c1 = P(48, -1), c2 = P(60, 5);
+      g.fillStyle = T.id === 'lcd' ? col.dim : '#f14654';
+      g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo(c1.x, c1.y, tip.x, tip.y); g.quadraticCurveTo(c2.x, c2.y, b.x, b.y); g.closePath(); g.fill();
+      const l = P(32, 11), r = P(64, 11), r2 = P(64, 15), l2 = P(32, 15);
+      const trim = () => { g.fill(); if (T.id === 'manga' || T.id === 'croquis') { g.strokeStyle = col.fg; g.lineWidth = 2; g.stroke(); } };
+      g.fillStyle = T.id === 'lcd' ? col.hi : '#fff8ec';
+      g.beginPath(); g.moveTo(l.x, l.y); g.lineTo(r.x, r.y); g.lineTo(r2.x, r2.y); g.lineTo(l2.x, l2.y); g.closePath(); trim();
+      g.beginPath(); g.arc(tip.x, tip.y, 2.7 * U, 0, TAU); trim();
     },
     sign(l1, l2, q) {                               // a little sign on a stick, always drawn sharp
       const o = project(box, m, 84, 6), w = 128, h = 56, x = clamp(o.x - 10, 8, W - 8 - w), y = clamp(o.y - h - 28, 50, HT - h - 80) + (1 - out(q)) * 20;

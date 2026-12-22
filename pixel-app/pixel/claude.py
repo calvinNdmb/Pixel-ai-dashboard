@@ -6,13 +6,12 @@ import logging
 import re
 
 from .commands import norm
-from . import anims, boutique, caractere, nourrir, scenes
+from . import anims, caractere, nourrir, scenes
 from .abonnement import Abonnement, wanted
 from .keys import MOODS, NAV, THEMES
 from . import exos                    # start_exercise: a little math exercise on Pixel's screen
 from . import souvenirs               # souvenirs: your birthday, a photo for his album, your mood (only if you allow it)
 from . import amis                    # pixel_friends: his friends' Pixels (the list, a visit, a coucou)
-from . import look                    # set_look: his eyes, colours and what he wears (pixel/look.py)
 from . import habitudes               # habits: his schedule, a game, a joke (pixel/habitudes.py; never a phrase to teach him)
 from . import quiz                    # create_quiz: a quiz made to measure, written by a second model (pixel/quiz.py)
 from . import cours                   # my_lessons: the lessons photographed in the app (read one, or a quiz on it)
@@ -46,7 +45,7 @@ TOOLS = [
     tool("start_timer", "Lance le minuteur pour un nombre de minutes.", {"minutes": {"type": "number", "minimum": 1, "maximum": 180}}, ["minutes"]),
     tool("show_screen", "Affiche un écran de Pixel.", {"screen": {"type": "string", "enum": NAV}}, ["screen"]),
     tool("set_mood", "Change l'expression du visage de Pixel pendant quelques secondes : content, surpris, amoureux, clin (clin d'œil), "
-                     "endormi, triste, fache (fâché), confus, excite (des étoiles dans les yeux), fier (lunettes de soleil), malade, "
+                     "endormi, triste, fache (fâché), confus, excite (des étoiles dans les yeux), fier (menton relevé), malade, "
                      "baille (il bâille), reflechit, ecoute, neutre.", {"mood": {"type": "string", "enum": MOODS}}, ["mood"]),
     tool("set_theme", "Change le style de l'écran de Pixel : retro (écran vert des années 90), moderne (yeux lumineux qui rebondissent), "
                       "manga (grands yeux brillants), neon (nuit synthwave, néons roses et bleus), croquis (dessin au crayon sur un cahier) "
@@ -61,13 +60,11 @@ TOOLS = [
     tool("run_codex", "Lance une tâche de programmation avec Codex dans le dossier de projet configuré.", {"task": {"type": "string"}}, ["task"]),
 ]
 TOOLS.append(nourrir.TOOL)               # Nourrir: he eats a food of his menu (pixel/nourrir.py)
-TOOLS.append(boutique.TOOL)              # his wardrobe: he puts on or takes off an accessory he owns (pixel/boutique.py)
 TOOLS.append(exos.TOOL)                     # pixel/exos.py: start_exercise
 TOOLS.append(quiz.TOOL)                     # pixel/quiz.py: create_quiz
 TOOLS.append(cours.TOOL)                    # pixel/cours.py: my_lessons (list, read, quiz)
 TOOLS.append(souvenirs.TOOL)                # pixel/souvenirs.py: souvenirs (birthday, photo, mood: the mood only if allowed)
 TOOLS.append(amis.TOOL)                     # pixel/amis.py: pixel_friends (no free text, no new friend: the list, a visit, a coucou)
-TOOLS.append(look.TOOL)                     # pixel/look.py: set_look
 TOOLS.append(habitudes.TOOL)                # pixel/habitudes.py: habits
 
 # ---- his character (pixel/caractere.py): Claude can change it when asked, and knows it (system_for below) ----
@@ -121,10 +118,6 @@ def check(name, a):
         return souvenirs.check_tool(a)
     if name == amis.TOOL["name"]:
         return amis.check_tool(a)
-    if name == look.TOOL["name"]:
-        return look.check_tool(a)
-    if name == boutique.TOOL["name"]:
-        return boutique.check_tool(a)
     ok = {
         "get_status": True,
         "set_lights": isinstance(a.get("room"), str) and isinstance(a.get("on", True), bool)
@@ -135,7 +128,7 @@ def check(name, a):
         "set_mood": a.get("mood") in MOODS,
         "set_theme": a.get("theme") in THEMES,
         "play_animation": a.get("animation") in anims.BY_ID,
-        "play_scene": a.get("scene") in scenes.BY_ID,
+        "play_scene": a.get("scene") in scenes.PLAYABLE,
         "run_codex": isinstance(a.get("task"), str) and a["task"].strip(),
         "set_character": caractere.tool_ok(a),
         "start_exercise": exos.check_tool(a),
@@ -200,16 +193,12 @@ class Claude:
         if getattr(h, "nourrir", None) is not None:
             d = (h.s.get("nourrir") or {}).get("dernier") or {}
             out["ventre"] = h.nourrir.status() + (f", dernier repas : {nourrir.BY_ID[d['plat']]['nom']}" if d.get("plat") in nourrir.BY_ID else "")
-        if getattr(h, "boutique", None) is not None:
-            out["boutique"] = h.boutique.status()
         if getattr(h, "exos", None) is not None:
             c = h.exos.cur
             out["exos"] = h.exos.summary() + (f" Un exo est ouvert sur ton écran ({c.get('type')}) : « {c.get('q')} ». Ne donne pas la réponse ; "
                                                "un indice si on te le demande." if c and c.get("etat") == "question" else "")
         if getattr(h, "souvenirs", None) is not None:      # pixel/souvenirs.py: the mood journal only if the person allowed it
             out["souvenirs"] = h.souvenirs.status()
-        if getattr(h, "look", None) is not None:   # his look (pixel/look.py): what he looks like and wears now
-            out["look"] = h.look.status()
         if getattr(h, "habitudes", None) is not None:           # his day and his games (pixel/habitudes.py); never his taught phrases
             out["habitudes"] = h.habitudes.summary()
         if getattr(h, "cours", None) is not None:              # the lessons photographed in the app (pixel/cours.py): their titles
@@ -255,8 +244,6 @@ class Claude:
             return "ok"
         if name == nourrir.TOOL["name"]:
             return await nourrir.run_tool(h, a)
-        if name == boutique.TOOL["name"]:
-            return await boutique.run_tool(h, a)
         if name == "run_codex":
             await h.dispatch("codex.run", {"task": a["task"]})
             return "tâche lancée : " + h.s["codex"]["status"]
@@ -277,8 +264,6 @@ class Claude:
             return await souvenirs.run_tool(h, a)
         if name == amis.TOOL["name"]:
             return await amis.run_tool(h, a)
-        if name == look.TOOL["name"]:
-            return await look.run_tool(h, a)
         if name == habitudes.TOOL["name"]:
             return await habitudes.run_tool(h, a)
         return "outil inconnu"

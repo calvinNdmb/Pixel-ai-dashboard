@@ -545,6 +545,7 @@ function restorable(key, fn) { if (typeof fn === 'function') (restorable.fns ||=
 const local = {
   A, mark, toast, mood, restorable,
   quiz: { clean: (titre, questions) => exClean(titre, questions), play(titre, items) { exQuiz(titre, items, 'claude'); exPub(); mark(); }, demo: () => quizDemo() },   // local.js: a quiz written for the app
+  similaires(request) { exSimilaires(request); exPub(); mark(); },
   restorers: () => restorable.fns || {},
   themes(ids) {                     // in place: row3(), theme.set and the commands read THEMES and TNAME
     const on = ALLT.filter(t => Array.isArray(ids) && ids.includes(t.id)); if (!on.length) return;
@@ -593,7 +594,11 @@ if (CAR) {
    weather, his sleep (habitudes.dort when the habits are there, else his quiet hours) and his birthday (souvenirs.fete), as
    look.py's tick does. The undo list stays in this page. Lab-only: lab.look { date, dort, fete } pretends another day (an ISO
    date and time, null: today), his sleep or a birthday (null: the real ones). */
-const LOOK = window.PixelLook, lookSim = { off: 0, dort: null, fete: null };
+// In the phone app, retain old snapshots for round trips without enabling the Lab's shop, rewards or outfits.
+if (LOCAL) for (const key of ['look', 'boutique']) restorable(key, v => {
+  if (v && typeof v === 'object' && !Array.isArray(v)) S[key] = v;
+});
+const LOOK = LOCAL ? null : window.PixelLook, lookSim = { off: 0, dort: null, fete: null };
 let lookSet = null, lookAfter = null;                    // (args, par): the shop below puts on what you bought through it; lookAfter():
                                                          // what he wears changed (the shop's snapshot follows)
 function lookCommand(raw) {                              // look.py command(): true when it was one of his
@@ -797,7 +802,7 @@ const NOUR = (() => {
    wears is « Son look » (above): it puts on what you bought, one item per slot with his free ones. Kept in this browser
    (pixel_lab_boutique), like the server's boutique.json.
    lab.boutique { pieces, vide }: the lab's buttons (set his purse; empty his wardrobe). ---------- */
-const WR = window.PixelWardrobe;
+const WR = LOCAL ? null : window.PixelWardrobe;
 const BOUT = (() => {
   if (!WR) return null;
   const START = 20, GIFT = 5, MAX = 99999, RAISONS = ['exo', 'objectif', 'repas', 'minuteur', 'cadeau', 'labo'], QUOI = ['achat', 'porte', 'retire', 'cadeau'];
@@ -1049,21 +1054,45 @@ const exEvent = (kind, data = {}) => { EX.ev = { id: ((EX.ev && EX.ev.id) || 0) 
    local.js asks the app, which asks Claude with the key you gave it. */
 const QLEN = { q: 140, answer: 30, hint: 140, explication: 220, titre: 28 }, QMAX = 20;
 const exLine = (v, n) => { if (typeof v !== 'string') return ''; v = v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim(); return n == null || v.length <= n ? v : ''; };
+function exCalculOK(q, answer) {                          // plain integer calculations in AI quizzes (pixel/exos.py)
+  const m = /^(?:(?:combien (?:font|fait)|calcule) )?(\d{1,4}) *([+−×÷x*/-]) *(\d{1,4}) *[=? ]*$/i.exec(q);
+  if (!m) return true;
+  const a = +m[1], op = m[2], b = +m[3];
+  if ('÷/'.includes(op)) return b !== 0 && (a % b !== 0 || exSame(answer, String(a / b)));
+  return exSame(answer, String(op === '+' ? a + b : '-−'.includes(op) ? a - b : a * b));
+}
 function exClean(titre, questions) {                     // { titre, items } or null: clean_quiz's rules
   const items = [];
   for (const it of (Array.isArray(questions) ? questions : []).slice(0, QMAX * 2)) {
     if (!it || typeof it !== 'object') continue;
     const q = exLine(it.question, QLEN.q), ans = exLine(it.bonne_reponse, QLEN.answer);
     const wrong = (Array.isArray(it.mauvaises_reponses) ? it.mauvaises_reponses : []).map(w => exLine(w, QLEN.answer)).filter(Boolean).slice(0, 3);
-    if (!q || !ans || wrong.length !== 3 || new Set([ans, ...wrong].map(exCanon)).size !== 4) continue;
+    if (!q || !ans || wrong.length !== 3 || new Set([ans, ...wrong].map(exCanon)).size !== 4 || !exCalculOK(q, ans)) continue;
     items.push({ q, answer: ans, wrong, hint: exLine(it.indice).slice(0, QLEN.hint) || 'Relis bien la question.', explication: exLine(it.explication).slice(0, QLEN.explication) || `La bonne réponse : ${ans}.` });
     if (items.length >= QMAX) break;
   }
   return items.length ? { titre: exLine(titre).slice(0, QLEN.titre) || 'Quiz', items } : null;
 }
 function exQuiz(titre, items, source) {
-  EX.run = { mode: 'serie', kind: 'quiz', pool: null, table: null, niveau: null, total: items.length, i: 0, bons: 0, ends_at: 0, items, titre };
   EX.again = { quiz: [titre, items] };
+  exPrepared('quiz', titre, items, source);
+}
+function exSimilaires({ expression, nombre = 5, difficulte = 'identique' }, previous = [], cible = 'identique') {
+  const auto = difficulte === 'auto', level = auto ? cible : difficulte;
+  const make = d => window.PixelVariantes.serie({ expression, nombre, difficulte: d }, previous);
+  let series;
+  try { series = make(level); }
+  catch (e) {
+    if (!auto || level === 'identique') throw e;
+    series = make('identique');   // e.g. a shorter table cannot provide ten distinct questions
+  }
+  const { kind, items } = series;
+  EX.again = { similaires: { expression, nombre, difficulte }, previous: series.previous };
+  exPrepared(kind, kind === 'table' ? 'Multiplications' : EXL[kind], items);
+}
+function exPrepared(kind, titre, items, source) {
+  EX.run = { mode: 'serie', kind, pool: null, table: null, niveau: null, total: items.length, i: 0, bons: 0, ends_at: 0, items, titre };
+  if (kind !== 'quiz') Object.assign(EX.run, { nom: 'Exos similaires', seuls: 0 });
   exDay(); exNext(); exEvent('propose', { mode: 'serie', source: ['claude', 'envie'].includes(source) ? source : '' });
   S.anim = null; S.screen = 'visage';
 }
@@ -1081,11 +1110,12 @@ function quizCommand(raw) {                              // pixel/quiz.py comman
   return true;
 }
 function exNext() {
-  if (EX.run.items) {                                    // a written quiz: the next question, its answers shuffled
-    const r = EX.run, it = r.items[r.i % r.items.length], choices = [it.answer, ...it.wrong].sort(() => Math.random() - 0.5);
+  if (EX.run.items) {                                    // a quiz or a series of variations
+    const r = EX.run, it = r.items[r.i % r.items.length];
+    const [answer, choices] = r.kind === 'quiz' ? [it.answer, [it.answer, ...it.wrong].sort(() => Math.random() - 0.5)] : exChoices(it.ans, it.wrong);
     const num = choices.every(c => /^−?[\d\u00a0]+(?:,\d+)?(?:\u00a0min)?$/.test(c));
-    EX.cur = { kind: 'quiz', niveau: 0, q: it.q, answer: it.answer, choices, hint: it.hint, explication: it.explication, num, clavier: num ? 'num' : '', id: ++EX.id, mode: r.mode,
-      t0: Date.now(), tries: 0, faux: [], hint_on: false, indices: 0, elimine: [], etat: 'question', i: r.i + 1, n: r.total, force: true, table: null, titre: r.titre };
+    EX.cur = { kind: r.kind, niveau: 0, q: it.q, answer, choices, hint: it.hint, explication: it.explication, num, clavier: num ? 'num' : '', id: ++EX.id, mode: r.mode,
+      t0: Date.now(), tries: 0, faux: [], hint_on: false, indices: 0, elimine: [], etat: 'question', i: r.i + 1, n: r.total, force: true, table: null, titre: r.titre, nom: r.nom };
     return;
   }
   const r = EX.run, ok = (r.pool || EXR.types).filter(k => EXL[k] && (EXMIN[k] || 1) <= exG()), last = (EX.cur || EX.last || {}).kind;
@@ -1127,6 +1157,10 @@ function exResolve(ok, value, first, passe = false) {
     if (EXS.aujourdhui >= EXR.objectif && EXS.coupe_jour !== EXS.jour) { EXS.coupe_jour = EXS.jour; EXS.coupes++; ev = ['objectif', { objectif: EXR.objectif }]; if (BOUT) BOUT.gagner(10, 'objectif'); says.push(`Objectif du jour atteint : ${EXR.objectif} exo${EXR.objectif > 1 ? 's' : ''} !`); }
   } else EXS.serie = 0;
   if (ok && r) r.bons++;
+  if (r && r.seuls != null) {
+    if (ok && first && !c.hint_on) r.seuls++;
+    if (c.i === c.n) EX.again.cible = r.seuls === r.total ? 'difficile' : r.bons < 0.6 * r.total ? 'facile' : 'identique';
+  }
   Object.assign(c, { etat: 'resultat', ok: !!ok, valeur: value, passe, monte: up });
   EX.last = { id: c.id, ok: !!ok, answer: c.answer, explication: c.explication, value, kind: c.kind, q: c.q, passe, t: Date.now(), monte: up };
   if (ev) exEvent(...ev); else if (c.mode !== 'chrono' && !passe) exEvent(ok ? 'juste' : 'faux', { essai: first ? 1 : 2, serie: EXS.serie });
@@ -1166,6 +1200,7 @@ function exPub() {
     if (c.etat === 'resultat') Object.assign(cur, { ok: c.ok, answer: c.answer, explication: c.explication, valeur: c.valeur, passe: c.passe, monte: c.monte });
     if (EX.run && EX.run.mode === 'chrono') Object.assign(cur, { ends_at: EX.run.ends_at, left: Math.max(0, Math.ceil((EX.run.ends_at - Date.now()) / 1000)), bons: EX.run.bons });
   }
+  if (cur && EX.again && EX.again.similaires) cur.similaires = true;
   const exPt = Object.fromEntries(Object.entries(EXS.par_type).map(([k, v]) => [k, [v.n, v.ok, exLevel(k)]]));
   S.exos = { cur, last: EX.last, ev: EX.ev, niveau: exG(), reglages: { ...EXR, types: EXR.types.slice() },
     stats: { total: EXS.total, justes: EXS.justes, serie: EXS.serie, serie_max: EXS.serie_max, aujourdhui: EXS.aujourdhui, justes_jour: EXS.justes_jour, objectif: EXR.objectif,
@@ -1194,7 +1229,15 @@ function exSummary() {
 }
 Object.assign(A, {
   'exos.nouveau': a => { exNouveau(a); exPub(); },
-  'exos.encore': () => { if (EX.again && EX.again.quiz) exQuiz(...EX.again.quiz, 'claude'); else exNouveau(EX.again || {}); exPub(); },
+  'exos.encore': () => {
+    const a = EX.again || {};
+    if (a.similaires) {
+      try { exSimilaires(a.similaires, a.previous, a.cible); }
+      catch (e) { return toast(e.message, 5000); }
+    } else if (a.quiz) exQuiz(...a.quiz, 'claude');
+    else exNouveau(a);
+    exPub();
+  },
   'quiz.creer': ({ sujet = '' } = {}) => { if (!String(sujet).trim()) return toast('Dis-moi sur quoi : « quiz sur les volcans ».', 5000); quizDemo(); },
   'exos.repondre': ({ value = '', id = null } = {}) => { exAnswer(value, id); exPub(); },
   'exos.indice': () => { exIndice(); exPub(); },

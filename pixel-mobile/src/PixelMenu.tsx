@@ -1,72 +1,203 @@
-/* The app's own menu, over Pixel, the same on both pages: the back button opens it (once the Pi's page has no history left
-   to go back to), and so does "Pixel sur ce téléphone ⋯" under his screen on the phone's Pixel. Nothing of it lies on his
-   screen, so it never gets in the way of his gestures (a tap, a swipe, a long press to pet him, a stroke). Back again,
-   while it is open: the app closes. */
+/* The sheet follows the page currently shown. Older Pis may only offer some of its shortcuts.
+   A parent session exists only while its menu is open and the app stays in the foreground. */
 import { useEffect, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import PixelNative from '../modules/pixel-native';
+import { AppState, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import PixelNative, { notifications } from '../modules/pixel-native';
 import { LAYER, useBack } from './back';
+import { ParentGate } from './ParentGate';
 import type { PanelId } from './plugs';
-import { C } from './theme';
+import { ScreenHeader } from './ScreenHeader';
+import { C, CRT, control as button, pixelText } from './theme';
 
 type Props = {
-  where: 'pi' | 'phone' | 'fallback';                    // which Pixel is shown now (fallback: the phone's, while his Pi does not answer)
-  host: string | null;                                   // his Pi's address, when one is linked
-  panels: readonly PanelId[];                            // his panels the page shown has (plugs.ts usePanels), in plugs.ts PANELS order
-  onClose(): void; onPi(): void; onPhone(): void; onLink(): void; onForget(): void; onNotifs(): void; onKey(): void; onPanel(id: PanelId): void;
+  initial?: 'home' | 'day';
+  where: 'pi' | 'phone' | 'fallback';
+  host: string | null;
+  panels: readonly PanelId[];
+  onClose(): void; onPi(): void; onPhone(): void; onLink(): void; onForget(): void;
+  onNotifs(): void; onKey(): void; onAlarm(): void; onAgenda(): void; onBus(): void; onHomework(): void; onPanel(id: PanelId): void;
 };
-const SAYS = { phone: 'Pixel vit sur ce téléphone.', fallback: 'Ton Pixel (Pi) ne répond pas : en attendant, Pixel vit sur ce téléphone.' };
-/* his panels, on whichever Pixel is shown (with or without his Pi): the page opens them under his screen */
-const PANEL: Record<PanelId, { label: string; hint: string }> = {
-  caractere: { label: 'Son caractère', hint: 'Câlin, grognon, farceur… son nom, le tien, ses habitudes.' },
-  nourrir: { label: 'Le nourrir', hint: 'Son ventre, ses goûts, ses 24 plats.' },
-  exos: { label: 'Exos de maths', hint: 'De petites questions, du CP au collège.' },
-  look: { label: 'Son look', hint: 'Ses yeux, ses couleurs, ses chapeaux, ses tenues.' },
-  habitudes: { label: 'Ses habitudes', hint: 'Son réveil, sa sieste, son coucher ; ses jeux, ses blagues, ses peurs.' },
-  souvenirs: { label: 'Ses souvenirs', hint: 'Ton anniversaire, vos records, ton carnet d’humeur.' },
-  album: { label: 'L’album photo', hint: 'Ses plus belles photos, à voir en grand ou à garder.' },
-  boutique: { label: 'La boutique', hint: 'Ses pièces, le cadeau du jour, des accessoires à lui acheter.' },
-  amis: { label: 'Ses amis', hint: 'Il rend visite au Pixel d’un copain, de maison en maison.' },
+const TITLES = {
+  home: 'Pixel', pixel: 'Mon Pixel', day: 'Ma journée', alarms: 'Réveils', games: 'Mes jeux',
+  parents: 'Espace parents', forget: 'Oublier ce Pi ?',
 };
+const icons = {
+  bus: require('../assets/menu/bus.png'),
+  camera: require('../assets/menu/camera.png'), book: require('../assets/menu/book.png'),
+  game: require('../assets/menu/game.png'), alarm: require('../assets/menu/alarm.png'),
+  pixel: require('../assets/menu/pixel.png'), heart: require('../assets/menu/heart.png'),
+  album: require('../assets/menu/album.png'), lock: require('../assets/menu/lock.png'),
+  timer: require('../assets/menu/timer.png'), calendar: require('../assets/menu/calendar.png'),
+};
+type Icon = keyof typeof icons;
+type Section = keyof typeof TITLES | 'gate' | 'change';
 
-export function PixelMenu({ where, host, panels, onClose, onPi, onPhone, onLink, onForget, onNotifs, onKey, onPanel }: Props) {
-  const [sure, setSure] = useState(false);
+export function PixelMenu({ initial = 'home', where, host, panels, onClose, onPi, onPhone, onLink, onForget, onNotifs, onKey, onAlarm, onAgenda, onBus, onHomework, onPanel }: Props) {
+  const [section, setSection] = useState<Section>(initial);
   const [notif, setNotif] = useState('');
-  useBack(LAYER.menu, () => BackHandler.exitApp());
-  useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 4000); return () => clearTimeout(t); }, [sure]);
+  const screen = useWindowDimensions();
+  // The cutout and rounded corners can leave less room than the whole display.
+  const [available, setAvailable] = useState<{ width: number; height: number }>();
+  const { width, height } = available ?? screen;
+  const compact = width < 720 || height < 352 || screen.fontScale > 1.1;
+  const medium = !compact && (width < 838 || screen.fontScale > 1);
+  const back = () => setSection(section === 'alarms' ? 'day' : section === 'forget' || section === 'change' ? 'parents' : 'home');
+  useBack(LAYER.menu, () => section === 'home' ? onClose() : back());
+
   useEffect(() => {
-    PixelNative?.getNotif().then(n => {
+    const sub = AppState.addEventListener('change', state => {
+      if (state !== 'active') setSection(current => {
+        switch (current) {
+          case 'parents': case 'gate': case 'change': case 'forget': return 'home';
+          default: return current;
+        }
+      });
+    });
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (section !== 'parents' || !notifications) return;
+    let active = true;
+    notifications.getNotif().then(n => {
+      if (!active) return;
       const apps = `${n.apps.length} ${n.apps.length > 1 ? 'applis' : 'appli'}`;
-      setNotif(!n.on ? 'Désactivées' : !n.access ? 'Activées, mais Android ne les donne pas encore à Pixel'
-        : host ? `Activées · ${apps} · vers ton Pi` : `Activées sur ce téléphone · ${apps}`);
-    }, () => {});
-  }, [host]);
-  const go = (f: () => void) => () => { onClose(); f(); };
+      setNotif(!n.on ? 'Désactivées' : !n.access ? 'Accès Android à autoriser'
+        : `${apps} · ${host ? 'vers le Pi' : 'sur ce téléphone'}`);
+    }, () => { if (active) setNotif('État indisponible'); });
+    return () => { active = false; };
+  }, [section, host]);
+
+  if (section === 'gate' || section === 'change') {
+    // A delayed SecureStore response must not reopen an area closed by the background event.
+    const unlock = () => setSection(current => current === section ? 'parents' : current);
+    return <View style={s.gate}><ParentGate change={section === 'change'} onClose={back} onUnlock={unlock} /></View>;
+  }
+
+  const go = (action: () => void) => () => { onClose(); action(); };
+  const has = (id: PanelId) => panels.includes(id);
+  const card = (action: PanelId | (() => void), label: string, icon: Icon, color: string) => {
+    if (typeof action === 'string' && !has(action)) return null;
+    const run = typeof action === 'string' ? go(() => onPanel(action)) : action;
+    return (
+      <Pressable onPress={run} accessibilityRole="button"
+        style={({ pressed }) => [s.card, compact && s.cardSmall, pressed && s.pressed]}>
+        <Image source={icons[icon]} accessible={false} resizeMode="contain" style={compact ? s.icon : s.bigIcon} />
+        <View style={s.cardCaption}>
+          <Text style={[s.name, compact && s.smallName, s.centered, { color }]}>{label}</Text>
+        </View>
+      </Pressable>
+    );
+  };
+  const game = has('jeux') ? 'jeux' : has('habitudes') ? 'habitudes' : null;
+  const unavailable = <Text style={s.note}>{where === 'pi' ? 'Cette activité est indisponible sur ce Pi. Tu peux passer au téléphone dans « Mon Pixel ».'
+    : 'Cette activité n’est pas encore disponible. Réessaie dans un instant.'}</Text>;
+  const tile = (icon: Icon, label: string, hint: string, color: string, onPress: () => void) => (
+    <Pressable onPress={onPress} accessibilityRole="button"
+      style={({ pressed }) => [s.tile, medium && s.tileMedium, compact && s.tileSmall, pressed && s.pressed]}>
+      <Image source={icons[icon]} accessible={false} resizeMode="contain" style={compact ? s.iconSmall : medium ? s.iconMedium : s.icon} />
+      <View style={s.caption}>
+        <Text style={[s.name, medium && s.mediumName, compact && s.smallName, { color }]}>{label}</Text>
+        {!compact && hint ? <Text style={[s.hint, medium && s.mediumHint]}>{hint}</Text> : null}
+      </View>
+    </Pressable>
+  );
   return (
-    <View style={s.veil}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer le menu" />
-      <View style={s.sheet}>
-        <ScrollView contentContainerStyle={s.list} bounces={false}>
-          <View style={s.head}>
-            <Text style={s.title}>PIXEL</Text>
-            {PixelNative?.version ? <Text style={s.small}>Pixel pour Android {PixelNative.version}</Text> : null}
+    <View style={s.gate} accessibilityViewIsModal>
+      <View style={s.sheet} onLayout={({ nativeEvent: { layout } }) => {
+        setAvailable({ width: layout.width, height: layout.height });
+      }}>
+        {section === 'home' ? (
+          <View style={[s.header, compact && s.headerSmall]}>
+            <View style={s.logo}>
+              <Text style={s.title} accessibilityRole="header">Menu</Text>
+              <View style={s.cursor} />
+            </View>
+            <View style={s.rule} />
+            <Pressable style={({ pressed }) => [s.close, pressed && s.pressed]} onPress={onClose} accessibilityRole="button">
+              <Text style={s.closeText}>Fermer</Text>
+            </Pressable>
           </View>
-          <Text style={s.text}>{where === 'pi' ? `Tu vois ton Pixel, sur ton Pi${host ? ` (${host})` : ''}.` : SAYS[where]}</Text>
-          {panels.map(id => <Item key={id} label={PANEL[id].label} hint={PANEL[id].hint} onPress={go(() => onPanel(id))} />)}
-          {host && where !== 'pi' ? <Item label="Mon Pixel (Pi)" hint="Les lampes, Claude, Codex, l’agenda…" onPress={go(onPi)} /> : null}
-          {where === 'pi' ? <Item label="Pixel sur ce téléphone" hint="Sans le Pi : son visage, son look, son caractère, ses repas, les exos, ses souvenirs, la météo…" onPress={go(onPhone)} /> : null}
-          {where === 'fallback' ? <Item label="Rester sur ce téléphone" hint="Pixel ne revient plus tout seul sur ton Pi ; « Mon Pixel (Pi) », ici, pour y retourner." onPress={go(onPhone)} /> : null}
-          {host ? <Item label="Scanner un autre QR code" hint="Un autre Pi, ou un nouveau code d’accès." onPress={go(onLink)} />
-            : <Item label="Relier à mon Pixel" hint="Scanne le QR code de ton Pi, ou tape son adresse : les lampes, Claude, Codex, l’agenda, le partage." onPress={go(onLink)} />}
-          {where !== 'pi' ? <Item label="Clé Claude" hint="Pour les quiz sur mesure sans Pi : « quiz sur les volcans »." onPress={go(onKey)} /> : null}
-          {PixelNative ? <Item label="Notifications du téléphone" hint={notif || '…'} onPress={go(onNotifs)} /> : null}
-          {host ? <Item label={sure ? 'Sûr ? Touche encore' : 'Oublier mon Pixel'} hint="Le Pixel du téléphone reste tel qu’il est." warn
-            onPress={() => { if (!sure) { setSure(true); return; } onClose(); onForget(); }} /> : null}
-          <Item label="Quitter l’appli" onPress={() => BackHandler.exitApp()} />
-          <Text style={s.small}>{host ? 'Pour montrer une photo, une vidéo ou un lien sur ton Pi : touche Partager dans n’importe quelle appli, puis Pixel.'
-            : 'Partager une photo, une vidéo ou un lien sur Pixel : une fois ton Pi relié, ça s’affiche sur son écran.'}</Text>
-          <Pressable style={s.close} onPress={onClose} accessibilityRole="button"><Text style={s.closeText}>Fermer</Text></Pressable>
-          <Text style={[s.small, s.center]}>Retour encore une fois : l’appli se ferme.</Text>
+        ) : <ScreenHeader onBack={back} title={TITLES[section]} />}
+        <ScrollView key={section} contentContainerStyle={[s.list, compact && s.listSmall]} bounces={false}>
+          {section === 'home' ? <>
+            <View style={[s.main, compact && s.mainSmall]}>
+              {has('photo') ? (
+                <Pressable style={({ pressed }) => [s.photo, compact && s.photoSmall, pressed && s.dim]}
+                  onPress={go(() => onPanel('photo'))} accessibilityRole="button">
+                  <Image source={icons.camera} accessible={false} resizeMode="contain" style={compact ? s.cameraSmall : s.camera} />
+                  <Text style={[s.photoText, compact && s.photoTextSmall]}>Photographier un exercice</Text>
+                </Pressable>
+              ) : null}
+              <View style={[s.activities, compact && s.tight]}>
+                <View style={[s.row, compact && s.tight]}>
+                  {tile('book', 'Mes devoirs', 'À faire et maths', C.blue, go(onHomework))}
+                  {tile('game', 'Mes jeux', 'Jouer avec Pixel', C.violet,
+                    game ? go(() => onPanel(game)) : () => setSection('games'))}
+                </View>
+                <View style={[s.row, compact && s.tight]}>
+                  {tile('alarm', 'Ma journée', 'Agenda et bus', C.amber, () => setSection('day'))}
+                  {tile('pixel', 'Mon Pixel', 'Vie et souvenirs', C.green, () => setSection('pixel'))}
+                </View>
+              </View>
+            </View>
+            <View style={s.footer}>
+              <Pressable style={s.link} onPress={() => setSection('gate')} accessibilityRole="button">
+                <Image source={icons.lock} style={s.lock} accessible={false} />
+                <Text style={s.secondary}>Espace parents</Text>
+              </Pressable>
+              <View style={s.source}>
+                <View style={[s.led, where === 'fallback' && s.offline]} />
+                <Text style={s.secondary}>
+                  {where === 'pi' ? 'Sur le Pi' : where === 'fallback' ? 'Pi hors ligne' : 'Sur ce téléphone'}
+                </Text>
+              </View>
+            </View>
+          </> : null}
+          {section === 'pixel' ? <>
+            <View style={s.cards}>
+              {card('caractere', 'Son caractère', 'pixel', C.green)}
+              {card('souvenirs', 'Ses souvenirs', 'heart', C.rose)}
+              {card('album', 'L’album photo', 'album', C.blue)}
+              {card('habitudes', 'Ses habitudes', 'timer', C.violet)}
+              {!has('caractere') && !has('souvenirs') && !has('album') && !has('habitudes') && !host ? unavailable : null}
+            </View>
+            {host ? <View style={s.switches}>
+              {where !== 'pi' ? <Item label={where === 'fallback' ? 'Réessayer sur le Pi' : 'Passer au Pi'} onPress={go(onPi)} /> : null}
+              {where !== 'phone' ? <Item label={where === 'fallback' ? 'Rester sur ce téléphone' : 'Passer au téléphone'} onPress={go(onPhone)} /> : null}
+            </View> : null}
+          </> : null}
+          {section === 'day' ? <View style={s.cards}>
+            {card(go(onAgenda), 'Mon agenda', 'calendar', C.blue)}
+            {card(go(onBus), 'Mon bus', 'bus', C.green)}
+            {has('reveil') ? card(() => setSection('alarms'), 'Réveils', 'alarm', C.amber)
+              : card(go(onAlarm), 'Réveil du téléphone', 'alarm', C.amber)}
+            {card('minuteur', 'Minuteur', 'timer', C.violet)}
+          </View> : null}
+          {section === 'alarms' ? <View style={s.cards}>
+            {card(go(onAlarm), 'Réveil du téléphone', 'alarm', C.amber)}
+            {card('reveil', 'Réveil du Pi', 'pixel', C.green)}
+          </View> : null}
+          {section === 'games' ? unavailable : null}
+          {section === 'parents' ? <>
+            <Text style={s.note}>{host ? `Pi associé · ${host}` : 'Aucun Pi associé'}</Text>
+            <View style={s.grid}>
+              <Item label={host ? 'Changer de Pi' : 'Relier à mon Pixel'} hint="QR code ou adresse du Pi" onPress={go(onLink)} />
+              <Item label="Clé Claude" hint="Pour lire les photos sans Pi" onPress={go(onKey)} />
+              {notifications ? <Item label="Notifications du téléphone" hint={notif} onPress={go(onNotifs)} /> : null}
+              {has('amis') ? <Item label="Les amis de Pixel" onPress={go(() => onPanel('amis'))} /> : null}
+              <Item label="Changer le code parental" onPress={() => setSection('change')} />
+              {host ? <Item label="Oublier ce Pi" warn onPress={() => setSection('forget')} /> : null}
+            </View>
+            {host ? <Text style={s.note}>Pour afficher une photo, une vidéo ou un lien sur le Pi, choisissez Partager puis Pixel dans l’application d’origine.</Text> : null}
+            {PixelNative?.version ? <Text style={s.note}>Pixel pour Android · {PixelNative.version}</Text> : null}
+          </> : null}
+          {section === 'forget' ? <>
+            <Text style={s.note}>Le téléphone sera déconnecté de {host}. Le Pixel du téléphone et ses souvenirs seront conservés.</Text>
+            <View style={s.grid}>
+              <Item label="Garder ce Pi" onPress={back} />
+              <Item label="Confirmer l’oubli du Pi" warn onPress={go(onForget)} />
+            </View>
+          </> : null}
         </ScrollView>
       </View>
     </View>
@@ -75,26 +206,75 @@ export function PixelMenu({ where, host, panels, onClose, onPi, onPhone, onLink,
 
 function Item({ label, hint, onPress, warn }: { label: string; hint?: string; onPress(): void; warn?: boolean }) {
   return (
-    <Pressable style={({ pressed }) => [s.item, pressed && s.pressed]} onPress={onPress} accessibilityRole="button" accessibilityHint={hint}>
-      <Text style={[s.itemText, warn && s.warn]}>{label}</Text>
-      {hint ? <Text style={s.small}>{hint}</Text> : null}
+    <Pressable style={({ pressed }) => [s.item, pressed && s.pressed]} onPress={onPress} accessibilityRole="button">
+      <View style={s.caption}>
+        <Text style={[s.label, warn && s.warn]}>{label}</Text>
+        {hint ? <Text style={s.note}>{hint}</Text> : null}
+      </View>
+      <Text style={[s.chevron, warn && s.warn]} importantForAccessibility="no" accessibilityElementsHidden>›</Text>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  veil: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  sheet: { maxHeight: '92%', width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: C.desk, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: C.ink },
-  list: { padding: 22, paddingBottom: 28, gap: 10 },
-  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
-  title: { color: C.plastic, fontSize: 20, fontWeight: '700', letterSpacing: 6, fontFamily: 'monospace' },
-  text: { color: C.plastic, fontSize: 15, lineHeight: 21, marginBottom: 4 },
-  item: { borderWidth: 1, borderColor: C.ink, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, gap: 2 },
-  pressed: { backgroundColor: C.bar },
-  itemText: { color: C.green, fontSize: 17, fontWeight: '600' },
-  warn: { color: C.amber },
-  small: { color: C.ink, fontSize: 13 },
-  center: { textAlign: 'center' },
-  close: { alignSelf: 'center', borderRadius: 999, backgroundColor: C.plastic, paddingHorizontal: 24, paddingVertical: 10, marginTop: 6 },
-  closeText: { color: C.desk, fontSize: 15, fontWeight: '700' },
+  gate: { ...StyleSheet.absoluteFill, backgroundColor: C.desk },
+  sheet: { flex: 1, width: '100%', maxHeight: 560, alignSelf: 'center', marginVertical: 'auto' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 22, height: 64 },
+  headerSmall: { height: 56, paddingHorizontal: 12, gap: 12 },
+  logo: { flexDirection: 'row', gap: 7, alignItems: 'baseline' },
+  title: { ...pixelText, fontSize: 41, color: CRT.green, textTransform: 'uppercase', letterSpacing: 2 },
+  cursor: { width: 15, height: 5, backgroundColor: CRT.green },
+  rule: { flex: 1, height: 6, borderTopWidth: 1, borderBottomWidth: 1, borderColor: CRT.line },
+  close: { ...button, justifyContent: 'center', height: 48, paddingHorizontal: 16 },
+  closeText: { ...pixelText, color: CRT.green, fontSize: 25 },
+  list: { flexGrow: 1, paddingHorizontal: 22, paddingVertical: 8, gap: 10 },
+  listSmall: { paddingHorizontal: 12, paddingVertical: 4, gap: 4 },
+  main: { flex: 1, flexDirection: 'row', gap: 12, minHeight: 188 },
+  mainSmall: { gap: 8, minHeight: 166 },
+  cards: { flex: 1, flexDirection: 'row', gap: 10, paddingVertical: 6 },
+  card: { ...button, flex: 1, minHeight: 155, alignItems: 'center', justifyContent: 'center', gap: 22,
+    padding: 12 },
+  cardSmall: { minHeight: 124, gap: 8, padding: 6 },
+  bigIcon: { width: 80, height: 76 },
+  cardCaption: { justifyContent: 'center', minHeight: 44 },
+  centered: { textAlign: 'center' },
+  switches: { flexDirection: 'row', gap: 10 },
+  activities: { flex: 1, gap: 12 },
+  row: { flex: 1, flexDirection: 'row', gap: 12 },
+  tile: { ...button, flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
+  tileMedium: { gap: 10, padding: 10 },
+  mediumName: { fontSize: 26 },
+  mediumHint: { fontSize: 18 },
+  iconMedium: { width: 43, height: 42 },
+  tileSmall: { gap: 8, padding: 8 },
+  tight: { gap: 8, minHeight: 0 },
+  icon: { width: 50, height: 48 },
+  iconSmall: { width: 34, height: 34 },
+  caption: { flex: 1, gap: 4 },
+  name: { ...pixelText, fontSize: 29, textTransform: 'uppercase' },
+  smallName: { fontSize: 22 },
+  hint: { ...pixelText, fontSize: 20, color: CRT.text },
+  photo: { ...button, width: '33%', backgroundColor: CRT.green, borderTopColor: '#baffca', borderColor: '#32d972',
+    borderBottomColor: '#158548', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9, gap: 16 },
+  photoSmall: { gap: 9 },
+  photoText: { ...pixelText, color: CRT.bg, fontSize: 32, textTransform: 'uppercase', textAlign: 'center', maxWidth: 192 },
+  photoTextSmall: { fontSize: 24, maxWidth: 138 },
+  camera: { width: 153, height: 108, marginLeft: 12 },
+  cameraSmall: { width: 102, height: 72, marginLeft: 8 },
+  dim: { opacity: 0.8 },
+  footer: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
+  link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 9 },
+  lock: { width: 15, height: 17 },
+  secondary: { ...pixelText, color: CRT.text, fontSize: 21 },
+  source: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 6 },
+  led: { width: 8, height: 8, backgroundColor: CRT.green },
+  offline: { backgroundColor: C.amber },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  item: { ...button, flexBasis: '46%', flexGrow: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingVertical: 8, paddingHorizontal: 14 },
+  pressed: { opacity: 0.75, transform: [{ translateY: 2 }] },
+  label: { ...pixelText, fontSize: 23, color: C.plastic },
+  note: { ...pixelText, color: C.soft, fontSize: 19, lineHeight: 20 },
+  chevron: { color: C.green, fontSize: 26, lineHeight: 28 },
+  warn: { color: C.rose },
 });

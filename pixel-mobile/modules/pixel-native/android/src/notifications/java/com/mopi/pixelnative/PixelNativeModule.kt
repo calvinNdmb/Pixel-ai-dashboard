@@ -1,16 +1,13 @@
 package com.mopi.pixelnative
 
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Queues
-import expo.modules.kotlin.modules.Module
-import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.modules.ModuleDefinitionBuilder
 import org.json.JSONObject
 import java.lang.ref.WeakReference
 import java.util.Locale
@@ -18,40 +15,17 @@ import java.util.Locale
 /** The app's side of the native parts (modules/pixel-native/index.ts): it mirrors Pixel's address for the share screen and
  *  the notification listener, and runs the notification settings (src/Notifs.tsx). With no Pi linked, it hands the
  *  listener's notifications to the app (onNotif) while the app listens, for the phone's own Pixel. */
-class PixelNativeModule : Module() {
-  private val ctx: Context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+class PixelNativeModule : PixelNativeBase() {
   @Volatile private var heard = false                      // the app listens to onNotif (the phone's Pixel is shown)
 
-  override fun definition() = ModuleDefinition {
-    Name("PixelNative")
+  override fun stopRelay() = NotificationRelay.follow(ctx, false)
 
+  override fun ModuleDefinitionBuilder.registerNotifications() {
     Events("onNotif")
     OnCreate { live = WeakReference(this@PixelNativeModule) }
     OnDestroy { if (live?.get() === this@PixelNativeModule) live = null }
     OnStartObserving("onNotif") { heard = true }
     OnStopObserving("onNotif") { heard = false }
-
-    Constant("version") {
-      try {
-        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
-      } catch (e: Exception) {
-        ""
-      }
-    }
-
-    AsyncFunction("setPixel") { url: String? ->
-      val u = url?.trim()?.takeIf { it.isNotEmpty() }
-      val before = PixelStore.get(ctx)
-      val now = PixelStore.update(ctx) {
-        val same = it.url == u                                     // another Pixel: his limit is not known yet
-        // a Pi linked where there was none: notifications switched on for the phone's Pixel alone never start going
-        // out to him by themselves; sending them to the Pi is a choice of its own
-        it.copy(url = u, castMaxMb = if (same) it.castMaxMb else 0.0, castOkMb = if (same) it.castOkMb else 0.0,
-          notifOn = it.notifOn && !(it.url == null && u != null))
-      }
-      if (before.notifOn && !now.notifOn) NotificationRelay.follow(ctx, false)
-      Unit
-    }
 
     AsyncFunction("getNotif") {
       val c = PixelStore.get(ctx)

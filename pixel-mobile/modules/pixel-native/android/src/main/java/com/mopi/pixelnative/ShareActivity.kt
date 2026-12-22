@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -28,6 +27,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
@@ -392,6 +392,21 @@ class ShareActivity : Activity() {
 
   // ---- the card ----
 
+  private val pixelFont: Typeface? by lazy {
+    runCatching { Typeface.createFromAsset(assets, "fonts/VT323.ttf") }.getOrNull()
+  }
+
+  // Shared names and error messages may contain emoji, symbols or other scripts.
+  // Keep the original text intact and use Android's font fallback for those lines.
+  private fun TextView.pixelLabel(value: String, size: Float) {
+    val font = pixelFont?.takeIf {
+      value.all { c -> c in ' '..'~' || c in '\u00A0'..'\u017E' || c in "‘’“”…–—" }
+    }
+    typeface = font ?: Typeface.DEFAULT
+    textSize = if (font != null) size else size * 0.78f
+    text = value
+  }
+
   private fun ui(): View {
     val root = FrameLayout(this).apply {
       setBackgroundColor(SCRIM)
@@ -400,17 +415,20 @@ class ShareActivity : Activity() {
     }
     card = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      background = GradientDrawable().apply { setColor(DESK); cornerRadius = dp(24f); setStroke(dpi(1), EDGE) }
-      setPadding(dpi(20), dpi(18), dpi(20), dpi(18))
+      background = GradientDrawable().apply { setColor(DESK); cornerRadius = dp(6f); setStroke(dpi(2), EDGE) }
+      setPadding(dpi(14), dpi(12), dpi(14), dpi(14))
       isClickable = true
       elevation = dp(10f)
     }
-    face = TextView(this).apply { textSize = 30f; typeface = Typeface.MONOSPACE; setTextColor(GREEN); minWidth = dpi(64); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
-    val brand = TextView(this).apply { text = "PIXEL"; textSize = 12f; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); letterSpacing = 0.3f; setTextColor(INK) }
-    status = TextView(this).apply { textSize = 18f; typeface = Typeface.DEFAULT_BOLD; setTextColor(PLASTIC); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
-    detail = TextView(this).apply { textSize = 14f; setTextColor(SOFT); setLineSpacing(0f, 1.15f) }
+    face = TextView(this).apply {
+      textSize = 40f; typeface = pixelFont ?: Typeface.MONOSPACE; setTextColor(GREEN); minWidth = dpi(54)
+      importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+    val brand = TextView(this).apply { pixelLabel("PIXEL", 20f); letterSpacing = 0.14f; setTextColor(GREEN) }
+    status = TextView(this).apply { setTextColor(TEXT); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+    detail = TextView(this).apply { setTextColor(SOFT); setLineSpacing(0f, 1.05f) }
     val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(brand); addView(status); addView(detail) }
-    val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; addView(face); addView(texts, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }
+    val messageRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; addView(face); addView(texts, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }
     bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
       max = 100
       progressTintList = ColorStateList.valueOf(GREEN)
@@ -419,7 +437,8 @@ class ShareActivity : Activity() {
       visibility = View.GONE
     }
     row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
-    card.addView(top)
+    // Keep the actions accessible in landscape when a long title wraps.
+    card.addView(ScrollView(this).apply { addView(messageRow) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
     card.addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dpi(12) })
     card.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dpi(16) })
     root.addView(card, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
@@ -459,8 +478,8 @@ class ShareActivity : Activity() {
 
   private fun show(f: String, s: String, d: String?, vararg buttons: Btn) {
     face.text = f
-    status.text = s
-    detail.text = d.orEmpty()
+    status.pixelLabel(s, 25f)
+    detail.pixelLabel(d.orEmpty(), 20f)
     detail.visibility = if (d.isNullOrEmpty()) View.GONE else View.VISIBLE
     row.removeAllViews()
     buttons.forEachIndexed { i, b -> row.addView(button(b), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { if (i > 0) marginStart = dpi(10) }) }
@@ -468,22 +487,21 @@ class ShareActivity : Activity() {
   }
 
   private fun button(b: Btn) = Button(this).apply {
-    text = b.label
     isAllCaps = false
-    textSize = 15f
-    typeface = Typeface.DEFAULT_BOLD
+    pixelLabel(b.label, 22f)
     stateListAnimator = null
     minWidth = 0
     minimumWidth = 0
-    minHeight = dpi(44)
-    minimumHeight = dpi(44)
-    setPadding(dpi(18), 0, dpi(18), 0)
-    setTextColor(if (b.primary) DESK else PLASTIC)
+    minHeight = dpi(48)
+    minimumHeight = dpi(48)
+    setPadding(dpi(12), dpi(4), dpi(12), dpi(4))
+    setTextColor(if (b.primary) DESK else GREEN)
     val shape = GradientDrawable().apply {
-      cornerRadius = dp(999f)
-      if (b.primary) setColor(PLASTIC) else { setColor(Color.TRANSPARENT); setStroke(dpi(1), INK) }
+      cornerRadius = dp(5f)
+      setColor(if (b.primary) GREEN else PANEL)
+      setStroke(dpi(2), if (b.primary) GREEN else EDGE)
     }
-    background = RippleDrawable(ColorStateList.valueOf(if (b.primary) 0x33141713 else 0x33D9D2BD), shape, null)
+    background = RippleDrawable(ColorStateList.valueOf(if (b.primary) 0x33061009 else 0x3346FF82), shape, null)
     setOnClickListener { b.act() }
   }
 
@@ -503,13 +521,13 @@ class ShareActivity : Activity() {
     private const val HINT_BIG = "Envoie une vidéo plus courte, ou plutôt son lien (YouTube…)."
     private val NO_ANSWER_HINT = PixelHttp.NO_ANSWER.substringAfter(". ")
     const val LINK_URL = "pixel://relier"                  // App.tsx: the same string, then ?at=<ms>
-    // the app's colours (App.tsx)
-    private const val DESK = 0xFF141713.toInt()
-    private const val PLASTIC = 0xFFD9D2BD.toInt()
-    private const val INK = 0xFF7C745C.toInt()
-    private const val SOFT = 0xFFA79F86.toInt()
+    // Match the retro display in src/theme.ts.
+    private const val DESK = 0xFF061009.toInt()
+    private const val PANEL = 0xFF0B2116.toInt()
+    private const val TEXT = 0xFFE1FFEA.toInt()
+    private const val SOFT = 0xFFBBDDC7.toInt()
     private const val GREEN = 0xFF46FF82.toInt()
-    private const val EDGE = 0xFF34372E.toInt()
+    private const val EDGE = 0xFF29794B.toInt()
     private const val SCRIM = 0x8C000000.toInt()
   }
 }

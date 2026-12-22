@@ -9,6 +9,7 @@ import os
 from .keys import NAV, TYPED_MAX, exo_keys
 
 log = logging.getLogger("pixel.deck")
+ALARM_KEYS = {6: ("Encore\n5 min", "reveil.snooze"), 8: ("Je suis\ndebout", "reveil.stop")}
 WEB = os.path.join(os.path.dirname(__file__), "..", "web")
 DEJAVU = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 # key colours per theme: text, background, current screen (text, background), row-3 actions
@@ -72,6 +73,11 @@ class Deck:
 
     async def press(self, key):
         s = self.hub.s
+        ring = s.get("reveil", {}).get("ring")
+        if ring:
+            if key in ALARM_KEYS:
+                await self.hub.dispatch(ALARM_KEYS[key][1], {"ring": ring})
+            return
         exo = self._exo(s)
         if exo is not None:                         # an exercise is open: the keys answer it
             k = exo[key] if key < len(exo) else None
@@ -120,7 +126,11 @@ class Deck:
         fonts = tuple(st["font"])
         want = {}
         exo = self._exo(snap)
-        if exo is not None:                         # an exercise open on his face: its answers on the keys
+        ringing = snap.get("reveil", {}).get("ring")
+        if ringing:
+            for i in range(15):
+                want[i] = (ALARM_KEYS[i][0], *st["cur"], fonts) if i in ALARM_KEYS else ("", st["bg"], st["bg"], fonts)
+        elif exo is not None:                       # an exercise open on his face: its answers on the keys
             ink = {"num": (st["fg"], st["bg"]), "choix": (st["fg"], st["bg"]), "act": (st["act"], st["bg"]), "vu": st["cur"],
                    "ok": st["cur"], "ko": (st["bg"], st["act"])}
             for i, k in enumerate(exo):
@@ -131,7 +141,7 @@ class Deck:
             for j, k in enumerate(snap["keys"]["row3"].get(scr, [None] * 5)):
                 want[len(NAV) + j] = (k["label"], st["act"], st["bg"], fonts) if k else ("", st["bg"], st["bg"], fonts)
         changed = {i: v for i, v in want.items() if self.cache.get(i) != v}
-        bright = 10 if scr == "veille" else int(self.cfg.get("brightness", 70))
+        bright = 10 if scr == "veille" and not ringing else int(self.cfg.get("brightness", 70))
         if not changed and bright == self.bright:
             return
         self.cache.update(changed)

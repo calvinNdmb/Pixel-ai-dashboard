@@ -7,7 +7,15 @@ plugins {
 group = 'com.mopi.pixelnative'
 version = '1.2.0'
 
+// Build the relay, its app picker and their manifest declarations as one optional feature.
+def relay = providers.environmentVariable("PIXEL_NOTIFICATIONS").orNull == "1"
 android {
+  sourceSets {
+    main {
+      java.srcDir(relay ? "src/notifications/java" : "src/standard/java")
+      if (relay) manifest.srcFile "src/notifications/AndroidManifest.xml"
+    }
+  }
   namespace "com.mopi.pixelnative"
   defaultConfig {
     versionCode 3

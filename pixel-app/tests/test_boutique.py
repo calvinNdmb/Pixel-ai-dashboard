@@ -8,8 +8,7 @@ is not one), Claude's tool, boutique.json (kept across a restart; a broken or ha
 With « Son look » (pixel/look.py): it wears what was bought, one item per slot with his own free ones (never two hats), never
 what was not bought; his pyjama at night; « enlève tout » of the shop leaves his own items; a lost boutique.json takes off what
 he no longer owns; what an older boutique.json had him wear goes over to « Son look ».
-Then a real demo server on port 8176 (BOUTIQUE_PY_PORT=… for another): the snapshot, the actions, a meal and an exercise
-win coins, a restart keeps his purse and his clothes.
+On a real demo server (port 8176 or BOUTIQUE_PY_PORT), the old features stay inactive and their files intact.
 """
 import asyncio
 import datetime as dt
@@ -86,20 +85,22 @@ def catalogue_checks():
     check("his four reactions are scenes pixel/scenes.py knows", js == {"boutique-nouveau", "boutique-miroir", "boutique-range", "boutique-cadeau"} and js <= set(scenes.BY_ID), str(js))
     persona = (web / "persona.js").read_text()
     check("persona.js lists the shop's events", all(f"'boutique-{e}':" in persona for e in ("achat", "porte", "retire", "cadeau")))
-    for f, scripts in (("index.html", ("app/scenes/boutique.js", "app/screens.js", "app/nourrir.js", "app/boutique.js", "app/app.js")),
-                       ("lab/index.html", ("../scenes/boutique.js", "../screens.js", "demo-hub.js", "../boutique.js", "lab.js", "boutique-lab.js"))):
-        html = (web / f).read_text()
-        pos = [html.find(f'src="{s}"') for s in scripts]
-        check(f"{f} loads the pack before screens.js, boutique.js after it, in order", -1 not in pos and pos == sorted(pos), str(pos))
-    check("index.html loads boutique.css", 'href="app/boutique.css"' in (web / "index.html").read_text())
+    html = (web / "lab/index.html").read_text()
+    scripts = ("../scenes/boutique.js", "../screens.js", "demo-hub.js", "../boutique.js", "lab.js", "boutique-lab.js")
+    pos = [html.find(f'src="{name}"') for name in scripts]
+    check("the lab retains the shop for previews", -1 not in pos and pos == sorted(pos), str(pos))
+    html = (web / "index.html").read_text()
+    check("the common page no longer loads the shop or wardrobe", not re.search(r'(?:boutique|look)\.(?:js|css)', html))
+    check("the old scenes are not playable", not js.intersection(scenes.PLAYABLE) and all(not scenes.find(i) for i in js))
     hubjs = (web / "lab" / "demo-hub.js").read_text()
     check("the lab's mirror has the same actions, the same start and gift", all(f"'boutique.{a}'" in hubjs for a in ("acheter", "porter", "retirer", "cadeau"))
           and f"START = {boutique.START}, GIFT = {boutique.GIFT}" in hubjs)
     check("the lab's mirror has the same reasons to win coins", all(f"'{r}'" in hubjs.split("const BOUT")[1][:1200] for r in boutique.RAISONS))
-    tool = next((t for t in TOOLS if t["name"] == "wear_accessory"), None)
-    check("Claude can put on every accessory he owns, or nothing", tool is not None and tool["input_schema"]["properties"]["objet"]["enum"] == boutique.IDS + ["rien"])
-    check("…and its input is checked", claude_check("wear_accessory", {"objet": "monocle"}) is None and claude_check("wear_accessory", {"objet": "rien", "enlever": True}) is None
-          and claude_check("wear_accessory", {"objet": "epee"}) and claude_check("wear_accessory", {"objet": "monocle", "enlever": "oui"}) and claude_check("wear_accessory", {}))
+    check("Claude cannot put on an accessory", not any(t["name"] == "wear_accessory" for t in TOOLS)
+          and claude_check("wear_accessory", {"objet": "monocle"}) and claude_check("play_scene", {"scene": "boutique-cadeau"}))
+    check("the archived accessory catalogue remains consistent", boutique.TOOL["input_schema"]["properties"]["objet"]["enum"] == boutique.IDS + ["rien"]
+          and boutique.check_tool({"objet": "monocle"}) is None and boutique.check_tool({"objet": "rien", "enlever": True}) is None
+          and boutique.check_tool({"objet": "epee"}) and boutique.check_tool({"objet": "monocle", "enlever": "oui"}) and boutique.check_tool({}))
     check("nothing the shop sells is one of « Son look »'s own free items (no cap, crown or bow tie twice)", not set(boutique.IDS) & set(look.ITEMS), str(set(boutique.IDS) & set(look.ITEMS)))
     check("its slots are « Son look »'s, and « Son look » knows every accessory (name, slot, « une cravate »)", set(boutique.SLOTS) <= set(look.SLOTS)
           and all(look.EXTRA.get(i["id"], ())[:2] == (i["label"], i["slot"]) for i in I) and look.EXTRA["cravate"][2] == "une cravate" and look.EXTRA["oreilles-chat"][2] == "des oreilles de chat")
@@ -330,10 +331,14 @@ async def command_checks():
         hub.s["screen"] = screen
     hub.actions["screen.show"] = scr
 
-    async def typed(text):
+    await commands.run(hub, "achète les lunettes rondes")
+    check("production commands do not call the legacy shop", asked == ["achète les lunettes rondes"] and not S.possede)
+
+    async def typed(text):  # exercise the legacy parser in isolation
         asked.clear()
         hub.s["toast"] = None
-        await commands.run(hub, text)
+        if not await boutique.command(hub, commands.norm(text)):
+            await commands.run(hub, text)
         return not asked
 
     check("« boutique » says his purse, what he wears and how to shop", await typed("boutique") and "20 pièces" in said(hub) and "achète" in said(hub), said(hub))
@@ -407,35 +412,19 @@ async def server_checks(first):
             await settle()
 
         await settle(1.0)
-        b = state.get("boutique") or {}
+        check("server snapshots contain neither the shop nor the wardrobe", "screen" in state and "boutique" not in state and "look" not in state)
         if not first:
-            return b
-        check("the server's snapshot has his shop: 20 coins, the gift to open", b.get("pieces") == 20 and b.get("cadeau") is True and b.get("possede") == [], str(b))
+            return
         await act("boutique.cadeau")
         await act("boutique.acheter", objet="fleur")
-        b = state["boutique"]
-        check("the actions: the gift, then a flower bought and worn, by « Son look »", b["pieces"] == 15 and b["porte"] == {"visage": "fleur"} and b["dernier"]["quoi"] == "achat"
-              and state["screen"] == "visage" and state["look"]["accessoires"]["visage"] == "fleur", str(b))
-        await act("boutique.acheter", objet="aureole")
-        check("too dear: a banner, nothing bought", "Il te manque" in (state.get("toast") or {}).get("msg", "") and state["boutique"]["possede"] == ["fleur"])
-        await act("boutique.acheter")
-        await act("boutique.porter", objet=["fleur"])
-        await act("boutique.retirer", objet={"x": 1})
-        await act("look.porte", item="aureole")
-        check("odd arguments never break him, « Son look » cannot put on what was not bought", state["boutique"]["porte"] == {"visage": "fleur"} and state["boutique"]["pieces"] == 15
-              and state["look"]["accessoires"]["tete"] is None, str(state["boutique"]))
+        await act("scene.play", id="boutique-cadeau")
+        check("legacy actions cannot reactivate the shop or its notifications", "boutique" not in state and not state.get("scene"))
         await act("nourrir.donner", plat="pomme")
-        await settle(0.3)
-        eaten = (state["nourrir"]["dernier"] or {}).get("reaction") not in (None, "plein", "refuse")
-        check("a meal through the server wins a coin (when he eats it)", state["boutique"]["pieces"] == (16 if eaten and state["nourrir"]["dernier"]["reaction"] != "prefere" else 17 if eaten else 15), str(state["boutique"]["pieces"]))
-        coins0 = state["boutique"]["pieces"]
+        check("a meal still works without a reward", (state["nourrir"]["dernier"] or {}).get("plat") == "pomme" and "boutique" not in state)
         await act("exos.nouveau", kind="addition", mode="exo")
         cur = (state.get("exos") or {}).get("cur") or {}
         check("an exercise is open, its answer is not in the snapshot", cur.get("etat") == "question" and "answer" not in cur, str(cur)[:120])
-        await act("cmd", text="enlève tout")
-        check("a typed command through the server: « enlève tout »", state["boutique"]["porte"] == {} and state["boutique"]["pieces"] == coins0)
-        await act("cmd", text="mets la fleur")
-        return state["boutique"]
+        check("an exercise never starts the shop", "boutique" not in state)
 
 
 async def main():
@@ -450,20 +439,17 @@ async def main():
         check(f"port {PORT} is free (BOUTIQUE_PY_PORT=… for another)", False)
         return
     with tempfile.TemporaryDirectory() as tmp:
-        srv = start_server(PORT, tmp)
-        try:
-            b1 = await server_checks(True)
-        finally:
-            srv.terminate()
-            srv.wait()
-        srv = start_server(PORT, tmp)
-        try:
-            b2 = await server_checks(False)
-            check("after a restart of the server: the same purse, the same wardrobe, the flower still on, the gift opened",
-                  b2.get("pieces") == b1["pieces"] and b2.get("possede") == ["fleur"] and b2.get("porte") == {"visage": "fleur"} and b2.get("cadeau") is False, str(b2))
-        finally:
-            srv.terminate()
-            srv.wait()
+        path = Path(tmp) / "boutique.json"
+        saved = json.dumps({"pieces": 42, "possede": ["monocle"], "porte": {"yeux": "monocle"}})
+        path.write_text(saved)
+        for first in (True, False):
+            srv = start_server(PORT, tmp)
+            try:
+                await server_checks(first)
+            finally:
+                srv.terminate()
+                srv.wait()
+            check("existing purchases stay untouched on disk", path.read_text() == saved)
 
 
 if __name__ == "__main__":

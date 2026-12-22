@@ -42,8 +42,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pixel-local-')), FILE = path.
 execFileSync('python3', [path.join(APP, 'tools', 'build_app_bundle.py'), FILE], { stdio: 'pipe' });
 const html = fs.readFileSync(FILE, 'utf8'), index = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
 const want = [...index.matchAll(/<script\s+src="app\/([^"]+)"/g)].map(m => m[1]), got = [...html.matchAll(/<script>\/\* ([^ ]+) \*\//g)].map(m => m[1]);
-check('the bundle: every script of index.html, in order, with the local hub (demo-hub.js, local.js) just before app.js',
-  JSON.stringify(got) === JSON.stringify([...want.slice(0, -1), 'lab/demo-hub.js', 'local.js', 'app.js']), got.join(' '));
+check('the bundle: every script of index.html, in order, with the local hub (demo-hub.js, variantes-local.js, local.js) just before app.js',
+  JSON.stringify(got) === JSON.stringify([...want.slice(0, -1), 'lab/demo-hub.js', 'variantes-local.js', 'local.js', 'app.js']), got.join(' '));
 const sheets = [...index.matchAll(/<link\s+rel="stylesheet"\s+href="app\/([^"]+)"/g)].map(m => m[1]);
 check(`…every stylesheet of index.html inside (${sheets.join(', ')})`, sheets.length >= 5 && sheets.every(f => {
   const css = fs.readFileSync(path.join(WEB, f), 'utf8').split('\n').find(l => l.trim() && !/url\(|^\s*\/\*|^@font-face/.test(l));
@@ -353,7 +353,7 @@ const kept = page => page.evaluate(() => { try { return JSON.parse(localStorage.
   check('…closed a moment ago: nothing changes', (await back(61, 1000)) === 61);
   /* the app's menu opens his panels here (PixelMenu.tsx, plugs.ts openPanel): the page says which it has */
   const offered = (await S(page, () => window.__rn)).filter(m => Array.isArray(m.panels)).pop();
-  check('the page tells the app its panels: Caractère, Nourrir, Exos, Boutique, Souvenirs, Album, Son look, Ses habitudes (not « Ses amis »: through his Pi only)', !!offered && offered.panels.join() === 'caractere,nourrir,exos,boutique,souvenirs,album,look,habitudes', JSON.stringify(offered));
+  check('offers exercises and games without the shop or wearable accessories', !!offered && offered.panels.join() === 'caractere,nourrir,exos,photo,souvenirs,album,habitudes,jeux', JSON.stringify(offered));
   await page.click('#modes button[data-mode="pixel"]'); await page.waitForTimeout(200);
   const opened = {};
   for (const [id, sel] of [['nourrir', '#nour'], ['exos', '#exos'], ['caractere', '.car-sheet'], ['souvenirs', '#souv'], ['album', '#souv'], ['habitudes', '.hab-sheet']]) {
@@ -378,7 +378,7 @@ const kept = page => page.evaluate(() => { try { return JSON.parse(localStorage.
   /* the app's ping (Linked.tsx takes him back to his Pi when nobody uses this one): his panels are use too, an exercise open is busy */
   await page.evaluate(() => { PixelHub.dispatch('exos.stop'); window.PixelPanel('exos'); Screens.local.lastInput -= 600000; }); await page.waitForTimeout(1500);
   const idle0 = await S(page, () => PixelLocal.ping());
-  await page.locator('#exBody button').first().click(); await page.waitForTimeout(300);
+  await page.locator('#exQuick').click(); await page.waitForTimeout(300);
   const idle1 = await S(page, () => PixelLocal.ping());
   await page.evaluate(() => { PixelHub.dispatch('exos.stop'); PixelExos.panel(false); });
   const idle2 = await S(page, () => PixelLocal.ping());
@@ -457,13 +457,17 @@ const kept = page => page.evaluate(() => { try { return JSON.parse(localStorage.
   check('…a tap: he reacts', ['tap', 'fache', 'retour'].includes(await group(page, await scene(page))), String(await scene(page)));
   await free(page); await page.waitForTimeout(300);
   const cdp = await ctx.newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pp.x, y: pp.y }] }); await page.waitForTimeout(900);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(300);
-  check('…a long press: a cuddle', (await group(page, await scene(page))) === 'calin', String(await scene(page)));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pp.x, y: pp.y }] });
+  const cuddled = await until(() => page.evaluate(() => Screens.persona.scenes.find(s => s.id === Screens.persona.state.cur)?.group === 'calin'), 4000, 60);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  check('…a long press: a cuddle', cuddled, String(await scene(page)));
   await shot(page, 'poche');
   await free(page); await page.waitForTimeout(300);           // Nourrir: the Pi's plate and tray, on the phone's own Pixel de poche too
-  check('…his plate is there, bottom right (Nourrir)', await S(page, () => PixelNourrir.shown && !PixelNourrir.trayOpen));
-  const plate = await point(page, 768, 384); await page.touchscreen.tap(plate.x, plate.y); await page.waitForTimeout(500);
+  const plate = await point(page, 768, 384);
+  await page.touchscreen.tap(pp.x, pp.y);
+  const visible = await until(() => S(page, () => Screens.local.showShortcuts && PixelNourrir.shown && !PixelNourrir.trayOpen), 3500, 40);
+  check('…a tap reveals his plate, bottom right (Nourrir)', visible);
+  await page.touchscreen.tap(plate.x, plate.y); await page.waitForTimeout(500);
   check('…a touch on it: his tray of 24 foods', await S(page, () => PixelNourrir.trayOpen));
   await shot(page, 'poche-tray');
   const food = await point(page, 48, 375); await page.touchscreen.tap(food.x, food.y);   // the first food of the tray (nourrir.js TR)
@@ -477,17 +481,22 @@ const kept = page => page.evaluate(() => { try { return JSON.parse(localStorage.
   const apo = await S(page, () => window.__rn.filter(m => 'poche' in m));
   check('…the app hears {poche: true} with his theme\'s background (sideways, no system bars, its senses)', apo.length > 0 && apo[apo.length - 1].poche === true && /^#[0-9a-f]{3,8}$/i.test(apo[apo.length - 1].bg || ''), JSON.stringify(apo));
   await page.waitForTimeout(2500); await free(page);
-  await page.evaluate(async () => {                       // what the app's accelerometer feeds (src/poche.ts), in the phone's own axes
+  // Shake vertically to isolate the shake gesture from the separate fear-of-falling reaction to a tilt.
+  const shaken = await page.evaluate(async () => {
     const a = ((screen.orientation && screen.orientation.angle) ?? 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-    for (const [rx, ry] of [[0, 9.8], [0, 9.8], [0, 9.8], [-22, 18], [20, -6], [-24, 25], [22, -8], [-20, 20]]) { PixelPoche.native.motion(rx * c + ry * s, -rx * s + ry * c, 0); await new Promise(r => setTimeout(r, 120)); }
+    for (const ry of [9.8, 9.8, 25, -6, 25, -5, 23, 9.8]) {
+      PixelPoche.native.motion(ry * s, ry * c, 0);
+      if (['poche-tournis', 'poche-cocktail'].includes(Screens.persona.state.cur)) break;
+      await new Promise(resolve => setTimeout(resolve, 130));
+    }
+    return Screens.persona.state.cur;
   });
-  check('…the app\'s accelerometer: shaken, he gets dizzy (Pixel de poche works on the phone\'s own Pixel too)', ['poche-tournis', 'poche-cocktail'].includes(await scene(page)), String(await scene(page)));
+  check("…the app's accelerometer: shaken, he gets dizzy (Pixel de poche works on the phone's own Pixel too)", ['poche-tournis', 'poche-cocktail'].includes(shaken), String(shaken));
   // the app's ping before it goes back to his Pi by itself (Linked.tsx): the phone in hand is play, a phone on its stand is not
   await page.evaluate(() => PixelPoche.native.motion(0, 9.8, 0)); await page.waitForTimeout(1500);
   await page.evaluate(() => PixelPoche.native.motion(0.03, 9.79, 0.02));
   const still = await S(page, () => PixelLocal.ping().idle);
-  await page.evaluate(() => PixelPoche.native.motion(4, 8.9, 0.5));
-  const tilted = await S(page, () => PixelLocal.ping().idle);
+  const tilted = await page.evaluate(() => { PixelPoche.native.motion(4, 8.9, 0.5); return PixelLocal.ping().idle; });
   check('…tilted by hand, he is played with (the app\'s ping); still on a stand, he is not', still >= 1400 && tilted < 300, `${Math.round(still)} ${Math.round(tilted)}`);
   check('the Pixel de poche: no page or console errors', errs.length === 0, errs.slice(0, 4).join(' | '));
   await ctx.close();

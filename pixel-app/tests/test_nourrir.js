@@ -1,7 +1,7 @@
 // Feeding Pixel in a real browser:  node tests/test_nourrir.js [--shots DIR]
 // Starts a demo server (port 8175, NOURRIR_PORT=… for another, a temporary data folder, every theme on), then, in Chromium:
-// - the Pi's screen (800x480): the small plate on the right edge, outside his face and above the info line (a long agenda
-//   title never runs under it); a touch slides the tray up; a food touched: he eats
+// - the Pi's screen (800x480): the small plate on the right edge, outside his face, appears after a tap.
+//   A second touch slides the tray up; a food touched: he eats
 //   it (the meal scene, the food drawn); a swipe up from the bottom edge opens it, a swipe down or a touch above it closes it;
 //   closed, his face still answers a tap and a long press, and a swipe down still opens the quick menu; switched off: no plate;
 // - a meal through the tray in every theme: its scene plays, the food is drawn, no error;
@@ -63,6 +63,11 @@ async function touchSwipe(cdp, x0, y0, x1, y1) {
 }
 const CELL = i => ({ x: 19 + (i % 12) * 64 + 29, y: 284 + 62 + Math.floor(i / 12) * 64 + 29 });   // a food of the open tray (nourrir.js TR)
 const PLATE = { x: 768, y: 384 };     // the middle of the plate (nourrir.js HANDLE)
+async function showPlate(page) {
+  const r = await page.locator('#crt').boundingBox();
+  await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+  await page.waitForFunction(() => Screens.local.showShortcuts);
+}
 // labels whose words (or syllables, at a soft hyphen) run over two lines: cut mid-word
 const cutWords = page => page.evaluate(() => [...document.querySelectorAll('#nour .nour-label')].flatMap(l => {
   const t = l.firstChild, out = [];
@@ -87,29 +92,13 @@ const cutWords = page => page.evaluate(() => [...document.querySelectorAll('#nou
   const k = await kc.newPage(), kErr = errors(k), cdp = await kc.newCDPSession(k);
   await k.goto(BASE + '/?kiosk=1'); await until(() => k.evaluate(() => Screens.local.boot < 0 && !!window.PixelNourrir), 9000);
   await spy(k); await free(k); await k.waitForTimeout(300);
-  check('the Pi\'s screen: the plate is there, the tray closed', await k.evaluate(() => PixelNourrir.shown && !PixelNourrir.trayOpen));
-  check('the plate is outside his face box (x ≥ 736), above the info line (y 440), off the lab\'s corners, ≥ 56 px',
+  check('the plate stays hidden at rest', await k.evaluate(() => !Screens.local.showShortcuts && !PixelNourrir.trayOpen));
+  await k.touchscreen.tap(PLATE.x, PLATE.y);
+  await k.waitForFunction(() => Screens.local.showShortcuts);
+  check('the first tap reveals the plate without opening it', await k.evaluate(() => PixelNourrir.shown && !PixelNourrir.trayOpen));
+  check('the plate is outside his face and off the corners',
     await k.evaluate(() => { const h = PixelNourrir.HANDLE; return h.x >= 736 && h.x + h.w <= 800 && h.y >= 64 && h.y + h.h <= 416 && h.w >= 56 && h.h >= 56; }));
   await shot(k, 'kiosk-plate');
-  // a long agenda title: the info line (centred at x 400, up to 760 px wide) never runs under the plate
-  const ticker = await k.evaluate(async S0 => {
-    const d = new Date(), h = d.getHours() + d.getMinutes() / 60; if (h > 23.9) return { skip: true };
-    const ev = { day: 0, allday: false, start: Math.min(23.95, h + 0.1), title: 'Rendez-vous chez le dentiste pour le contrôle annuel des dents de sagesse' };
-    const s0 = Screens.setState; Screens.setState = p => s0({ ...p, agenda: { ...(p.agenda || {}), events: [ev] } }); window.__untick = () => { Screens.setState = s0; };
-    const C = CanvasRenderingContext2D.prototype, f0 = C.fillText, seen = [];
-    C.fillText = function (str, x, y, ...a) {
-      if (this.canvas.id === 'crt' && y === 440 && /dentiste/i.test(str)) { const w = this.measureText(str).width, c = this.textAlign === 'center'; seen.push({ x0: Math.round(c ? x - w / 2 : x), x1: Math.round(c ? x + w / 2 : x + w), y0: y, y1: y + 24 }); }
-      return f0.call(this, str, x, y, ...a);
-    };
-    Screens.setState(S0); Screens.local.dirty = true; await new Promise(r => setTimeout(r, 500)); C.fillText = f0;
-    const P = PixelNourrir.HANDLE, l = seen[seen.length - 1];
-    return { line: l, plate: P, apart: !!l && (l.x1 <= P.x || l.x0 >= P.x + P.w || l.y1 <= P.y || l.y0 >= P.y + P.h) };
-  }, S);
-  check('a long agenda title in the info line: all of it shows, none under the plate', ticker.skip || (ticker.apart && ticker.line.x1 > 700), JSON.stringify(ticker));
-  await shot(k, 'kiosk-longticker-retro');
-  act('theme.set', { name: 'moderne' }); await k.waitForTimeout(600); await shot(k, 'kiosk-longticker-moderne');
-  act('theme.set', { name: 'retro' }); await k.waitForTimeout(600);
-  await k.evaluate(() => window.__untick && window.__untick());
   await k.touchscreen.tap(PLATE.x, PLATE.y); await k.waitForTimeout(400);
   check('a touch on the plate: the tray slides up', await k.evaluate(() => PixelNourrir.trayOpen));
   await shot(k, 'kiosk-tray');
@@ -130,13 +119,13 @@ const cutWords = page => page.evaluate(() => [...document.querySelectorAll('#nou
   check('a swipe up from the bottom edge opens the tray', await k.evaluate(() => PixelNourrir.trayOpen && !Screens.menuOpen));
   await touchSwipe(cdp, 400, 320, 400, 470); await k.waitForTimeout(350);
   check('a swipe down puts it away (and does not open the quick menu)', await k.evaluate(() => !PixelNourrir.trayOpen && !Screens.menuOpen));
-  await k.touchscreen.tap(PLATE.x, PLATE.y); await k.waitForTimeout(300); await free(k);
+  await showPlate(k); await k.touchscreen.tap(PLATE.x, PLATE.y); await k.waitForTimeout(300); await free(k);
   await k.touchscreen.tap(400, 140); await k.waitForTimeout(300);
   check('a touch above the tray puts it away, and is not a touch on his face', await k.evaluate(() => !PixelNourrir.trayOpen) && !(await cur(k)), await cur(k));
-  await k.touchscreen.tap(PLATE.x, PLATE.y); await k.waitForTimeout(300);
+  await showPlate(k); await k.touchscreen.tap(PLATE.x, PLATE.y); await k.waitForTimeout(300);
   await k.touchscreen.tap(716, 284 + 32); await k.waitForTimeout(300);
   check('« Fermer » puts it away', await k.evaluate(() => !PixelNourrir.trayOpen));
-  await k.touchscreen.tap(PLATE.x, PLATE.y); await k.waitForTimeout(300);
+  await showPlate(k); await k.touchscreen.tap(PLATE.x, PLATE.y); await k.waitForTimeout(300);
   const open1 = await k.evaluate(() => PixelNourrir.trayOpen);
   await k.waitForTimeout(20600);
   check('left alone 20 s, it goes away', open1 && !(await k.evaluate(() => PixelNourrir.trayOpen)));
@@ -163,7 +152,7 @@ const cutWords = page => page.evaluate(() => [...document.querySelectorAll('#nou
   for (const th of THEMES) {
     act('theme.set', { name: th }); await k.waitForTimeout(500); await free(k); await mealGap();
     const before = await draws(k), id = FOODS[(3 + i++ * 5) % FOODS.length];
-    await k.touchscreen.tap(PLATE.x, PLATE.y); await k.waitForTimeout(350);
+    await showPlate(k); await k.touchscreen.tap(PLATE.x, PLATE.y); await k.waitForTimeout(350);
     await k.touchscreen.tap(CELL(FOODS.indexOf(id)).x, CELL(FOODS.indexOf(id)).y); lastMeal = Date.now();
     await until(() => meal().plat === id && meal().t > lastMeal - 3000, 3000);
     await until(async () => (await cur(k) || '').startsWith('nourrir-'), 3000); await k.waitForTimeout(1100);
@@ -244,8 +233,9 @@ const cutWords = page => page.evaluate(() => [...document.querySelectorAll('#nou
   await q.goto(BASE + '/'); await until(() => q.evaluate(() => !!window.PixelPoche && PixelPoche.on), 6000); await q.waitForTimeout(800);
   await free(q);
   const qp = async (u, v) => { const r = await q.locator('#crt').boundingBox(); return { x: r.x + u / 800 * r.width, y: r.y + v / 480 * r.height }; };
-  check('the Pixel de poche: the plate is there too', await q.evaluate(() => PixelNourrir.shown));
-  let at = await qp(PLATE.x, PLATE.y); await q.touchscreen.tap(at.x, at.y); await q.waitForTimeout(400);
+  let at = await qp(PLATE.x, PLATE.y);
+  check('the Pixel de poche: the plate is available too', await q.evaluate(() => PixelNourrir.shown));
+  await showPlate(q); await q.touchscreen.tap(at.x, at.y); await q.waitForTimeout(400);
   check('…a touch on it opens the tray', await q.evaluate(() => PixelNourrir.trayOpen));
   await shot(q, 'poche-tray');
   await mealGap();

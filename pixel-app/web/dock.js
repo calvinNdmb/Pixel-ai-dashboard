@@ -7,7 +7,7 @@
    the conversation of the Claude screen, with « Arrêter » (a touch anywhere on it stops him); elsewhere a red « MICRO »;
    then, for a moment, what he heard. The Claude screen, where a question by voice lands, has its own micro button (in its
    right panel): talk again, or stop.
-   Only on the Pi's own screen (the kiosk page), on his face screen, when nothing else is over it (the quick menu, a cast,
+   Only for four seconds after a tap on the Pi's own face screen, when nothing else is over it (the quick menu, a cast,
    an add-on of screens.js's ORDER, Nourrir's tray) and he is awake: the same rules as the plate.
    Drawn by screens.js after Nourrir's plate (over(K), K: the screens' kit). Loaded after screens.js and before app.js. */
 window.PixelDock = (() => {
@@ -29,7 +29,7 @@ function icon(K, name, cx, cy, u, col) {      // whole pixels: crisp in every th
 }
 function shown(K) {
   const P = K.P;
-  return L.kiosk && !!P && L.scr === 'visage' && L.boot < 0 && !L.sleepy && !Sc.menuOpen && !Sc.addonTop && !Sc.casting
+  return L.showShortcuts && L.kiosk && !window.PixelPoche?.on && !!P && L.scr === 'visage' && L.boot < 0 && !L.sleepy && !Sc.menuOpen && !Sc.addonTop && !Sc.casting
     && !(window.PixelNourrir && window.PixelNourrir.trayOpen);
 }
 function buttonAt(K, x0, y0, name, on, fn, off) {   // a 64 px touch zone, a 48 px button in it
@@ -104,6 +104,10 @@ function heard(K, v) {                           // a moment after: what he hear
   K.txt(tail(K, '« ' + last.text + ' »', 620, 28), 84, 392, 28, c.G); X.restore();
 }
 
+function coversClock(K) {
+  const v = K.P?.voix;
+  return v && K.srv() - (K.P.server_now || 0) <= 4000 && (pend || v.on || (v.last?.text && K.srv() - v.last.t <= 2500));
+}
 function over(K) {                               // screens.js, after each drawn screen and Nourrir's plate
   const P = K.P, v = P && P.voix && typeof P.voix === 'object' ? P.voix : null;
   const stale = !P || K.srv() - (P.server_now || 0) > 4000;
@@ -121,5 +125,5 @@ function over(K) {                               // screens.js, after each drawn
   if (ex && P.exos) button(K, 2, 'exos', false, () => ex.choisir());             // « Exos de maths » over his face
   if (v) button(K, 3, 'micro', lit, mic, !v.ok || stale);
 }
-return { over, ICONS, TOP, STEP, COL, get pending() { return pend && { ...pend }; } };   // pending: the tests'
+return { over, coversClock, ICONS, TOP, STEP, COL, get pending() { return pend && { ...pend }; } };   // pending: the tests'
 })();

@@ -4,6 +4,7 @@
 # Needs Java 17+, Node, Python 3 and an Android SDK whose licences are accepted (Gradle fetches missing SDK parts itself).
 # Each build makes the phone's own Pixel afresh from ../pixel-app/web first (npm run bundle:web: assets/pixel-local.html).
 # Settings, all optional:
+#   PIXEL_NOTIFICATIONS  1 to include the optional notification relay (absent by default)
 #   ANDROID_HOME         the Android SDK (default: ~/android-sdk)
 #   BUILD                build folder, outside the repo (default: ~/pixel-mobile-build); wiped on each run
 #   OUT                  where Pixel.apk lands (default: this pixel-mobile folder)
@@ -87,6 +88,7 @@ SIGN_PASS=$PASS SIGN_KEY_PASS=$KEY_PASS "$BT/apksigner" sign --ks "$KS" --ks-key
 rm -f "$BUILD/aligned.apk"; took
 
 step "Vérification"
+bash "$SRC/scripts/check-apk-permissions.sh" "$BUILD/Pixel.apk" "$BT/aapt2"
 "$BT/zipalign" -c -P 16 4 "$BUILD/Pixel.apk" || die "l'APK n'est pas aligné."
 "$BT/apksigner" verify --verbose --print-certs "$BUILD/Pixel.apk" | grep -v -E '^WARNING: .*(META-INF|not protected)'
 "$BT/aapt2" dump badging "$BUILD/Pixel.apk" | grep -E "^(package|minSdkVersion|targetSdkVersion|native-code)"

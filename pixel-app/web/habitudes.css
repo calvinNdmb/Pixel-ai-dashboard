@@ -76,3 +76,7 @@ body[data-theme="retro"] .hab-box,body:not([data-theme]) .hab-box{--hab-k:1.08;-
 body[data-theme="retro"] .hab-top{background-image:repeating-linear-gradient(180deg,transparent 0 2px,rgba(0,0,0,.28) 2px 3px)}
 body[data-theme="lcd"] .hab-box{--hab-k:1.02}
 body[data-theme="manga"] .hab-box,body[data-theme="croquis"] .hab-box{--hd:#5d5a55}
+
+.hab-games{display:contents}
+.hab-sheet.games-only .hab-body > :not(.hab-games),.hab-sheet.games-only .hab-games > h3,
+.companion .hab-sheet:not(.games-only) .hab-games{display:none!important}

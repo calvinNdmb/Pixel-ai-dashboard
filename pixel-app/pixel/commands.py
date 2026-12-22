@@ -5,13 +5,12 @@ Anything that is not a command goes to Claude.
 import re
 import unicodedata
 
-from . import anims, boutique, caractere, nourrir, scenes
+from . import anims, caractere, nourrir, scenes
 from . import quiz                    # « quiz sur les volcans », « interroge-moi sur les capitales » (pixel/quiz.py)
 from . import cours                   # « quiz sur mon cours », « révise ma leçon de sciences » (pixel/cours.py: a lesson in photos)
 from . import exos                    # math exercises: « exo », « table de 7 », a number while one is open
 from . import souvenirs               # « prends une photo », « montre l'album », « mon anniversaire c'est le 12 mars », « je suis triste »
 from . import amis                    # his friends: « va voir Bip », « dis coucou à Bip », « mes amis », « ajoute l'ami … »
-from . import look                    # his look: « mets ton chapeau », « yeux de chat », « look normal »
 from . import habitudes               # his habits: « on joue ? », « cache-cache », « raconte une blague », « dis bonjour comme ça : … »
 from .keys import MOODS, NAMES, NAV, THEMES
 
@@ -21,8 +20,8 @@ THEME_WORDS = {"retro": "retro", "moderne": "moderne", "actuel": "moderne", "man
                "dessin": "croquis", "cahier": "croquis", "lcd": "lcd", "console": "lcd", "poche": "lcd"}
 HELP = ("salon 40 · allume bureau · éteins tout · scène film · minuteur 10 · pause · thème néon · thème suivant · "
         "codex <tâche> · météo, agenda… (nom d'un écran) · humeur triste · anim danse · animations · fais le poisson · scènes · "
-        "caste <lien ou texte> · stop cast · code tv · caractère câlin · mange une pomme · achète le bonnet · exo · table de 7 · quiz sur les volcans · "
-        "prends une photo · je suis content · mets ton chapeau · yeux de chat · on joue ? · raconte une blague · "
+        "caste <lien ou texte> · stop cast · code tv · caractère câlin · mange une pomme · exo · table de 7 · quiz sur les volcans · "
+        "prends une photo · je suis content · on joue ? · raconte une blague · "
         "sinon : Claude")
 # a few words that play an animation on their own
 BARE = {"danse": "danse", "chante": "chante", "coucou": "salut", "bisou": "bisou"}
@@ -171,11 +170,7 @@ async def run(hub, text):
         return
     if await nourrir.command(hub, t):                       # « mange une pomme », « tu as faim ? », « à table ! » (pixel/nourrir.py)
         return
-    if await boutique.command(hub, t):                      # « achète le monocle », « mets les lunettes cœur », « cadeau » (pixel/boutique.py)
-        return
     if await habitudes.command(hub, t, raw):               # « on joue ? », « raconte une blague », « dis bonjour comme ça : … » (pixel/habitudes.py)
-        return
-    if await look.run_command(hub, t, raw):                 # « mets ton chapeau », « yeux de chat », « look normal » (pixel/look.py)
         return
     if await souvenirs.command(hub, t, raw):                # « prends une photo », « je suis triste », « mon anniversaire c'est le… » (pixel/souvenirs.py)
         return

@@ -13,7 +13,7 @@ import { LAYER, useBack } from './back';
 import { readLocal, saveState } from './localStore';
 import { closeSheet } from './plugs';
 import { usePoche } from './poche';
-import { C } from './theme';
+import { C, pixelText, primary, control } from './theme';
 import { fromFile, parseMessage, usePlugs, webProps } from './webBridge';
 
 const BUNDLE: number = require('../assets/pixel-local.html');   // metro.config.js: a page that says how to build it when it is missing
@@ -80,11 +80,11 @@ export function LocalPixel({ ref, onMenu, onIdle }: Props) {
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: C.desk },
   center: { alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14 },
-  face: { color: C.green, fontSize: 44, fontFamily: 'monospace' },
-  text: { color: C.plastic, fontSize: 16, lineHeight: 23, textAlign: 'center' },
-  small: { color: C.ink, fontSize: 13, textAlign: 'center' },
-  btn: { backgroundColor: C.plastic, borderRadius: 999, paddingHorizontal: 22, paddingVertical: 12 },
-  btnText: { color: C.desk, fontSize: 16, fontWeight: '700' },
-  btnGhost: { borderColor: C.ink, borderWidth: 1, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 9 },
-  btnGhostText: { color: C.plastic, fontSize: 14, fontWeight: '600' },
+  face: { ...pixelText, color: C.green, fontSize: 52 },
+  text: { ...pixelText, color: C.plastic, fontSize: 21, lineHeight: 23, textAlign: 'center' },
+  small: { ...pixelText, color: C.ink, fontSize: 18, textAlign: 'center' },
+  btn: { ...primary, minHeight: 48, paddingHorizontal: 22, paddingVertical: 12 },
+  btnText: { ...pixelText, color: C.desk, fontSize: 21 },
+  btnGhost: { ...control, minHeight: 48, paddingHorizontal: 18, paddingVertical: 9 },
+  btnGhostText: { ...pixelText, color: C.plastic, fontSize: 19 },
 });

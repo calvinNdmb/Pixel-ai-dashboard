@@ -788,6 +788,12 @@ function place() {                                     // the sheet stops under 
 }
 function show(id) {
   tab = id; if (!pv) return;
+  if (window.PIXEL_LANDSCAPE) {
+    pv.sheet.scrollTop = 0;
+    pv.tb.souvenirs.textContent = 'Souvenirs';
+    pv.tb.carnet.textContent = 'Carnet';
+    pv.tb.album.textContent = 'Album';
+  }
   for (const [k, b] of Object.entries(pv.tb)) { b.setAttribute('aria-selected', String(k === id)); b.tabIndex = k === id ? 0 : -1; pv.panes[k].hidden = k !== id; }
   pv.h2.textContent = { souvenirs: 'Souvenirs', carnet: 'Mon carnet', album: 'L’album' }[id];
   drawn = {}; panelDraw();
@@ -881,6 +887,14 @@ function drawSouvenirs() {
   }
   ct.append(ol, el('p', 'souv-note', `${TIMELINE_MAX} souvenirs au plus : les plus anciens s’en vont, jamais ceux que tu épingles (📌).`));
   out.push(ct);
+  if (window.PIXEL_LANDSCAPE) {
+    ct.firstChild.textContent = 'Mon journal';
+    cd.firstChild.textContent = 'Mes records';
+    ca.firstChild.textContent = 'Mon anniversaire';
+    cr.firstChild.textContent = 'Notre rencontre';
+    out.splice(out.indexOf(ca), 4, ct, cd, ca, cr);
+    ct.querySelector('.souv-note').textContent = 'Épingle les souvenirs à garder pour toujours.';
+  }
   pane.replaceChildren(...out);
 }
 /* -- the Carnet tab -- */
@@ -948,6 +962,7 @@ function drawAlbumPane() {
   if (drawn.a === key) return; drawn.a = key;
   const pane = pv.panes.album, out = [];
   const top = el('section', 'souv-card'), shoot = bt('📷 Prends une photo !', 'souv-btn main big', () => { send('album.photo'); });
+  if (window.PIXEL_LANDSCAPE) shoot.textContent = 'Photographier Pixel';
   shoot.disabled = !!al.demande;
   top.append(shoot, el('p', 'souv-note', al.demande ? 'Pixel prend la pose sur son écran… Cheese !' : 'Pixel prend la pose sur son écran, et la photo arrive ici.'));
   if (al.photos.length) top.append(bt(LOCAL ? 'Le diaporama' : 'Montre-les sur l’écran de Pixel', 'souv-btn', () => send('album.montre')));
@@ -959,8 +974,11 @@ function drawAlbumPane() {
     if (p.fav) b.append(el('span', 'souv-star', '★'));
     grid.append(b);
   }
-  if (!al.photos.length) grid.append(el('p', 'souv-note', 'Pas encore de photo. Touche « Prends une photo ! », ou dis-le-lui.'));
-  out.push(grid, el('p', 'souv-note', `${al.max} photos au plus : les plus anciennes s’en vont, jamais tes préférées (★, ${al.fav_max} au plus).`));
+  if (!al.photos.length) grid.append(el('p', 'souv-note', window.PIXEL_LANDSCAPE ? 'Tes photos apparaîtront ici.' : 'Pas encore de photo. Touche « Prends une photo ! », ou dis-le-lui.'));
+  out.push(grid);
+  if (!window.PIXEL_LANDSCAPE || al.photos.length) out.push(el('p', 'souv-note', window.PIXEL_LANDSCAPE ?
+    `${al.photos.length} / ${al.max} photos · Les photos favorites sont conservées.` :
+    `${al.max} photos au plus : les plus anciennes s’en vont, jamais tes préférées (★, ${al.fav_max} au plus).`));
   pane.replaceChildren(...out);
 }
 function openViewer(id) { viewer = { id, key: '' }; if (pv) { pv.view.hidden = false; drawViewer(); } }

@@ -7,7 +7,7 @@ APP=$(pwd)
 
 echo "1/5 Paquets système"
 sudo apt-get update
-sudo apt-get install -y python3-venv libhidapi-libusb0 curl
+sudo apt-get install -y python3-venv libhidapi-libusb0 curl alsa-utils
 command -v chromium-browser >/dev/null || command -v chromium >/dev/null || sudo apt-get install -y chromium-browser
 
 echo "2/5 Environnement Python"

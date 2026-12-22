@@ -2,6 +2,17 @@
 <html lang="fr" translate="no">
 <head>
 <meta charset="utf-8">
+<style>html.pixel-opening{background:#000;cursor:none}html.pixel-opening body{visibility:hidden}</style>
+<script>
+// Keep the phone's casing and command bar out of the first frame on the Pi.
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('kiosk') || q.get('startup') !== 'direct') return;
+  document.documentElement.classList.add('pixel-opening');
+  // Show the connection status if the socket stalls or a script fails to load.
+  setTimeout(() => document.documentElement.classList.remove('pixel-opening'), 12000);
+})();
+</script>
 <meta name="google" content="notranslate"><!-- the Pi's Chromium speaks English (en_GB): no « Translate » bubble over Pixel's screen -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#d9d2bd">
@@ -16,11 +27,9 @@
 <link rel="stylesheet" href="app/poche.css">
 <link rel="stylesheet" href="app/caractere.css">
 <link rel="stylesheet" href="app/nourrir.css">
-<link rel="stylesheet" href="app/boutique.css">
 <link rel="stylesheet" href="app/exos.css">
 <link rel="stylesheet" href="app/souvenirs.css">
 <link rel="stylesheet" href="app/amis.css">
-<link rel="stylesheet" href="app/look.css">
 <link rel="stylesheet" href="app/habitudes.css">
 </head>
 <body>
@@ -94,12 +103,10 @@
 <script src="app/scenes/poche.js"></script>
 <script src="app/scenes/caractere.js"></script>
 <script src="app/scenes/nourrir.js"></script>
-<script src="app/scenes/boutique.js"></script>
 <script src="app/scenes/moments.js"></script>
 <script src="app/scenes/exos.js"></script>
 <script src="app/scenes/souvenirs.js"></script>
 <script src="app/scenes/amis.js"></script>
-<script src="app/scenes/look.js"></script>
 <script src="app/scenes/habitudes.js"></script>
 <script src="app/son.js"></script>
 <script src="app/ytplayer.js"></script>
@@ -108,10 +115,9 @@
 <script src="app/poche.js"></script>
 <script src="app/ytremote.js"></script>
 <script src="app/caractere.js"></script>
-<script src="app/look.js"></script>
 <script src="app/nourrir.js"></script>
-<script src="app/boutique.js"></script>
 <script src="app/exos.js"></script>
+<script src="app/similaires.js"></script>
 <script src="app/cours.js"></script>
 <script src="app/album.js"></script>
 <script src="app/souvenirs.js"></script>
@@ -119,6 +125,8 @@
 <script src="app/habitudes.js"></script>
 <script src="app/wifi.js"></script>
 <script src="app/dock.js"></script>
+<script src="app/reveil.js"></script>
+<script src="app/companion.js"></script>
 <script src="app/app.js"></script>
 </body>
 </html>

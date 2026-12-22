@@ -191,6 +191,7 @@ function full(sideways) {           // on a touch: full screen, and held sideway
   } catch {}
 }
 function unfull() {
+  if (window.PIXEL_LANDSCAPE) return;   // Android owns the orientation lock
   try { screen.orientation.unlock(); } catch {}
   try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch {}
 }
@@ -235,12 +236,16 @@ if (cv) {
   });
   cv.addEventListener('pointermove', e => { if (press && press.id === e.pointerId) { const p = Sc.toCanvas(e); if (Math.hypot(p.x - press.x, p.y - press.y) > 18) stopPress(); } });
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(t, stopPress);
-  cv.addEventListener('pointerup', () => { if (on && how !== 'labo') { askMotion(); if (!fullAsked) { fullAsked = true; full(false); } } });   // what a page may only ask on a touch
+  cv.addEventListener('pointerup', () => {
+    if (!on || how === 'labo') return;
+    hud(!Sc.addonTop || L.sleepy);
+    askMotion(); if (!fullAsked) { fullAsked = true; full(false); }   // what a page may only ask on a touch
+  });
 }
 let fullAsked = false;
 
 /* ---------- on and off ---------- */
-let hudEl = null, goBtn = null;
+let hudEl = null, goBtn = null, hudTimer;
 function label() {
   if (!goBtn) return;
   const v = visiting(), t = v ? 'Rentre !' : 'Viens !';
@@ -248,6 +253,7 @@ function label() {
   goBtn.title = v ? 'Renvoie Pixel sur l’écran du Pi' : 'Fais venir le Pixel du Pi dans ta poche'; goBtn.setAttribute('aria-label', goBtn.title);
 }
 function hud(show) {                // two small buttons in the corners: back to the remote, and the voyage
+  if (window.PIXEL_LANDSCAPE) return;  // the Android app supplies a permanent menu instead
   if (show && !hudEl && cv) {
     hudEl = el('div', 'poche-hud');
     const x = el('button', 'poche-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Revenir à la télécommande'); x.title = 'Revenir à la télécommande';
@@ -257,6 +263,8 @@ function hud(show) {                // two small buttons in the corners: back to
     hudEl.append(x, goBtn); cv.parentElement.append(hudEl);
   }
   if (hudEl) hudEl.hidden = !show;
+  clearTimeout(hudTimer);
+  if (show && hudEl) hudTimer = setTimeout(() => { hudEl.hidden = true; }, 4000);
   label();
 }
 let noteEl = null;
@@ -311,7 +319,7 @@ const typing = () => { const a = document.activeElement; return !!a && (/^(INPUT
 let orientT = 0;
 function orientSoon() { clearTimeout(orientT); orientT = setTimeout(orient, 400); }   // once the turn has settled: a wobble of auto-rotate is no turn
 function orient() {                 // sideways: the Pixel de poche; upright again: the remote
-  if (!isApp || kioskPage || typing()) return;                                        // typing a command: the keyboard is up, not the Pixel de poche
+  if (window.PIXEL_LANDSCAPE || !isApp || kioskPage || typing()) return;                                        // typing a command: the keyboard is up, not the Pixel de poche
   if (sideways()) { if (on) { if (how === 'fixe') how = 'auto'; } else if (MQ.touch.matches && !dismissed) enter('auto'); }
   else { dismissed = false; if (on && how === 'auto') leave(); }
 }

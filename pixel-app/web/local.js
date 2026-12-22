@@ -19,7 +19,11 @@ const hub = window.PixelHub, S = hub.S, H = hub.local, A = H.A, Sc = typeof Scre
 const $ = id => document.getElementById(id);
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const clone = v => JSON.parse(JSON.stringify(v));
-const post = m => { try { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch { /* not in the app */ } };
+function post(m) {
+  try { if (window.ReactNativeWebView) { window.ReactNativeWebView.postMessage(JSON.stringify(m)); return true; } }
+  catch { /* the app is gone */ }
+  return false;
+}
 
 /* ---------- what needs the Pi ---------- */
 const PI_SAYS = 'Relie Pixel à ton Pi pour ça';
@@ -163,7 +167,7 @@ addEventListener('online', () => { if (Date.now() - wAt > 10 * 60000) refresh();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - wAt > 30 * 60000) refresh(); });
 
 /* ---------- typed commands: the city, the help; the rest is demo-hub's parser, and what needs Claude says so ---------- */
-const HELP = "minuteur 10 · pause · humeur content · anim danse · animations · fais le poisson · scènes · thème … · météo Lyon (ta ville) · caractère câlin · mange une pomme · exo · table de 7 · quiz sur les volcans · on joue ? · raconte une blague · couche-toi à 20 h 30 · mets ton chapeau · yeux de chat · prends une photo · montre l'album · je suis content · tu te souviens ? · le reste (lampes, Claude, Codex, agenda, cast, ses amis) : relie Pixel à ton Pi";
+const HELP = "minuteur 10 · pause · humeur content · anim danse · animations · fais le poisson · scènes · thème … · météo Lyon (ta ville) · caractère câlin · mange une pomme · exo · table de 7 · quiz sur les volcans · on joue ? · raconte une blague · couche-toi à 20 h 30 · prends une photo · montre l'album · je suis content · tu te souviens ? · le reste (lampes, Claude, Codex, agenda, cast, ses amis) : relie Pixel à ton Pi";
 const cmd0 = A.cmd;                 // any other text goes to Claude (chat.ask): on the Pi, so he says so
 A.cmd = ({ text } = {}) => {
   const raw = String(text ?? '').trim(), t = hub.norm(raw); let m;
@@ -191,8 +195,8 @@ function budAdd(model, u) {
   bud().usd += (tok('input_tokens') * p[1] + tok('cache_read_input_tokens') * p[1] * 0.1 + tok('cache_creation_input_tokens') * p[1] * 1.25 + tok('output_tokens') * p[2]) / 1e6;
 }
 const QUIZ_SAYS = {
-  no_key: 'Pour un quiz sur mesure, donne ta clé Claude à l’appli : bouton retour du téléphone, puis « Clé Claude ».',
-  auth: 'Ta clé Claude est refusée. Vérifie-la dans le menu de l’appli, « Clé Claude ».', access: 'Cette clé n’a pas accès au modèle qui écrit les quiz.',
+  no_key: 'Pour un quiz sur mesure, demande à un adulte de ouvrir « Clé Claude du téléphone » dans l’espace parents.',
+  auth: 'Ta clé Claude est refusée. Un adulte peut la vérifier dans l’espace parents.', access: 'Cette clé n’a pas accès au modèle qui écrit les quiz.',
   rate: 'Trop de demandes d’un coup : réessaie dans une minute.', network: 'Pas d’internet : je n’arrive pas à écrire le quiz.', timeout: 'Le quiz met trop de temps à venir. Réessaie.',
   refusal: 'Je ne peux pas faire de quiz là-dessus. Un autre sujet ?', long: 'Le quiz était trop long. Demande moins de questions.',
 };
@@ -210,12 +214,58 @@ A['quiz.creer'] = ({ sujet = '', nombre = null, niveau = null, lecon = null } = 
   if (!sujet) return H.toast('Dis-moi sur quoi : « quiz sur les volcans ».', 5000);
   if (!window.ReactNativeWebView) return H.quiz.demo();     // not in the app (a browser): the ready-made one
   if (quizWait) return H.toast('Un quiz arrive déjà !', 3000);
+  if (photoWait) return H.toast('Attends la fin de la lecture de la photo.', 3000);
   if (!budOk()) return H.toast('J’ai dépensé tout mon budget Claude du mois. Tape « budget 40 » pour le changer.', 7000);
   const n = Number.isInteger(nombre) && nombre >= 1 && nombre <= 10 ? nombre : 5, id = ++quizN;
   quizWait = { id, n, t: setTimeout(() => quizDone(id, { error: 'timeout' }), QUIZ_MS) };
   H.toast('Je prépare ton quiz…', 4000); H.mood('reflechit', QUIZ_MS);
   post({ quiz_write: { id, sujet, nombre: n, niveau: typeof niveau === 'string' ? niveau.slice(0, 24) : null, lecon: typeof lecon === 'string' ? lecon.slice(0, 6000) : null } });
 };
+
+/* Calculations from a photo (cours.js). Only the bundled page asks the native app
+   to read a JPEG. Neither the photo nor the transcription is saved in S. */
+const PHOTO_SAYS = {
+  no_key: 'Pour lire la photo, demande à un adulte de ouvrir « Clé Claude du téléphone » dans l’espace parents. Tu peux aussi taper ton calcul.',
+  auth: QUIZ_SAYS.auth, access: 'Cette clé ne donne pas accès à la lecture des photos.', rate: QUIZ_SAYS.rate,
+  network: 'Impossible de lire la photo sans Internet. Tu peux aussi saisir le calcul.',
+  timeout: 'La lecture prend trop de temps. Réessaie ou saisis le calcul.',
+  refusal: 'Je ne peux pas lire cette photo. Essaie une autre page.',
+  long: 'Il y a trop de calculs. Photographie une partie de la page.',
+  illisible: 'Je ne vois pas de calcul lisible à deux nombres entiers. Rapproche-toi ou saisis le calcul.',
+  photo: 'Choisis un JPEG de 4 Mo maximum, avec au moins 300 pixels de chaque côté.', busy: 'Attends la fin de la lecture ou du quiz en cours.',
+  api: 'Je n’ai pas réussi à lire la photo. Réessaie ou saisis le calcul.',
+};
+let photoN = 0, photoWait = null;
+function photoDone(id, r) {
+  if (!photoWait || id !== photoWait.id) return;
+  const { t, resolve, reject } = photoWait;
+  clearTimeout(t); photoWait = null;
+  if (isObj(r) && isObj(r.usage)) { budAdd(r.model, r.usage); save(); }
+  if (!isObj(r) || r.error) return reject(new Error(PHOTO_SAYS[r && r.error] || PHOTO_SAYS.api));
+  const exercices = [];
+  for (const item of (Array.isArray(r.exercices) ? r.exercices : []).slice(0, 60)) {
+    if (!isObj(item) || typeof item.expression !== 'string' || !/^\d{1,4} *[+−×÷xX*:/-] *\d{1,4}$/.test(item.expression)) continue;
+    exercices.push({ expression: item.expression, incertain: item.incertain !== false });
+  }
+  if (!exercices.length) return reject(new Error(PHOTO_SAYS.illisible));
+  resolve({ exercices });
+}
+async function lirePhoto(pages) {
+  if (photoWait || quizWait) throw new Error(PHOTO_SAYS.busy);
+  if (!budOk()) throw new Error('Le budget Claude du mois est atteint. Tu peux saisir le calcul.');
+  if (!Array.isArray(pages) || pages.length !== 1 || typeof pages[0] !== 'string' ||
+      !pages[0].startsWith('/9j/') || pages[0].length > 4 * Math.ceil(4 * 1024 * 1024 / 3)) throw new Error(PHOTO_SAYS.photo);
+  return new Promise((resolve, reject) => {
+    const id = ++photoN;
+    photoWait = { id, resolve, reject, t: setTimeout(() => photoDone(id, { error: 'timeout' }), QUIZ_MS) };
+    if (!post({ exercices_photo: { id, pages } })) photoDone(id, { error: 'api' });
+  });
+}
+function similaires(request) {
+  if (S.exos.cur || quizWait) throw new Error('Un exercice est déjà en cours. Termine-le avant de lancer une série.');
+  H.similaires(request);
+  return { ok: true };
+}
 
 /* ---------- his face's brightness: the phone has no backlight to set, so his screen dims (Lumi. −/+, the quick menu) ---------- */
 let dim = '';
@@ -224,7 +274,7 @@ function brightness() { const b = S.sys.bright || 1, f = b < 1 ? `brightness(${b
 /* ---------- what is kept: his look, his settings and brightness, a lasting mood, the timer, the city, and the rest that is not the Pi's ---------- */
 const KEY = 'pixel_local', MAX = 200 * 1024, ITEM = 64 * 1024;
 const SKIP = new Set(['screen', 'mood', 'view', 'settings', 'timer', 'weather', 'anim', 'scene', 'toast', 'act', 'boot_at', 'keys', 'server_now', 'kept_at',
-  'lights', 'chat', 'codex', 'agenda', 'sys', 'poche', 'cast', 'cast_recent', 'airplay', 'solo', 'yt', 'ytcast', 'telephone']);   // live, or the Pi's
+  'lights', 'chat', 'codex', 'agenda', 'sys', 'poche', 'cast', 'cast_recent', 'airplay', 'solo', 'yt', 'ytcast', 'telephone', 'reveil']);   // live, or the Pi's
 const VIEW = ['theme', 'units_f', 'crt_off'], TIMER = ['mode', 'total', 'left', 'running', 'ends_at', 'done'];
 function pick() {
   const st = { v: 1, at: 0, view: {}, settings: { themes: [...(S.settings.themes || [])], sleep_min: S.settings.sleep_min }, sys: { bright: S.sys.bright }, timer: {}, extra: {} };
@@ -394,6 +444,7 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { touche
 
 return {
   socket, restore, save, notif,
+  analyse: expression => window.PixelVariantes.analyse(expression), similaires, lirePhoto, photoDone,
   get state() { return pick(); },
   get city() { return city ? { ...city } : null; },
   quizDone,                                           // the app's answer to {quiz_write}: a quiz written by Claude, or why not
@@ -402,7 +453,7 @@ return {
      timer, an exercise open: it lives on this phone only) */
   ping() {                                            // Pixel de poche: the phone tilted or shaken is play too, not just a touch
     const PP = window.PixelPoche, moved = PP && PP.on ? PP.movedAt : -1e9;
-    const idle = Sc ? Math.max(0, performance.now() - Math.max(Sc.local.lastInput, moved, touchedAt)) : 0, busy = !!S.timer.running || !!(S.exos && S.exos.cur);
+    const idle = Sc ? Math.max(0, performance.now() - Math.max(Sc.local.lastInput, moved, touchedAt)) : 0, busy = !!photoWait || !!S.timer.running || !!(S.exos && S.exos.cur);
     post({ local_idle: Math.round(idle), busy });
     return { idle, busy };
   },

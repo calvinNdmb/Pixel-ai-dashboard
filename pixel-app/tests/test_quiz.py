@@ -112,6 +112,10 @@ def test_budget():
 
 # ---------- a written quiz, in the game ----------
 def test_game():
+    bad_sum = {"question": "38 + 27 = ?", "bonne_reponse": "64", "mauvaises_reponses": ["65", "63", "66"]}
+    product = {"question": "Combien font 7 × 8 ?", "bonne_reponse": "56", "mauvaises_reponses": ["55", "54", "48"]}
+    _, checked = exos.clean_quiz("Calcul", [bad_sum, product])
+    ok("only the correct calculation survives an AI quiz with a false answer", [i["answer"] for i in checked] == ["56"])
     titre, items = exos.clean_quiz("  Les   volcans ", Q)
     ok("a quiz is cleaned: its title, its 5 questions", titre == "Les volcans" and len(items) == 5 and items[0]["wrong"] == ["faux1a", "faux1b", "faux1c"])
     bad = [{"question": "Deux fois la même ?", "bonne_reponse": "A", "mauvaises_reponses": ["a", "B", "C"], "indice": "", "explication": ""},
@@ -244,6 +248,16 @@ async def test_deck():
             break
         await asyncio.sleep(0.1)
     ok("the keys were really drawn", len(dk.deck.images) == 15)
+
+    ex.R.seed(3)
+    ex.similaires("9999 × 9999")
+    hub.s["exos"] = ex.public()
+    dk.sync(hub.snapshot())
+    ans = ex.cur["answer"]
+    for ch in ans:
+        await dk.press("1234567890".index(ch))
+    await dk.press(12)
+    ok("all eight digits of a product can be entered on the Deck", len(ans) == 8 and ex.cur.get("ok"))
 
 
 # ---------- the fake Messages API ----------

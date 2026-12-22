@@ -9,14 +9,9 @@
 //      pocket console in LCD), « Écran tout vert » keeps those two green, the rainbow moves;
 //    - the seasons by date (lab.look: Halloween, Christmas, New Year, winter, summer, his birthday; what you choose comes
 //      first), his pyjama while he sleeps (a stand-in for the habits: S.habitudes.dort) and his little scenes;
-//    - PixelLook.get(), with(), clean(); the lab's « Son look » panel; its typed commands step by step the same as the Pi's.
-// 2. The demo server: the phone's « Son look » sheet at 390x844 (his face live in it, no sideways scroll, big targets, a tap
-//    changes him on the Pi's screen at once and he shows it, « Remettre comme avant », « Look de tous les jours » in two
-//    touches, Escape, the app's menu and back button); the Pixel de poche wears the same; nothing over him there.
-// 3. Pixel sans Pi (the phone app's offline page, tools/build_app_bundle.py, as a file:// page with no network): his look comes
-//    from his Pi's snapshot (cleaned, no old reaction replayed), works there (a typed command, the panel), is kept by the app
-//    ({local_save}) and stays after a restart, even when his Pi's older snapshot is given again.
-// --shots DIR: screenshots of the panel (three themes) and of the Pi's screen dressed up in the six themes.
+//    - PixelLook.get(), with(), clean(), the lab panel and its legacy commands.
+// 2. Pi, phone and pocket mode: no wardrobe panel, built-in accessory scenes or actions.
+// 3. In the actual offline bundle a legacy snapshot stays intact and inert across restarts.
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
 const { spawn, execFileSync } = require('child_process');
 const APP = path.join(__dirname, '..');
@@ -187,9 +182,8 @@ async function inLab(browser) {
   await lab.evaluate(() => PixelHub.dispatch('look.reset'));
   const bday = await at({ date: '2026-11-09T14:00', fete: 'anniversaire' });
   check('his birthday (souvenirs.fete): the party hat', bday.tete === 'fete' && bday.saison === 'anniversaire', JSON.stringify(bday));
-  // back to today, in the afternoon: the night below starts from the day (a scene when he goes to bed), and the typed commands
-  // further down compare his look with the Pi's, dates included (« enlève ton chapeau » keeps the slot empty until tomorrow)
-  const d0 = new Date(), p2 = n => String(n).padStart(2, '0'), today = `${d0.getFullYear()}-${p2(d0.getMonth() + 1)}-${p2(d0.getDate())}`;
+  // Isolate his bedtime from the season tested above. An actual December morning can also bring a scarf.
+  const today = '2026-11-09';
   await at({ fete: null, date: `${today}T14:00` });
   // his schedule on (a stand-in with the real snapshot's keys and his clock running; the lab's own clock is paused, which says
   // nothing): asleep by it, the pyjama comes at once, with no scene of his look's own: his habits' routine tells his bedtime
@@ -241,46 +235,44 @@ async function inLab(browser) {
 
 /* Pixel sans Pi: the offline page of the phone app, its look seeded from his Pi's snapshot and kept on the phone */
 async function sansPi(browser) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pixel-look-local-')), FILE = path.join(tmp, 'pixel-local.html'), PAGE = 'file://' + FILE;
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pixel-look-local-')), FILE = path.join(tmp, 'pixel-local.html'), PAGE = 'http://localhost/pixel-local.html';
   execFileSync('python3', [path.join(APP, 'tools', 'build_app_bundle.py'), FILE], { stdio: 'pipe' });
   const OLD = Date.now() - 3 * 864e5, pi = { view: { theme: 'retro', face: 'pack' }, settings: { themes: THEMES }, keys: {}, kept_at: OLD,
     look: { yeux: 'chat', couleur_yeux: 'vert', couleur_joues: 'rose', mono: 'oui', accessoires: { tete: 'couronne', cou: 'moustache', yeux: null }, sans: { tete: 'hier' },
       saisons: false, nuit: false, porte: { tete: 'couronne' }, change: { t0: OLD, quoi: 'porte', item: 'couronne' }, avant: 3 } };
   const open = async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), net = [];
-    await ctx.route('**/*', r => { if (r.request().url() === PAGE) return r.continue(); net.push(r.request().url()); return r.abort(); });
+    await ctx.route('**/*', r => { if (r.request().url() === PAGE) return r.fulfill({ path: FILE }); net.push(r.request().url()); return r.abort(); });
     await ctx.addInitScript(g => { window.__rn = []; window.ReactNativeWebView = { postMessage: m => window.__rn.push(JSON.parse(m)) }; window.PIXEL_LOCAL_STATE = g; }, { state: null, seed: pi });
     const page = await ctx.newPage(), errs = [];
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await page.goto(PAGE); await until(() => page.evaluate(() => !!window.PixelLocal && !!window.PixelHub && !!PixelHub.S.look), 8000); await wait(500);
     return { ctx, page, errs, net };
   };
-  let { ctx, page, errs, net } = await open();
-  const look = () => page.evaluate(() => ({ S: PixelHub.S.look, get: PixelLook.get(), wear: PixelLook.cur() && PixelLook.cur().wear, cur: Screens.persona.state.cur }));
-  let l = await look();
-  check('Pixel sans Pi: his look from his Pi\'s snapshot (cleaned: a moustache is no scarf, « oui » no switch, no old reaction replayed)',
-    l.S.yeux === 'chat' && l.S.couleur_yeux === 'vert' && l.S.couleur_joues === 'rose' && l.S.mono === false && l.S.accessoires.tete === 'couronne' && l.S.accessoires.cou === null
-    && !l.S.sans.tete && l.S.change === null && l.get.yeux === 'chat' && l.wear.tete === 'couronne' && !/^look-/.test(l.cur || ''), JSON.stringify(l.S));
-  await page.evaluate(() => PixelHub.dispatch('cmd', { text: 'mets ton chapeau' })); await wait(500);
-  await page.evaluate(() => PixelHub.dispatch('look.set', { couleur_yeux: 'arc' })); await wait(900);
-  l = await look();
-  const saved = await page.evaluate(() => { const m = window.__rn.filter(x => x.local_save).pop(); return m && m.local_save.extra && m.local_save.extra.look; });
-  check('…it works there (« mets ton chapeau », a rainbow), and the app keeps it ({local_save})', l.S.accessoires.tete === 'chapeau' && l.S.couleur_yeux === 'arc' && l.wear.tete === 'chapeau'
-    && !!saved && saved.accessoires.tete === 'chapeau' && saved.couleur_yeux === 'arc', JSON.stringify(saved));
-  await page.reload(); await until(() => page.evaluate(() => !!window.PixelLocal && !!window.PixelHub && !!PixelHub.S.look), 8000); await wait(600);
-  l = await look();
-  check('…a restart (his Pi\'s older snapshot given again): his look of here stays', l.S.accessoires.tete === 'chapeau' && l.S.couleur_yeux === 'arc' && l.S.yeux === 'chat', JSON.stringify(l.S));
-  check('…no error, nothing fetched', errs.length === 0 && net.length === 0, errs.concat(net).slice(0, 3).join(' | '));
+  const { ctx, page, errs, net } = await open();
+  const inert = async () => {
+    await page.waitForFunction(() => window.PixelLocal && __rn.some(m => m.panels?.includes('exos')));
+    return page.evaluate(() => {
+      PixelLocal.save();
+      const saved = __rn.filter(m => m.local_save).at(-1).local_save.extra.look;
+      return { saved, active: !!(window.PixelLook || document.querySelector('.look-go,.look-sheet') || PixelPanel('look')
+        || __rn.some(m => m.panels?.includes('look')) || Screens.persona.state.wear.length || Screens.persona.state.cur.startsWith('look-')) };
+    });
+  };
+  const expected = JSON.stringify({ saved: pi.look, active: false });
+  check('Pixel sans Pi: existing choices survive a save without reactivating the wardrobe', JSON.stringify(await inert()) === expected);
+  await page.evaluate(() => PixelHub.dispatch('cmd', { text: 'mets ton chapeau' }));
+  check('the retired command cannot change or show a saved outfit', JSON.stringify(await inert()) === expected);
+  await page.reload();
+  check('the wardrobe stays inactive after a reload', JSON.stringify(await inert()) === expected);
+  check('no error or network request', errs.length === 0 && net.length === 0, errs.concat(net).slice(0, 3).join(' | '));
   await ctx.close();
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-// the lab's typed commands, step by step, against the Pi's (the demo server), from the look of every day
+// Test the retained parser only in the Lab.
 const STEPS = ['mets ton chapeau', 'enlève ton chapeau', 'yeux de chat', 'yeux bleus', 'joues roses', 'arc-en-ciel', 'mets ton nœud papillon', "habille-toi pour l'hiver",
   'mets tes lunettes', 'mets tes lunettes de soleil', 'enlève tes lunettes', 'enlève tout', 'yeux en cœur', 'look normal', 'remets comme avant', 'tu as de beaux yeux', 'sois grognon'];
-const SAVED = ['yeux', 'couleur_yeux', 'couleur_joues', 'mono', 'accessoires', 'sans', 'saisons', 'nuit'];
-const saved = l => JSON.stringify(Object.fromEntries(SAVED.map(k => [k, l[k]])));
-
 (async () => {
   let pw = null; try { pw = require('playwright'); } catch { console.log('SKIP (no Playwright)'); return finish(); }
   if (await portOpen()) { check(`port ${PORT} is free for the demo server`, false); return finish(); }
@@ -295,26 +287,21 @@ const saved = l => JSON.stringify(Object.fromEntries(SAVED.map(k => [k, l[k]])))
     await until(() => hub.readyState === 1 && st, 5000);
     const act = (action, args = {}) => hub.send(JSON.stringify({ action, args }));
     browser = await pw.chromium.launch();
-    const { lab } = await inLab(browser);
+    const { lab, ctx } = await inLab(browser);
+    const history = await lab.evaluate(steps => {
+      PixelHub.dispatch('look.reset');
+      PixelHub.dispatch('caractere.reset');
+      return steps.map(text => {
+        PixelHub.dispatch('cmd', { text });
+        const { yeux, accessoires } = PixelHub.S.look;
+        return [yeux, accessoires.tete, PixelHub.S.caractere.preset];
+      });
+    }, STEPS);
+    check('Lab commands still change hats, eyes, restore the previous choice and set the character',
+      history[0][1] === 'chapeau' && !history[1][1] && history[2][0] === 'chat'
+      && history[12][0] === 'coeur' && history[13][0] === 'rond' && history[14][0] === 'coeur' && history.at(-1)[2] === 'grognon', JSON.stringify(history));
+    await ctx.close();
     await sansPi(browser);
-
-    // the same typed commands, here and on the Pi
-    act('look.set', { nuit: false, saisons: false }); act('look.reset'); await until(() => st.look.change && st.look.change.quoi === 'normal' && !st.look.nuit);
-    await lab.evaluate(() => { PixelHub.dispatch('look.set', { nuit: false, saisons: false }); PixelHub.dispatch('look.reset'); PixelHub.dispatch('caractere.reset'); });
-    const differ = [];
-    for (const t of STEPS) {
-      const t0 = st.look.change ? st.look.change.t0 : 0;
-      act('cmd', { text: t }); await lab.fill('#cmd', t); await lab.press('#cmd', 'Enter');
-      await until(() => (st.look.change && st.look.change.t0 !== t0) || st.chat.messages.some(m => m.text === t) || (st.caractere && st.caractere.preset === 'grognon'), 1500);
-      await wait(150);
-      const l = await lab.evaluate(() => PixelHub.S.look);
-      if (saved(l) !== saved(st.look)) differ.push([t, saved(l), saved(st.look)]);
-    }
-    const ends = await lab.evaluate(() => [PixelHub.S.chat.messages.some(m => m.text === 'tu as de beaux yeux'), PixelHub.S.caractere.preset]);
-    check(`Pixel Lab's typed commands: step by step the same look as the Pi's (${STEPS.length} phrases, from « mets ton chapeau » to « remets comme avant »)`, differ.length === 0, JSON.stringify(differ[0]));
-    check('…and what is not his goes on as before (Claude, his character), here and there', ends[0] && ends[1] === 'grognon' && st.chat.messages.some(m => m.text === 'tu as de beaux yeux')
-      && st.caractere.preset === 'grognon', JSON.stringify(ends));
-    act('caractere.reset'); act('look.reset');
 
     // the Pi's screen and the phone
     const errors = page => { const e = []; page.on('pageerror', x => e.push(x.message)); page.on('console', m => { if (m.type() === 'error' && !/pixel\.apk/.test(m.location().url || '')) e.push(m.text()); }); return e; };
@@ -323,93 +310,27 @@ const saved = l => JSON.stringify(Object.fromEntries(SAVED.map(k => [k, l[k]])))
     const pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), phone = await pctx.newPage(), perr = errors(phone);
     await phone.addInitScript(() => { window.__rn = []; window.ReactNativeWebView = { postMessage: m => window.__rn.push(JSON.parse(m)) }; });
     await phone.goto(`${BASE}/?mode=both`); await wait(1200);
-    const go = await phone.$('.look-go');
-    const row = await phone.evaluate(() => [...document.querySelector('.kfoot > span').children].filter(e => !e.hidden).map(e => e.textContent.trim()).join(' · '));
-    check(`the phone: a « Son look » button under the keys, with the others (${row})`, !!go && await go.isVisible() && (await go.textContent()) === 'Son look'
-      && /Caractère · Son look · Boutique · Habitudes · Nourrir · Exos/.test(row), row);
-    await phone.tap('.look-go'); await wait(500);
-    const dom = await phone.evaluate(() => {
-      const s = document.querySelector('.look-sheet'), cv = s.querySelector('.look-cv'), g = cv.getContext('2d'), d = g.getImageData(0, 0, cv.width, cv.height).data, cols = new Set();
-      for (let i = 0; i < d.length; i += 4 * 97) cols.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4);
-      return { open: !s.hidden, h: [...s.querySelectorAll('.look-h')].map(h => h.textContent).join(','), sw: document.documentElement.scrollWidth, box: s.querySelector('.look-box').scrollWidth <= s.querySelector('.look-box').clientWidth,
-        cols: cols.size, say: s.querySelector('.look-say').textContent, title: s.querySelector('.look-title').textContent, focus: document.activeElement && document.activeElement.className };
-    });
-    check(`the sheet: his face live at the top (« ${dom.say} »), Yeux, Couleurs, Accessoires, Saisons, no sideways scroll at 390 px`,
-      dom.open && dom.h === 'Yeux,Couleurs,Accessoires,Saisons' && dom.sw <= 390 && dom.box && dom.cols > 3 && /^Il a des yeux/.test(dom.say) && dom.title === 'Son look' && dom.focus === 'look-x', JSON.stringify(dom));
-    const small = await phone.evaluate(() => [...document.querySelectorAll('.look-sheet button')].filter(b => !b.hidden && b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return [b.className + (b.dataset.yeux || b.dataset.item || b.dataset.c || ''), Math.round(r.width), Math.round(r.height)]; })
-      .filter(([, w, h]) => w < 56 || h < 56));
-    check('touch targets: 56 px and more', small.length === 0, JSON.stringify(small.slice(0, 6)));
-    if (SHOTS) await phone.screenshot({ path: path.join(SHOTS, 'panneau-retro.png') });
-    await kiosk.evaluate(() => Screens.persona.stop());
-    await phone.tap('.look-opt[data-yeux="chat"]');
-    await until(() => st.look.yeux === 'chat');
-    const k1 = await until(() => kiosk.evaluate(() => PixelLook.get().yeux === 'chat' && /^look-/.test(Screens.persona.state.cur) && Screens.persona.state.cur));
-    check(`a tap: cat eyes on the Pi's screen at once, and he shows them (${k1})`, st.look.yeux === 'chat' && !!k1 && st.screen === 'visage', String(k1));
-    await phone.tap('.look-opt[data-item="chapeau"]'); await until(() => st.look.accessoires.tete === 'chapeau');
-    const k2 = await until(() => kiosk.evaluate(() => PixelLook.cur().wear.tete === 'chapeau'));
-    const pressed = await until(() => phone.evaluate(() => document.querySelector('.look-opt[data-item="chapeau"]').getAttribute('aria-pressed') === 'true' && document.querySelector('.look-none[data-slot="tete"]').getAttribute('aria-pressed') === 'false'));
-    check('his top hat: on the Pi at once, pressed in the sheet', k2 && pressed);
-    await phone.tap('.look-opt[data-item="chapeau"]'); await until(() => st.look.accessoires.tete === null);
-    check('…a second tap takes it off', st.look.accessoires.tete === null && st.look.sans.tete);
-    await phone.tap('.look-sw .look-dot[data-c="bleu"]'); await until(() => st.look.couleur_yeux === 'bleu');
-    await phone.tap('.look-sw ~ .look-sw .look-dot[data-c="rose"]'); await until(() => st.look.couleur_joues === 'rose');
-    check('blue eyes, pink cheeks', st.look.couleur_yeux === 'bleu' && st.look.couleur_joues === 'rose');
-    const mono = await phone.evaluate(() => !document.querySelector('.look-sw2[data-k="mono"]').hidden);
-    act('theme.set', { name: 'moderne' }); await until(() => st.view.theme === 'moderne'); await wait(300);
-    const monoM = await phone.evaluate(() => document.querySelector('.look-sw2[data-k="mono"]').hidden);
-    check('« Écran tout vert » is offered in Rétro (and LCD) only', mono && monoM);
-    act('theme.set', { name: 'retro' });
-    const n0 = st.look.avant;
-    await phone.tap('.look-undo'); await until(() => st.look.avant === n0 - 1);
-    check('« Remettre comme avant »: one step back', st.look.couleur_joues === 'theme' && st.look.couleur_yeux === 'bleu', JSON.stringify([st.look.couleur_joues, st.look.avant]));
-    await phone.tap('.look-tenues [data-tenue="chic"]'); await until(() => st.look.accessoires.visage === 'moustache');
-    check('an outfit at once (« Très chic »: top hat, bow tie, moustache)', st.look.accessoires.tete === 'chapeau' && st.look.accessoires.cou === 'noeud');
-    const sw = async (k, want) => { await phone.tap(`.look-sw2[data-k="${k}"]`); await until(() => st.look[k] === want);
-      return until(() => phone.evaluate(([k, v]) => document.querySelector(`.look-sw2[data-k="${k}"]`).getAttribute('aria-checked') === String(v), [k, want])); };
-    const s0 = st.look.saisons, ni = st.look.nuit, flips = [await sw('saisons', !s0), await sw('saisons', s0), await sw('nuit', !ni), await sw('nuit', ni)];
-    check('the switches « Tenues de saison » and « Pyjama la nuit », each way, and the sheet shows them', flips.every(Boolean) && st.look.saisons === s0 && st.look.nuit === ni, JSON.stringify(flips));
-    if (SHOTS) { await phone.evaluate(() => document.querySelector('.look-box').scrollTo(0, 99999)); await wait(300); await phone.screenshot({ path: path.join(SHOTS, 'panneau-retro-bas.png') }); }
-    await phone.tap('.look-reset'); await wait(300);
-    check('« Look de tous les jours » asks a second touch', st.look.accessoires.tete === 'chapeau' && await phone.evaluate(() => document.querySelector('.look-reset').textContent.startsWith('Sûr')));
-    await phone.tap('.look-reset'); await until(() => st.look.yeux === 'rond' && st.look.accessoires.tete === null);
-    check('…then his look of every day', st.look.yeux === 'rond' && st.look.couleur_yeux === 'theme' && Object.values(st.look.accessoires).every(v => v === null));
-    await phone.keyboard.press('Escape'); await wait(200);
-    check('Escape closes the sheet', await phone.evaluate(() => document.querySelector('.look-sheet').hidden && !document.body.classList.contains('look-open')));
-    // the app's menu (PixelPanel) and back button (PixelSheet)
-    const offered = await phone.evaluate(() => (window.__rn.filter(m => Array.isArray(m.panels)).pop() || {}).panels);
-    await phone.click('#modes button[data-mode="pixel"]'); await wait(200);
-    const menu = await phone.evaluate(() => [window.PixelPanel('look'), document.body.dataset.mode, !document.querySelector('.look-sheet').hidden]);
-    await wait(200);
-    const back = await phone.evaluate(() => [window.PixelSheet.close(), document.querySelector('.look-sheet').hidden, window.PixelSheet.close()]);
-    check('the app\'s menu: « Son look » offered ({panels}), it opens from Pixel mode; the back button closes it',
-      Array.isArray(offered) && offered.includes('look') && menu.join() === 'true,both,true' && back.join() === 'true,true,false', JSON.stringify({ offered, menu, back }));
-    // the Pixel de poche: the same look
-    act('look.set', { yeux: 'etoile', couleur_yeux: 'arc', porte: ['couronne', 'noeud'] }); await until(() => st.look.yeux === 'etoile');
-    await phone.tap('.look-go'); await wait(300);
-    await phone.setViewportSize({ width: 844, height: 390 }); await wait(300);
-    await phone.evaluate(() => window.PixelPoche && !PixelPoche.on && PixelPoche.enter('fixe')); await wait(600);
-    const poche = await phone.evaluate(() => [window.PixelPoche && PixelPoche.on, PixelLook.get().yeux, PixelLook.cur().wear.tete, PixelLook.cur().eye, document.querySelector('.look-sheet').hidden,
-      (() => { const r = document.querySelector('.screen').getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!e && !e.closest('.look-sheet'); })()]);
+    await phone.waitForFunction(() => __rn.some(m => m.panels?.includes('exos')));
+    const bare = page => page.evaluate(() => !window.PixelLook && !document.querySelector('.look-go,.look-sheet')
+      && !Screens.persona.scenes.some(s => s.id.startsWith('look-')) && !Screens.persona.state.wear.length);
+    check('no wardrobe in the dashboard or on the phone', st && !('look' in st) && await bare(kiosk) && await bare(phone));
+    check('the Android menu neither advertises nor opens the retired panel',
+      await phone.evaluate(() => !__rn.some(m => m.panels?.includes('look')) && !PixelPanel('look')));
+    act('look.set', { yeux: 'etoile', porte: ['couronne', 'noeud'] });
+    act('scene.play', { id: 'look-dodo' });
+    act('theme.set', { name: 'neon' });
+    await kiosk.waitForFunction(() => Screens.local.theme === 'neon');
+    check('an old action cannot start a wardrobe scene, while theme changes still work',
+      !st.look && !st.scene?.id?.startsWith('look-') && await bare(kiosk) && await bare(phone));
+    await phone.setViewportSize({ width: 844, height: 390 });
+    await phone.evaluate(() => { if (!PixelPoche.on) PixelPoche.enter('fixe'); });
+    await phone.waitForFunction(() => PixelPoche.on);
+    check('pocket mode stays free of the wardrobe', await bare(phone));
     if (SHOTS) await phone.screenshot({ path: path.join(SHOTS, 'poche.png') });
-    check('the Pixel de poche wears the same (star eyes, a rainbow, his crown), and the sheet goes away', poche.join() === 'true,etoile,couronne,arc,true,true', JSON.stringify(poche));
-    await phone.evaluate(() => PixelPoche.leave()); await phone.setViewportSize({ width: 390, height: 844 });
-    // dressed up, in the six themes, on the Pi
-    if (SHOTS) {
-      act('look.set', { normal: true }); await wait(300);
-      const OUT = { retro: { yeux: 'chat', porte: ['chapeau', 'noeud'] }, moderne: { yeux: 'etoile', couleur_yeux: 'arc', porte: ['fete'] }, manga: { yeux: 'coeur', couleur_yeux: 'rose', porte: ['couronne'] },
-        neon: { yeux: 'amande', couleur_yeux: 'turquoise', porte: ['casque', 'casquette'] }, croquis: { yeux: 'lunettes', porte: ['chapeau', 'moustache', 'noeud'] }, lcd: { yeux: 'carre', porte: ['bonnet', 'echarpe'] } };
-      for (const th of THEMES) for (const face of ['pack']) {       // one face (the pack, made alive)
-        act('theme.set', { name: th }); act('look.set', { normal: true }); act('look.set', OUT[th]); await wait(900);
-        await kiosk.evaluate(() => { Screens.persona.stop(); const L = Screens.local; L.banner = null; L.local = null; L.pack = null; }); await wait(700);
-        await kiosk.screenshot({ path: path.join(SHOTS, `pi-${th}-${face}.png`) });
-      }
-      for (const th of ['lcd', 'manga', 'neon']) { act('theme.set', { name: th }); await wait(500); await phone.tap('.look-go'); await wait(500); await phone.screenshot({ path: path.join(SHOTS, `panneau-${th}.png`) }); await phone.tap('.look-x'); }
-      act('theme.set', { name: 'retro' });
-    }
-    act('look.reset');
+    if (SHOTS) await kiosk.screenshot({ path: path.join(SHOTS, 'pi-neon.png') });
     check('the phone and the Pi: no error', perr.length === 0 && kerr.length === 0, perr.concat(kerr).slice(0, 3).join(' | '));
   } catch (e) { check('the test ran to the end', false, e.stack.split('\n').slice(0, 3).join(' ')); }
-  finally { if (browser) await browser.close(); if (hub) hub.close(); srv.kill('SIGTERM'); }
+  finally { if (browser) await browser.close(); if (hub) hub.close(); srv.kill('SIGTERM'); fs.rmSync(tmp, { recursive: true, force: true }); }
   finish();
 })();
 function finish() { console.log(`\n${fails} failure(s)`); process.exit(fails ? 1 : 0); }

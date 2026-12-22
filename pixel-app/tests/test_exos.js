@@ -57,7 +57,8 @@ async function open(args, test = c => c && c.etat === 'question') {
   const before = cur() ? cur().id : -1;
   act('exos.nouveau', args);
   const c = await until(() => { const x = cur(); return x && x.id !== before && test(x) ? x : null; });
-  if (c && PAGE) await until(() => PAGE.evaluate(id => !!PixelExos.state && !!PixelExos.state.cur && PixelExos.state.cur.id === id, c.id));
+  // The canvas rebuilds the touch targets on the first frame after the snapshot.
+  if (c && PAGE) await PAGE.waitForFunction(id => PixelExos.state?.cur?.id === id && !Screens.local.dirty, c.id);
   return c;
 }
 
@@ -120,6 +121,8 @@ async function kiosk(browser) {
     const N = await page.evaluate(() => ({ shown: PixelNourrir.shown, H: PixelNourrir.HANDLE }));
     if (N.shown) {
       await wait(300);
+      await tap(page, 400, 240);
+      await page.waitForFunction(() => Screens.local.showShortcuts, null, { timeout: 2000 });
       await tap(page, N.H.x + N.H.w / 2, N.H.y + N.H.h / 2);
       check('…and once the exercise is put away, Nourrir’s plate opens his tray again', !!(await until(() => page.evaluate(() => PixelNourrir.trayOpen), 2000)));
       await page.evaluate(() => PixelNourrir.close());
@@ -237,9 +240,10 @@ async function phone(browser) {
   await page.goto(BASE + '/');
   await until(() => page.evaluate(() => !!document.querySelector('.exos-go')));
   await page.click('.exos-go');
-  check('the phone: an « Exos » button under the keys opens the panel', await page.isVisible('#exos .ex-big'));
+  check('the phone: Exos opens with the quick challenge and photo, themes folded', await page.isVisible('#exQuick') && await page.isVisible('#exPhotoGo') && !(await page.isVisible('#exBody .ex-big')));
   await shot(page, 'phone-start', '#exos');
-  await page.click('.ex-big button:nth-child(1)');
+  await page.click('.ex-themes summary');
+  await page.locator('.ex-themes').getByRole('button', { name: 'Un exo', exact: true }).click();
   let c = await until(() => cur());
   check('« Un exo » from the panel: the question in the panel', !!c && (await until(() => page.evaluate(q => (document.querySelector('.ex-question') || {}).textContent === q, c.q))), String(c && c.q));
   act('exos.nouveau', { mode: 'table', table: 7 });
@@ -251,6 +255,9 @@ async function phone(browser) {
   await wait(300);
   check('two quick taps on a wrong choice: crossed out, and the hint (not the correction)', !!hint && hint.startsWith('Indice : ') && cur().etat === 'question' && cur().faux.length === 1, hint);
   await shot(page, 'phone-hint', '#exos');
+  check('the keypad stays out of the way until requested', !(await page.isVisible('.ex-pad')));
+  await page.click('.ex-switch');
+  check('the choices hide while typing', await page.isVisible('.ex-pad') && !(await page.isVisible('.ex-choices')));
   for (const d of right) await page.locator('.ex-pad button', { hasText: new RegExp(`^${d}$`) }).click();
   const typed = await page.textContent('#exTyped');
   await page.click('.ex-pad button.ok');
@@ -264,6 +271,7 @@ async function phone(browser) {
   for (let i = 0; i < 30; i++) { c = await open({ kind: 'comparaison', niveau: 5 }); if (c && c.choices.some(x => /^−\d+$/.test(x))) break; }
   const neg = c.choices.find(x => /^−\d+$/.test(x));
   await until(() => page.evaluate(id => !!document.querySelector('.ex-pad button.neg'), c.id));
+  if (!(await page.isVisible('.ex-pad'))) await page.click('.ex-switch');
   await page.click('.ex-pad button.neg');
   for (const d of neg.slice(1)) await page.locator('.ex-pad button', { hasText: new RegExp(`^${d}$`) }).click();
   const typedNeg = await page.textContent('#exTyped');

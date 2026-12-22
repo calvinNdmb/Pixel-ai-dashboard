@@ -2,8 +2,15 @@
 # Opens Pixel's screen in full screen once the server answers.
 # Started by the desktop at login (see install.sh: labwc or wayfire autostart).
 URL="http://localhost:8080/?kiosk=1"
-for i in $(seq 1 60); do
-  curl -fsS -o /dev/null "http://localhost:8080/" && break
+if [ -f "$HOME/.config/pixel/startup-direct" ]; then URL="$URL&startup=direct"; fi
+# Don't leave Chromium's error page covering the desktop if the service never came up.
+attempts=0
+until curl -fs --max-time 2 -o /dev/null "http://localhost:8080/"; do
+  attempts=$((attempts + 1))
+  if [ "$attempts" -ge 60 ]; then
+    echo "Pixel ne répond pas. Le bureau reste disponible." >&2
+    exit 1
+  fi
   sleep 1
 done
 # After a power cut Chromium thinks it crashed and shows a "restore pages" bubble over Pixel:

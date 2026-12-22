@@ -1,8 +1,60 @@
 # Pixel pour Android
 
-L'appli Android de Pixel (version 1.2). **Elle n'a pas besoin du Pi : Pixel vit sur ton téléphone.** Relie-la à ton Pi et tu retrouves en plus les lampes, Claude, Codex, l'agenda, le cast, et le partage depuis tes autres applis. Elle affiche la page de Pixel en plein écran, avec ses trois modes : **Pixel**, **Clavier** et **Les deux**. En mode Pixel, l'écran du téléphone reste allumé.
+## Android 1.5.2
 
-C'est un projet Expo (SDK 58) : une vue web (`react-native-webview`), plus quelques fonctions natives, dont un petit module Kotlin à elle (`modules/pixel-native`).
+Le style rétro de Pixel continue dans les exercices, les jeux, les écrans de **Ma journée**, les réglages, les souvenirs et les menus des parents. Les fenêtres du système, comme le clavier et le sélecteur de photos, gardent l’apparence de ton téléphone.
+
+Dans **Mon bus**, les champs passent côte à côte quand le clavier laisse peu de place. Dans **Photographier un exercice**, tu peux taper les nombres au clavier et utiliser les touches **+**, **−**, **×** et **÷**. Touche un autre signe pour corriger l’opération sans retaper les nombres. Le bouton **Lancer 5 exercices** devient actif quand le calcul est valide.
+
+### Ton agenda et tes devoirs
+
+Au premier lancement, choisis **Choisir une photo**, **Prendre une photo** ou **Plus tard**. Tu peux aussi saisir un cours ou un devoir à la main. Pour retrouver ton agenda, va dans **Menu → Ma journée → Mon agenda**. Si tu as déjà des cours ou des devoirs, touche **Photo** pour ajouter une page.
+
+1. Cadre ton emploi du temps ou la page de tes devoirs avec les dates. Tu peux aussi choisir une image ou une capture d’écran avec le sélecteur Android. Masque les noms, l’établissement et les visages.
+2. Vérifie l’aperçu. **Envoyer à Claude** transmet l’image entière à Anthropic, qui facture la lecture. Il faut Internet et une clé API Claude sur ce téléphone, même avec un Pi associé. L’enregistrement de la clé passe par le code parental. La saisie à la main fonctionne hors ligne.
+3. Vérifie les lignes en couleur. Touche une ligne pour corriger ou retirer un cours ou un devoir. Complète les matières et les échéances manquantes. Si Pixel ne peut pas lire une alternance, il le signale et te laisse ajouter ce cours à la main.
+4. Appuie sur **Enregistrer**. Une nouvelle photo met à jour les créneaux de même début pour le même jour et la même semaine. Pour remplacer des journées entières, coche l’option correspondante. Corrige les chevauchements avant de valider.
+
+**Menu → Mes devoirs** affiche les devoirs par date. Coche une case pour marquer un devoir comme terminé. Il reste visible à sa date dans l’agenda. Une nouvelle lecture du même devoir conserve la coche.
+
+Les cours, les devoirs et les réglages sont conservés dans le stockage sécurisé du téléphone. Pixel supprime la capture temporaire et laisse l’original de la galerie intact. L’agenda du téléphone reste indépendant du Pi, de l’établissement et des réveils.
+
+### Semaines et vacances
+
+Dans **Mon agenda → Semaines et vacances**, choisis **Fixe**, **A / B** ou **A / B / C**. Pour une alternance, indique avec les flèches un lundi que tu sais en semaine A. Vérifie la lettre affichée et touche **Enregistrer**. Dans **+ Cours → Répéter**, sélectionne **Toutes** ou une lettre. Un cours saisi pour une date précise est prioritaire au même horaire.
+
+La zone de vacances se choisit séparément. Les [vacances scolaires](https://data.education.gouv.fr/explore/dataset/fr-en-calendrier-scolaire/) des zones A, B et C et les [jours fériés nationaux](https://calendrier.api.gouv.fr/jours-feries/) de France métropolitaine hors Corse sont intégrés hors ligne pour septembre 2025 à juin 2028. Le premier samedi reste disponible pour les élèves qui ont cours. Avec **Sans**, seules tes propres dates s’appliquent.
+
+- **+ Dates sans cours** ajoute une journée ou une période, dernier jour inclus. Pour corriger ou retirer une période, touche son nom puis enregistre.
+- Pendant les congés, les cours habituels disparaissent. Les devoirs et les cours ajoutés pour une date précise restent affichés.
+- Par défaut, la lettre change chaque lundi. Active **Suspendre le cycle en vacances** si ton école saute les semaines sans cours du lundi au vendredi.
+
+### Mon bus
+
+Dans **Menu → Ma journée → Mon bus**, indique le départ et l’arrivée. Pour chaque arrêt, le nom et la ville suffisent. Touche **Enregistrer le trajet**. Le trajet reste sur le téléphone. **Voir dans Google Maps** transmet les deux arrêts à Google à l’ouverture pour rechercher les transports en commun. Pixel n’utilise pas ta position.
+
+Avec **Ajouter les horaires du matin**, saisis les départs habituels séparés par des espaces, par exemple `7h05 7h25 7h50`, et les jours de passage. La ligne est facultative. Pixel affiche le prochain départ et le temps restant hors ligne. Ces horaires sont manuels et ne tiennent pas compte des retards ni des vacances.
+
+### Le menu
+
+Pixel démarre en plein écran horizontal et reste en paysage dans les menus et les exercices. Le menu principal reprend le style rétro de Pixel avec la police VT323 et ses icônes en pixels. Le décor de Pixel s’étend jusqu’aux bords de l’écran, y compris avec un ancien Pi associé. Le visage et l’horloge gardent leurs proportions. **Menu** apparaît en haut à droite du visage, à l’écart de l’encoche. L’heure et le prochain réveil restent en bas. Le bouton Retour d’Android ouvre le menu depuis le visage. Dans le menu, il revient au niveau précédent ou referme le menu.
+
+Pour photographier un exercice, ouvre **Menu → Photographier un exercice → Prendre en photo**. Tu peux aussi choisir une photo de la galerie ou taper le calcul. La première fois, Android peut demander l’autorisation d’utiliser l’appareil photo. Les applications externes, dont la caméra, contrôlent leur propre orientation.
+
+- **Mon Pixel** permet de retrouver les souvenirs et les photos, de régler ses habitudes, de personnaliser son caractère et de passer du téléphone au Pi. Les repas restent sur le Pixel de bureau. L’appli mobile ne montre plus l’assiette ni la croix en haut à gauche.
+- **Ma journée** regroupe l’agenda, le bus, le réveil et le minuteur. Sélectionne **Réveil du téléphone**, règle l’heure et les jours, confirme la création et vérifie l’alarme dans Horloge. Sans jour sélectionné, la sonnerie est ponctuelle. L’alarme annoncée par Android peut aussi venir d’une autre appli. Le minuteur sert pendant que Pixel est ouvert.
+- **Mes devoirs → Maths** ouvre les exercices, les défis et les scores. La photo d’un exercice permet de créer des calculs similaires. Vérifie la lecture avant de lancer la série. La saisie au clavier fonctionne hors ligne. Pour lire une photo sans Pi, il faut une connexion et une clé API Claude. Le service facture les lectures. Cadre uniquement l’exercice, sans nom ni visage.
+- **Mes jeux** ouvre directement les jeux. Les accessoires et la boutique sont désactivés. Le bonnet apparaît du 1er au 25 décembre.
+
+**Avant de confier l’appli à un enfant**, ouvre **Espace parents** pour choisir et confirmer un code à quatre chiffres. Ce code protège les réglages de l’appli, notamment l’association au Pi et la clé Claude du téléphone. Après cinq essais incorrects, attends 30 secondes. Le code se modifie dans cet espace. Les autorisations Android et les réglages des autres appareils restent indépendants.
+
+Le téléphone peut fonctionner seul. Le [réveil du Pixel de bureau](../pixel-app/docs/REVEIL.md) et son nouvel accueil nécessitent aussi la mise à jour du logiciel sur le Pi. Un ancien Pi peut encore présenter son interface précédente. Les commandes et les écrans techniques décrits plus loin restent ceux du tableau de bord complet.
+
+Le projet utilise Expo SDK 58, react-native-webview et un module Kotlin local. Avant de compiler, `npm run bundle:web` régénère la page hors ligne depuis les fichiers de pixel-app/web.
+
+## Android 1.3.1
+
+La version standard conserve les exercices photo, le QR code et le partage avec le Pi. Elle ne contient pas le service qui lit les notifications ni la liste des applis à surveiller. Elle ne demande plus la superposition, la biométrie ou l’accès général au stockage. Pour choisir une photo, Android donne à Pixel accès au fichier sélectionné.
 
 ## Nouveau dans la version 1.2
 
@@ -27,9 +79,9 @@ C'est un projet Expo (SDK 58) : une vue web (`react-native-webview`), plus quelq
 
 Au premier lancement, Pixel est là tout de suite : pas de QR code, pas de réseau.
 
-- **Ce qui marche :** son visage, ses 52 animations, sa personnalité et toutes ses scènes, ses humeurs, les thèmes, l'horloge, le minuteur, la veille, les réglages et Pixel de poche (tourne le téléphone). La barre de commande aussi : `minuteur 10`, `humeur content`, `fais le poisson`, `aide`…
-- **Son caractère, le nourrir, les exos de maths :** comme sur le Pi. Sous les touches, **Caractère**, **Nourrir** et **Exos** ouvrent leur panneau ; le menu de l'appli aussi (**Son caractère**, **Le nourrir**, **Exos de maths**), même en mode Pixel. Les commandes marchent : `sois grognon`, `appelle-toi Bip`, `mange une pomme`, `tu as faim ?`, `exo`, `table de 7`, `défi chrono`, puis ta réponse (`42`). En Pixel de poche, l'assiette en bas à droite ouvre son plateau de 24 plats. Seul Claude, qui peut aussi les changer, a besoin du Pi.
-- **Ce qui a besoin du Pi le dit :** les écrans Lumières, Claude, Codex et Agenda affichent « Relie Pixel à ton Pi pour ça », et leurs touches restent éteintes. Une question pour Claude, `salon 40`, `codex …` ou un partage d'écran : Pixel répond la même chose. Il n'y a aucune fausse donnée.
+- Pixel réagit au toucher et aux mouvements du téléphone. Son visage, son horloge, ses jeux et ses exercices de calcul fonctionnent sans connexion.
+- **Mon Pixel** ouvre les souvenirs et les préférences du personnage. **Mes devoirs** propose les devoirs, les maths et la photo.
+- **Ce qui a besoin du Pi le dit :** les écrans Lumières, Claude, Codex et l’ancien agenda du Pi affichent « Relie Pixel à ton Pi pour ça », et leurs touches restent éteintes. Une question pour Claude, `salon 40`, `codex …` ou un partage d'écran : Pixel répond la même chose. Il n'y a aucune fausse donnée.
 - **Système** montre les mesures du téléphone : batterie, réseau, écran, processeur. Sa touche **Démarrage** rejoue le démarrage de Pixel, avec les pièces du téléphone.
 - **La météo :** tape `météo Lyon` (ta ville) dans la barre de commande. Pixel demande la météo à Open-Meteo, gratuit et sans compte. La ville est gardée. Sans réseau, il le dit et réessaie tout seul.
 - **Ce qui est gardé quand tu fermes l'appli :** le thème, °C ou °F, l'effet CRT, la luminosité de son visage, une humeur qui dure (endormi…), le minuteur en cours, la ville, et tout ce qu'il retient de lui : son caractère, son ventre, ses goûts et ses derniers repas, tes scores, trophées et niveaux d'exos, leurs réglages. Un exo en cours, lui, ne reste pas.
@@ -52,13 +104,25 @@ Quand un téléphone Android touche le tag :
 
 Comment c'est fait : l'appli déclare qu'elle sait ouvrir les tags dont l'adresse finit par `/nfc` (`modules/pixel-native/app.plugin.js`), et `App.tsx` lit l'adresse ; la page est servie par `pixel-app/server.py`.
 
+## Exercices similaires
+
+Ouvre **Exos → Exercices similaires** et photographie un calcul. À la première demande d'autorisation, accepte puis touche de nouveau **Prendre en photo**. La galerie reste accessible si tu refuses.
+
+- **Avec le Pi**, choisis jusqu'à six pages puis **Envoyer à Pixel**. Le Pi transmet les photos à Claude avec sa propre clé. La série se joue sur le téléphone et sur le Pi.
+- **Sans Pi**, choisis une page puis **Lire la photo**. L'appli envoie la photo réduite à Claude. Il faut une connexion Internet, une clé dans **Clé Claude** et du budget disponible sur le téléphone.
+- **Sans connexion**, tape le calcul ou reprends un modèle enregistré. La création, les indices et les corrections fonctionnent sans clé et sans frais.
+
+Vérifie le calcul, corrige-le au besoin, choisis la difficulté et le nombre d'exercices, puis touche **Lancer la série**. Pour retrouver un calcul, touche **Garder ce modèle** avant de lancer la série. Les deux modes ont chacun leur bibliothèque locale, sans synchronisation des modèles ni sauvegarde des photos dans l'appli. [Voir les opérations et les difficultés prises en charge](../pixel-app/README.md#exercices-similaires).
+
+Pour mettre à jour le mode sans Pi et les autorisations de l'appareil photo, recompile l'APK avec la page web à jour (voir [Compiler l'APK](#compiler-lapk)). Depuis `pixel-mobile`, `node --test tests/photoPlug.test.cjs` vérifie la lecture sans Pi avec une API simulée.
+
 ## Les quiz sur mesure, sans Pi
 
 Le Pixel du téléphone écrit des quiz sur ce que tu veux : tape `quiz sur les volcans`, `quiz de 8 questions sur la table de 7`, `interroge-moi sur les capitales`. On y répond comme aux exos de maths : 4 réponses, un indice, la correction, des étoiles.
 
 Il faut une clé API Claude, à donner une fois à l'appli :
 1. Crée une clé sur console.anthropic.com, et règle-y une limite de dépense.
-2. Dans l'appli : bouton retour, **Clé Claude**, colle la clé, **Enregistrer**.
+2. Ouvre **Menu → Espace parents → Clé Claude du téléphone**, colle la clé et touche **Enregistrer**.
 
 - La clé est gardée dans le coffre du téléphone (`expo-secure-store`). Elle ne part que vers `api.anthropic.com`, et la page de Pixel ne la voit jamais.
 - C'est Claude Sonnet 5.5 qui écrit les questions : quelques centimes par quiz, facturés sur ton compte.
@@ -69,7 +133,7 @@ Le code : `src/claude.ts` (la clé, la demande à Claude), `src/ClaudeKey.tsx` (
 
 ## Relier ton Pi
 
-1. Appuie sur le bouton retour du téléphone : le menu de l'appli s'ouvre. Touche **Relier à mon Pixel**.
+1. Ouvre **Menu → Espace parents → Relier à mon Pixel**.
 2. Sur l'écran du Pi, glisse vers la gauche sur le visage de Pixel : il affiche un QR code. Scanne-le. Tu peux aussi taper son adresse, avec le code après `?t=`.
 
 L'adresse et le code d'accès sont gardés dans le stockage sécurisé du téléphone. Ensuite, l'appli montre la page de ton Pi.
@@ -80,24 +144,17 @@ L'adresse et le code d'accès sont gardés dans le stockage sécurisé du télé
 - **Le même Pixel :** tant que l'appli montre ton Pi, elle garde sa dernière image de lui : son thème, ses thèmes activés, ses réglages, sa ville et ce qu'il retient de lui : son caractère, son ventre, ses goûts, tes progrès en exos. Sans le Pi, le Pixel du téléphone les reprend. Elle ne garde rien d'autre : ni ton code d'accès, ni ton agenda, ni tes lampes.
 - **Pas de synchronisation vers le Pi.** Ce que tu changes sur le Pixel du téléphone reste sur le téléphone : le Pi ne le voit pas. Et si tu retrouves ton Pi entre-temps, c'est lui qui compte : la fois suivante, le Pixel du téléphone reprend ce que ton Pi montrait.
 
-## Le menu de l'appli
+## Le menu de l’appli
 
-Il s'ouvre avec le **bouton retour** (si un panneau est ouvert, Caractère, Nourrir ou Exos, le bouton retour le ferme d'abord ; dans la page du Pi, il revient ensuite en arrière dans la page), ou en touchant **Pixel sur ce téléphone ⋯** sous l'écran du Pixel du téléphone. Il ne touche pas l'écran de Pixel, donc il ne gêne aucun de ses gestes : toucher, glisser, appui long pour le câliner, caresse.
+Utilise **Menu** en haut à droite pour la photo, les quatre rubriques et l’espace parents. Le menu s’ouvre aussi en touchant l’heure. Le bouton Retour d’Android ferme d’abord le panneau ouvert.
 
-- **Son caractère**, **Le nourrir**, **Exos de maths** : leurs panneaux, sur le Pixel affiché (ton Pi ou le téléphone). En mode Pixel, les touches reviennent avec. Un Pi pas encore à jour n'a pas ces panneaux : le menu ne les montre pas.
-- **Mon Pixel (Pi)** : revenir à la page de ton Pi (tout de suite, même s'il ne répondait plus).
-- **Pixel sur ce téléphone** : le Pixel du téléphone, même quand ton Pi est là. Ce choix est gardé.
-- **Rester sur ce téléphone** (quand ton Pi ne répond pas) : le même choix. L'appli ne revient plus toute seule au Pi.
-- **Relier à mon Pixel** (pas encore de Pi) ou **Scanner un autre QR code** (un autre Pi, ou un nouveau code d'accès).
-- **Notifications du téléphone** : leurs réglages (voir plus bas).
-- **Oublier mon Pixel** : l'appli oublie ton Pi (touche deux fois). Le Pixel du téléphone garde ce qu'il a.
-- **Quitter l'appli.**
-
-Bouton retour une deuxième fois, menu ouvert : l'appli se ferme.
+- Dans **Mon Pixel**, choisis le Pi ou le téléphone. Si le Pi est hors ligne, tu peux réessayer la connexion ou rester sur le téléphone.
+- Dans **Espace parents**, saisis le code pour relier ou oublier un Pi, configurer la clé Claude du téléphone ou changer le code.
+- **Fermer** revient au visage de Pixel. Le menu reprend le style rétro de l’horloge et la police VT323.
 
 ## Pixel de poche
 
-Tiens le téléphone à l'horizontale, sur la page de ton Pi comme sur le Pixel du téléphone. L'appli passe en paysage et en plein écran (sans les barres du téléphone), garde l'écran allumé tant qu'il est réveillé, et prête à Pixel l'accéléromètre et la batterie, même sur l'adresse en http de ton Pi : secoue-le, penche-le, sors-le de ta poche, branche le chargeur. Remets le téléphone droit : la télécommande revient, avec ses barres. Couché à plat, il reste en paysage.
+Le visage s’affiche en paysage sur les deux versions de Pixel. Le téléphone lui transmet les mouvements et le niveau de la batterie. Ferme un panneau pour retrouver le visage. Tu peux ouvrir les exercices sans tourner le téléphone.
 
 ## Partager sur Pixel
 
@@ -112,7 +169,7 @@ Tiens le téléphone à l'horizontale, sur la page de ton Pi comme sur le Pixel 
 
 ## Les notifications : ce que Pixel reçoit
 
-Dans le menu de l'appli, ouvre **Notifications du téléphone**.
+Cette fonction concerne uniquement la variante compilée avec `PIXEL_NOTIFICATIONS=1`. Elle sert à faire réagir Pixel aux notifications des applis choisies. Dans cette variante, ouvre **Notifications du téléphone** dans le menu.
 
 - **Rien ne se passe tant que tu ne l'as pas activé.** Android demande aussi ton accord une fois (**Accès aux notifications**) : le bouton **Autoriser dans les réglages** y mène.
 - **Avec ton Pi relié,** elles partent vers lui, même quand l'appli est fermée, et ses scènes de notification se jouent sur son écran.
@@ -131,19 +188,22 @@ Dans le menu de l'appli, ouvre **Notifications du téléphone**.
 - **Pas trop souvent.** Le téléphone en passe au plus une par appli toutes les 20 secondes, et 8 par minute en tout. Ton Pi en accepte 12 par minute.
 - **Quand l'appli est fermée :** c'est Android qui fait tourner l'écouteur de notifications. Sur certains téléphones (Xiaomi, Huawei, ou en économie d'énergie), autorise l'appli à tourner en arrière-plan.
 - **Le bouton Envoyer une notification de test** montre sur ton Pi une notification de « Pixel pour Android », réglée comme les vraies. Sans Pi, **Essayer sur Pixel** ferme les réglages et la montre au Pixel du téléphone.
-- **« Paramètre restreint » :** Android 13 et plus le dit pour une appli installée hors du Play Store. Ouvre **Infos de l'appli** (le bouton est dans l'écran des notifications), touche le menu **⋮** en haut à droite, puis **Autoriser les paramètres restreints**, et réessaie.
 
 Le partage et les notifications marchent appli fermée. L'appli recopie donc l'adresse de ton Pi et ton code d'accès dans un fichier privé, que seule elle peut lire et qui n'est jamais sauvegardé (`no_backup`). Côté Pi, c'est `pixel/telephone.py` (`POST /api/notif`) : il n'accepte que les appareils de la maison avec le code d'accès, comme la page.
 
 ## Installer sur le téléphone
 
 1. Sur le téléphone, ouvre `http://pixel.local:8080/pixel.apk`. Dans Chrome sur Android, le lien **Appli Android** sous le clavier de Pixel y mène aussi.
-2. Ouvre le fichier téléchargé et autorise Chrome à installer des applis. Si Play Protect prévient que l'appli est inconnue, choisis **Installer quand même**.
+2. Ouvre le fichier téléchargé. Si Play Protect bloque l’installation, conserve la protection et vérifie que tu as la version standard 1.3.1 ou plus récente. [Google explique ce blocage](https://developers.google.com/android/play-protect/warning-dev-guidance#app-blocked).
 3. Lance **Pixel** : il est déjà là. Pour le relier à ton Pi, voir plus haut.
 
 Ton Pi sert le fichier `~/.config/pixel/pixel.apk`.
 
-## Installer la mise à jour 1.2
+## Mettre Pixel à jour
+
+Android vérifie que la mise à jour porte la même signature que la version installée. En cas de conflit, garde ton installation et demande un APK signé avec la clé d’origine. Une désinstallation effacerait les données locales du téléphone.
+
+## Historique des mises à jour 1.0 à 1.2
 
 **Depuis la 1.1 :** installe le nouvel APK par-dessus, comme plus haut. Rien ne se perd : ton Pi reste relié, et le Pixel du téléphone garde ce qu'il avait. (Il faut qu'il soit signé avec la même clé que ta 1.1. Sinon, Android refuse, comme ci-dessous.)
 
@@ -151,11 +211,13 @@ Ton Pi sert le fichier `~/.config/pixel/pixel.apk`.
 
 1. **Une seule fois :** désinstalle l'ancienne appli Pixel (appui long sur son icône, puis **Désinstaller**).
 2. Installe le nouvel APK, comme plus haut.
-3. Lance Pixel : il vit déjà sur ton téléphone. Pour retrouver ton Pi, ouvre le menu (bouton retour), **Relier à mon Pixel**, et **scanne à nouveau son QR code** : la désinstallation a effacé l'adresse et le code.
+3. Lance Pixel : il vit déjà sur ton téléphone. Pour retrouver ton Pi, ouvre **Menu → Espace parents → Relier à mon Pixel**, et **scanne à nouveau son QR code** : la désinstallation a effacé l'adresse et le code.
 
 Les mises à jour suivantes s'installent par-dessus, sans rien perdre, si elles sont compilées avec la même clé.
 
 ## Compiler l'APK
+
+La compilation standard exclut le relais de notifications. Pour les intégrations qui ont besoin de cette fonction, la variable `PIXEL_NOTIFICATIONS=1` sélectionne le code et le manifeste Android correspondants. Les scripts contrôlent les autorisations dans l’APK final avec `scripts/check-apk-permissions.sh`. Le relais peut entraîner un blocage de l’installation hors du Play Store.
 
 Le Pixel du téléphone est la vraie page de Pixel (`pixel-app/web`), réunie en un seul fichier hors ligne : `assets/pixel-local.html`. Il n'est pas dans git : on le fabrique avec Python 3, depuis le dossier `pixel-mobile`. Les deux scripts de compilation le refont avant chaque APK, pour qu'il ait toujours la page du dépôt :
 
@@ -235,11 +297,12 @@ Côté Pixel (dossier `pixel-app`) : `node tests/test_local.js` pour le Pixel du
 | `src/Notifs.tsx` | L'écran des notifications du téléphone. |
 | `src/webBridge.ts` | Ce que les deux vues web partagent : leurs réglages, les messages de la page, les fonctions natives branchées. |
 | `src/plugs.ts` | Les fonctions natives des deux pages : l'écran allumé, Pixel de poche, les notifications pour le Pixel du téléphone, l'image du Pi, ses panneaux (Caractère, Nourrir, Exos) pour le menu. |
+| `src/landscape.ts` | Le bouton Menu et la navigation en paysage sur la page locale et celle du Pi. Pour tester, lance `node tests/landscape.web.cjs` avec Chromium et Playwright. |
 | `src/poche.ts` | Pixel de poche : l'écran en paysage, l'accéléromètre et la batterie pour la page, le plein écran. |
 | `src/back.ts` | Le bouton retour : ce qui est au-dessus le prend. |
 | `src/localStore.ts` | Ce que l'appli garde pour le Pixel du téléphone. |
 | `src/theme.ts` | Les couleurs de Pixel. |
-| `modules/pixel-native/` | Le module Kotlin : l'écran de partage (`ShareActivity`), l'écouteur de notifications (`NotificationRelay`), leurs réglages ; `app.plugin.js` les déclare dans le manifeste Android. |
+| `modules/pixel-native/` | Le module Kotlin gère le partage. Le dossier `android/src/notifications` regroupe le relais facultatif et son manifeste. |
 | `metro.config.js` | Le fichier `.html` comme ressource ; la page d'attente quand il manque. |
 | `scripts/` | Les compilations de l'APK (Linux, WSL). |
 
