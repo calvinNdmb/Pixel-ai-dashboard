@@ -61,11 +61,9 @@ const ROUND = [                                                       // the sam
   'float lit = max(max(smoothstep(0.1, 0.75, -n.x), smoothstep(0.05, 0.7, n.y)), max(0.75 * smoothstep(0.2, 0.8, -n.y), 0.22 + 0.2 * smoothstep(0.0, 0.8, n.x)));',
   'glow = shine * (0.045 + (0.07 * turn + 0.62 * pow(turn, 2.4)) * lit) * vShade;'].join('\n  ');
 const HALO = 'float h = texture2D(halo, vAt2).r; glow += shine * h * h; dull = 1.0 - 0.92 * smoothstep(0.0, 0.28, -n.y) * (1.0 - smoothstep(0.0, 0.25, vRim.x));';      // the light of his edges runs into his front; and when his belly swells, the lime light from below must not leave a stain on it
-const MIRROR = 'max(max(smoothstep(0.5, 0.72, -n.x), smoothstep(0.16, 0.24, n.x)), smoothstep(0.16, 0.3, n.y))';      // the directions in which something flat is a mirror for a lamp: all of it would become a grey or a white sheet
-const PLAIN = [                                                       // so where his front is flat it does not reflect the lamps; where it swells it does, and shines like a balloon
-  `float swell = length(fwidth(n)) / max(length(fwidth(vRest)), 0.0001);`,
-  `dull *= 1.0 - 0.95 * ${MIRROR} * (1.0 - smoothstep(0.03, 0.09, swell)) * (1.0 - smoothstep(0.0, 0.25, vRim.x));`].join('\n  ');
-const MATT = `dull *= 1.0 - 0.95 * ${MIRROR} * smoothstep(0.45, 0.6, n.z) * (1.0 - smoothstep(0.0, 0.25, vRim.x));`;      // the same for his hands and his sides, when they face us (never at rest)
+const MIRROR = 'max(max(smoothstep(0.5, 0.72, -n.x), smoothstep(0.16, 0.24, n.x)), smoothstep(0.16, 0.3, n.y))';      // the directions in which he is a mirror for a lamp: a flat part would become a grey sheet, and a swollen one would have a white stain
+const VARNISH = 'tint = mix(vec3(1.0), vec3(0.03, 0.22, 0.075), ' + MIRROR, OFF_EDGE = '(1.0 - smoothstep(0.0, 0.25, vRim.x))';      // so there he reflects them in green, as if he were varnished; his edges keep their white glint
+const PLAIN = `${VARNISH} * ${OFF_EDGE});`, MATT = `${VARNISH} * smoothstep(0.45, 0.6, n.z) * ${OFF_EDGE});`;      // on his front; and on his hands and his sides, when they face us (never at rest)
 const FACE_F = 'uniform sampler2D halo, face;\nuniform vec4 spot[5], tile[5], gleam[5];\nuniform vec3 lamps[3], lampTint;\nvarying vec2 vAt2, vRest;\nvarying vec3 vWorld;';
 const FACE_V = 'uniform vec4 sheet;\nvarying vec2 vAt2, vRest;\nvarying vec3 vWorld;', FACE_P = 'vAt2 = uv; vRest = sheet.xy + uv * sheet.zw; vWorld = (modelMatrix * vec4(pos, 1.0)).xyz;';
 const FACE_P5 = [                                                     // his cheeks, his mouth, his eyes: five small drawings laid on his front (visage.js), sharp at any size, each with a soft glow around what is lit
