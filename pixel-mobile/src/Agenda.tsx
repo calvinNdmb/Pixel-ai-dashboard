@@ -4,6 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import PixelNative from '../modules/pixel-native';
+import { CALENDAR_KEY as CALENDAR, DIARY_KEY as KEY, saved } from './appData';
 import { decodeDiary, type Homework, MAX_HOMEWORK, mergeHomework } from './homework';
 import { HomeworkEditor } from './HomeworkEditor';
 import { HomeworkList } from './HomeworkList';
@@ -20,8 +21,6 @@ import { SchoolSettings } from './SchoolSettings';
 import { compare, conflicts, dateOf, DAYS, isoDay, type Lesson, lessonsOn,
   MAX_LESSONS, mergePhoto, shift, shortDate, weekday } from './timetable';
 
-const KEY = 'pixel_timetable_v1';
-const CALENDAR = 'pixel_school_calendar_v1';
 const rotationWarning = 'Certaines alternances sont illisibles. Ajoute les cours concernés à la main.';
 const cycleNeeded = (lessons: Lesson[]) => lessons.some(l => l.week === 'C') ? 3 : lessons.some(l => l.week) ? 2 : 1;
 const INTRO = 'pixel_timetable_intro';
@@ -210,6 +209,7 @@ export function Agenda({ initial, homeworkOnly, onClose, onMaths }: Props) {
     setSaving(true);
     try {
       await SecureStore.setItemAsync(CALENDAR, JSON.stringify(value));
+      saved();
       setCalendar(value); setConfigured(true); setSettings(false);
     } catch { Alert.alert('Enregistrement impossible', 'Réessaie avant de quitter cet écran.'); }
     finally { writing.current = false; setSaving(false); }
@@ -224,6 +224,7 @@ export function Agenda({ initial, homeworkOnly, onClose, onMaths }: Props) {
     setSaving(true);
     try {
       await SecureStore.setItemAsync(KEY, JSON.stringify({ lessons: clean, homework }));
+      saved();
       setWork(homework); setLessons(clean);
       if (due) setDate(due);
       else if (focus) {

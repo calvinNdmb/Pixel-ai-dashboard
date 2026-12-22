@@ -220,7 +220,7 @@ async function kiosk(browser) {
   const ctx = await browser.newContext({ viewport: { width: 800, height: 480 }, deviceScaleFactor: 1, hasTouch: true });
   const k = await ctx.newPage(), errs = errors(k), cdp = await ctx.newCDPSession(k);
   await k.addInitScript(() => { window.__album = []; window.PixelAlbum = { snap: why => window.__album.push(why) }; });   // souvenirs: a moment worth a photo
-  await k.goto(BASE + '/?kiosk=1');
+  await k.goto(BASE + '/ancien?kiosk=1');
   await until(() => k.evaluate(() => !!window.PixelHabitudes && !!PixelHabitudes.screen && !!PixelHabitudes.screen.state && Screens.local.lastBootAt > 0 && Screens.local.boot < 0), 15000);
   await k.evaluate(() => { if (window.PixelAlbum && window.PixelAlbum.store !== undefined) window.PixelAlbum.snap = why => window.__album.push(why); });   // the real album (souvenirs) came after the stub
   const n = await k.evaluate(() => Screens.persona.scenes.filter(s => /^(habitude|jeu|rire|peur)-/.test(s.id)).length);
@@ -494,7 +494,7 @@ async function kiosk(browser) {
 async function phone(browser, kp) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage(), errs = errors(page);
-  await page.goto(BASE + '/?mode=both');
+  await page.goto(BASE + '/ancien?mode=both');
   await until(() => page.evaluate(() => !!document.querySelector('.hab-go') && Screens.local.boot < 0), 12000);
   await theme(page, 'retro');
   const go = await page.evaluate(() => { const b = document.querySelector('.hab-go'), c = document.querySelector('.car-go'); return b && [b.textContent, !!c && c.parentElement === b.parentElement, b.offsetParent !== null]; });

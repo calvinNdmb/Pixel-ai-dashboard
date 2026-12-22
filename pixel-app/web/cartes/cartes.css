@@ -1,0 +1,287 @@
+/* Pixel, l'interface « Cartes ». Les couleurs viennent du thème : ecrans/themes.js. Seuls transform et opacity s'animent. */
+@font-face{font-family:Rubik;font-weight:500;font-display:block;src:url("polices/rubik-500.woff2") format("woff2")}
+@font-face{font-family:Rubik;font-weight:700;font-display:block;src:url("polices/rubik-700.woff2") format("woff2")}
+@font-face{font-family:Rubik;font-weight:900;font-display:block;src:url("polices/rubik-900.woff2") format("woff2")}
+@font-face{font-family:"Jersey 10";font-weight:400 900;font-display:block;src:url("polices/jersey-10.woff2") format("woff2")}
+:root{--g:30px;--p:22px}
+html[data-format=couche],html[data-format=debout]{--g:24px;--p:18px}
+body{background:var(--prune);color:var(--clair);font-family:var(--police);font-weight:500;font-size:var(--p);user-select:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;padding:0;margin:0;background:none;cursor:pointer;touch-action:none}
+button:focus-visible{outline:4px solid var(--clair);outline-offset:3px}
+.ecran{position:fixed;inset:0;overflow:hidden;overflow:clip;display:none}
+.ecran.on{display:block}
+.abs{position:absolute}
+img.kit-pixels{pointer-events:none}
+
+.ecran:not(#table){background:var(--c);color:var(--encre)}
+.ecran:not(#table) button:focus-visible{outline-color:var(--encre)}
+
+/* ---------- la carte ---------- */
+.carte{position:absolute;left:0;top:0;width:200px;height:280px;text-align:center}
+.face{position:absolute;inset:0;display:block;border:9px solid var(--bord);border-radius:30px;background:var(--c);color:var(--encre);transition:transform .12s;overflow:hidden}
+.carte:active .face{transform:scale(.95)}
+.face>span{position:absolute;left:0;right:0;display:block;white-space:nowrap}
+.dessin{top:38px;height:96px;transition:opacity .2s,transform .4s var(--ressort)}
+.dessin img,.dessin>span{position:absolute;left:43px;top:0}
+/* le bas de la carte passe devant Pixel : ses cubes tombent derrière */
+.pied{position:absolute;left:9px;right:9px;bottom:9px;height:88px;background:var(--c);color:var(--encre);border-radius:0 0 21px 21px;z-index:3;transition:transform .12s}
+.pied>span{position:absolute;left:0;right:0;white-space:nowrap}
+.nom{top:6px;font-weight:700;font-size:30px;line-height:36px}
+.info{top:43px;font-size:21px;line-height:28px;transition:opacity .2s}
+.voile{position:absolute;inset:0;border-radius:30px;background:var(--prune);z-index:4;pointer-events:none;transition:opacity .35s}
+/* là où Pixel sort de la carte : dessiné plus grand puis réduit, pour rester net */
+.loge{position:absolute;left:-60px;top:-104px;width:320px;height:400px;scale:.72;z-index:2;pointer-events:none}
+
+/* ---------- table : accueil et menu ---------- */
+#table .main .carte{transition:transform .55s var(--ressort),opacity .25s}
+#table.glisse .main .carte,#table.glisse .main .voile{transition:none}
+.main{position:absolute;inset:0;pointer-events:none;z-index:3}.main .carte{pointer-events:auto}
+#table[data-etat=menu] .main{translate:0 0!important}
+/* dans sa main : des couleurs, et un seul dessin sur la carte du dessus */
+.pied>span{transition:opacity .25s}
+#table[data-etat=accueil] .main .pied>span,#table[data-etat=accueil] .main .carte:not(.dessus) .dessin{opacity:0}
+#table[data-etat=accueil] .main .dessin{transform:translateY(38px) scale(1.25)}
+.haut{left:32px;top:24px;display:flex;align-items:center;gap:26px;z-index:4;transition:opacity .25s}
+.heure{font-size:52px;font-weight:700;line-height:64px;height:64px;transition:transform .12s}
+.temps{display:flex;align-items:center;gap:10px;height:64px;font-size:38px;font-weight:700;transition:transform .12s}
+.temps b{font-weight:700}
+:is(.heure,.temps):active{transform:scale(.94)}
+/* le soir, l'écran baisse */
+#table::after{content:'';position:absolute;inset:0;z-index:400;background:var(--nuit);opacity:0;pointer-events:none;transition:opacity 1.2s}
+html[data-moment=soir] #table::after{opacity:var(--soir)}
+.matin{position:absolute;left:32px;top:88px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;z-index:330;transition:transform .4s var(--ressort),opacity .2s}
+.matin.non{opacity:0;transform:translateY(-14px);visibility:hidden}
+.matin span{white-space:nowrap}
+.matin button{height:56px;padding:0 20px;border-radius:16px;background:var(--prune3);font-weight:700;white-space:nowrap}
+.bus{transition:transform .55s var(--ressort),opacity .25s}
+.bus .face .couche{inset:0;transition:opacity .15s}
+.couche>span{position:absolute;left:0;right:0;display:block}
+.couche img{position:absolute;left:59px;top:18px}
+.couche .nom{top:86px}
+.couche .gros{top:130px;font-size:100px;font-weight:900;line-height:88px;letter-spacing:-4px}
+.couche .quand{top:216px;font-weight:700;font-size:26px}
+.bus .detail{opacity:0}
+.detail .nom{top:44px}.detail .gros{top:92px;font-size:60px}.detail .quand{top:196px;font-size:21px}
+.bus .devant{opacity:1}.bus.vu .devant{opacity:0}.bus.vu .detail{opacity:1}
+/* les réglages : une petite carte à part, en haut du menu */
+.roue{transition:transform .5s var(--ressort),opacity .2s;z-index:5}
+.face.seul{border-width:16px;border-radius:44px}
+.face.seul .dessin{top:75px;scale:1.45}
+.tour{animation:tour .4s var(--sortie)}
+@keyframes tour{50%{scale:.06 1.06}}
+.paquet{position:absolute;display:flex;align-items:center;justify-content:center;width:212px;height:56px;border-radius:28px;background:var(--ivoire);color:var(--encre);box-shadow:var(--lisere);font-weight:700;font-size:var(--g);white-space:nowrap;z-index:300;transition:transform .45s var(--ressort),opacity .2s}
+.paquet:active{transform:scale(.92)!important}
+.visage{position:absolute;z-index:2;transition:transform .4s var(--ressort-doux),opacity .2s}
+.bulle{position:absolute;border-radius:22px;padding:12px 20px;background:var(--prune3);color:var(--clair);font-weight:700;line-height:1.25;width:max-content;max-width:360px;text-wrap:balance;z-index:320;pointer-events:none;transition:scale .4s var(--ressort),opacity .2s}
+#table .bulle{white-space:nowrap;max-width:none;background:var(--ivoire);color:var(--encre)}
+.bulle.non{opacity:0;scale:.7}
+.ecran:not(#table) .bulle{background:var(--cl);color:var(--encre)}
+.retour{position:absolute;left:32px;top:28px;height:56px;padding:0 22px 0 18px;border-radius:28px;display:flex;align-items:center;gap:10px;font-weight:700;z-index:310;background:var(--prune2);transition:transform .12s,opacity .25s}
+.ecran:not(#table) .retour{background:var(--cl);box-shadow:var(--lisere)}
+.retour:active{transform:scale(.9)}
+.retour svg{width:18px;height:18px}
+#table[data-etat=accueil] .retour{opacity:0;pointer-events:none;visibility:hidden}
+#table[data-etat=menu] .haut{opacity:0;visibility:hidden}
+
+.entre{animation:entre .5s var(--ressort) backwards;animation-delay:calc(var(--i)*45ms)}
+@keyframes entre{from{opacity:0;translate:0 70px;scale:.88}}
+.touche{border-radius:22px;background:var(--cl);box-shadow:var(--lisere);transition:transform .12s,opacity .25s}
+.touche:active{transform:scale(.94)}
+
+/* ---------- école ---------- */
+.prochain{position:absolute;left:32px;top:112px;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.prochain b{font-size:112px;font-weight:900;line-height:1;letter-spacing:-4px;margin:20px 0 6px}
+.prochain span{font-size:var(--g);font-weight:700;line-height:1.25;white-space:nowrap}
+.prochain small{font-size:var(--p);line-height:1.4;white-space:nowrap}
+.tous{position:absolute;left:32px;top:392px;width:220px;height:56px;border-radius:28px;font-weight:700;font-size:var(--g);white-space:nowrap}
+.devoir{position:absolute;left:336px;width:432px;height:128px;top:calc(96px + var(--i)*144px)}
+.devoir .lire{position:absolute;left:0;top:0;bottom:0;right:120px;padding:0 0 0 22px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.devoir .mot{font-size:var(--g);font-weight:700;line-height:1.15}
+.devoir .mat{line-height:1.2;white-space:nowrap}
+.devoir .long{display:none;line-height:1.2}
+.devoir.vu .mot,.devoir.vu .mat{display:none}
+.devoir.vu .long{display:block}
+.cocher{position:absolute;right:12px;top:12px;bottom:12px;width:100px;border-radius:14px;background:var(--cf);font-weight:700;white-space:nowrap;transition:transform .12s}
+.cocher:active{transform:scale(.9)}
+.devoir.fait{background:none;box-shadow:none;height:56px;top:392px}
+.devoir.fait .lire{flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;right:0}
+.devoir.fait :is(.mat,.long,.cocher){display:none}
+.devoir.fait .mot{display:block;font-size:var(--p);font-weight:500}
+.coche{display:none}.devoir.fait .coche{display:block}
+.cours{position:absolute;width:208px;height:106px;left:calc(336px + var(--x)*224px);top:calc(96px + var(--y)*123px);display:none;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.cours b{font-size:var(--g);font-weight:700}
+.cours.premier{background:var(--cf)}
+#ecole.deploye .devoir{display:none}
+#ecole.deploye .cours{display:flex}
+
+/* ---------- exo ---------- */
+.pips{position:absolute;right:32px;top:46px;display:flex;gap:14px}
+.pips i{width:20px;height:20px;border-radius:10px;background:var(--vif);transition:transform .45s var(--ressort),background-color .2s}
+.pips i.ici{transform:scale(1.4);background:var(--encre)}
+.pips i.gagne{background:var(--encre)}
+.enonce{position:absolute;left:32px;width:348px;top:104px;height:236px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;text-align:center}
+.enonce .q{font-size:92px;font-weight:900;line-height:1.05;white-space:nowrap;letter-spacing:-2px}
+.enonce .q.long{font-size:52px}
+.enonce .c{max-width:300px;line-height:1.3;min-height:2.6em;text-wrap:balance}
+.enonce .c.indice{animation:entre .45s var(--ressort);font-weight:700}
+.rep{position:absolute;width:172px;height:160px;left:calc(408px + var(--x)*188px);top:calc(112px + var(--y)*176px);font-size:44px;font-weight:700;white-space:nowrap}
+.rep[disabled]{background:var(--cf);text-decoration:line-through 4px;cursor:default;color:color-mix(in srgb,var(--encre) 80%,transparent)}
+.rep.juste{background:var(--encre);color:var(--c)}
+.gain{position:absolute;font-size:44px;font-weight:700;pointer-events:none;z-index:400;white-space:nowrap}
+.passant{position:absolute;z-index:340;pointer-events:none;transition:translate .45s var(--ressort),opacity .2s}
+.passant.non{opacity:0;translate:0 120px}
+.passant .tete{position:absolute;left:0;top:0;width:100%;height:100%}
+.passant .bulle{white-space:nowrap;max-width:none;background:var(--encre);color:var(--ivoire)}
+/* il passe la tête par le bas de l'écran */
+#exo .passant{left:96px;top:314px;width:220px;height:275px}
+#ecole .passant{left:560px;top:286px;width:232px;height:290px}
+#ecole .passant .bulle{left:50%;translate:-50% 0;top:-18px}
+.fete{position:absolute;inset:0;background:var(--c);z-index:315;display:none;align-items:center;justify-content:center;gap:24px}
+.fete.on{display:flex;animation:fondu .25s}
+@keyframes fondu{from{opacity:0}}
+.fete .tete{position:relative;width:296px;height:370px;margin:-20px 0 -10px}
+.fete .lot{display:flex;flex-direction:column;align-items:center;justify-content:center;width:260px;height:190px;border-radius:28px;background:var(--cl);box-shadow:var(--lisere);animation:lot .7s var(--ressort)}
+.fete .lot>b{font-size:104px;font-weight:900;line-height:1}
+.fete .lot span{font-size:var(--g);font-weight:700}
+/* une pièce, et combien */
+.sous{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.bourse{position:absolute;left:392px;top:100px;height:36px;display:flex;align-items:center;gap:10px;font-size:var(--g);font-weight:700;line-height:36px;white-space:nowrap}
+/* ce qu'il essaie : un seul bouton, sous lui, pour le prendre */
+.achat{position:absolute;left:184px;translate:-50% 0;top:408px;height:60px;padding:0 26px;display:flex;align-items:center;gap:12px;border-radius:30px;background:var(--encre);color:var(--ivoire);font-weight:700;font-size:24px;white-space:nowrap;z-index:300;transition:scale .4s var(--ressort),opacity .2s}
+.achat:active{scale:.92}
+.achat.non{opacity:0;scale:.6;pointer-events:none;visibility:hidden}
+.achat.court{background:var(--cf);color:var(--encre)}
+@keyframes lot{from{transform:scale(.2) rotateY(360deg)}}
+.conf{position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:3px;pointer-events:none}
+
+/* ---------- mon Pixel ---------- */
+.grandface{position:absolute;left:4px;top:28px;width:360px;height:450px}
+html[data-format=pi] #pixel .achat{left:228px}
+html[data-format=pi] #pixel .grandface{left:48px}
+#pixel .bulle{left:228px;translate:-50% 0;top:414px;white-space:nowrap;max-width:none;background:var(--encre);color:var(--ivoire)}
+.onglets{position:absolute;left:392px;width:376px;top:28px;display:flex;gap:10px}
+.onglets button{height:56px;flex:1;border-radius:28px;font-weight:700;font-size:24px;transition:transform .12s,background-color .2s,color .2s}
+.onglets button:active{transform:scale(.93)}
+.onglets button[aria-pressed=true]{background:var(--encre);color:var(--ivoire)}
+.ventre{position:absolute;left:392px;width:376px;top:104px;height:28px;display:flex;align-items:center;gap:8px;transition:opacity .25s}
+.ventre i{flex:1;height:20px;border-radius:7px;background:var(--cf)}
+.ventre i.plein{background:var(--encre)}
+.ventre i.neuf{animation:neuf .5s var(--ressort)}
+@keyframes neuf{from{scale:.2}}
+.rangee{position:absolute;left:392px;top:152px;--l:116px;--h:140px;--e:14px}
+.plat{position:absolute;left:calc(var(--x)*(var(--l) + var(--e)));top:calc(var(--y)*(var(--h) + var(--e)));width:var(--l);height:var(--h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:20px;white-space:nowrap}
+/* huit skins : quatre par ligne */
+.rangee[data-vue=skins]{--l:85px;--e:12px}
+.rangee[data-vue=skins] .plat{font-size:19px}
+.apercu{position:relative;display:block;width:84px;height:66px;border-radius:12px;overflow:hidden}
+.apercu i{position:absolute;left:29px;top:16px;width:26px;height:38px;border:3px solid;border-radius:6px;transform:rotate(calc(var(--k)*17deg)) translate(calc(var(--k)*17px),calc(var(--k)*var(--k)*2px))}
+.plat.tire{transition:none;z-index:300}
+.plat[aria-pressed=true]{background:var(--encre);color:var(--ivoire)}
+.plat .sous{gap:6px}
+.plat.tourne{animation:tour .36s var(--sortie);animation-delay:calc(var(--i)*35ms)}
+
+/* ---------- alerte ---------- */
+#alerte{position:fixed;z-index:500}
+.qui{position:absolute;left:36px;top:72px;font-size:var(--g);font-weight:700;white-space:nowrap}
+.quand13{position:absolute;left:28px;top:118px;display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+.quand13 b{font-size:220px;font-weight:900;line-height:200px;letter-spacing:-10px}
+.quand13 span{font-size:64px;font-weight:700}
+#alerte .grandface{left:492px;top:4px;width:284px;height:355px}
+#alerte .bulle{display:none}
+.choix{position:absolute;top:360px;height:88px;border-radius:26px;font-weight:700;font-size:var(--g);white-space:nowrap;transition:transform .12s}
+.choix:active{transform:scale(.94)}
+.choix.go{left:32px;width:456px;background:var(--encre);color:var(--c)}
+.choix.tard{left:504px;width:264px;background:var(--cl);box-shadow:var(--lisere)}
+
+/* ---------- la signature ---------- */
+.vol{position:fixed;inset:0;z-index:600;perspective:1800px;overflow:hidden}
+.pivot{position:absolute;width:200px;height:280px;transform-style:preserve-3d}
+.pivot>*{position:absolute;inset:0;backface-visibility:hidden;border-radius:24px}
+.pivot .verso{transform:rotateY(180deg);background:var(--c)}
+.paupieres i{position:absolute;left:0;right:0;height:50.5%;background:var(--nuit);transform:scaleY(0)}
+.paupieres i:first-child{top:0;transform-origin:50% 0}.paupieres i:last-child{bottom:0;transform-origin:50% 100%}
+
+/* ---------- couché 891 x 411 ---------- */
+html[data-format=couche] .haut{left:20px;top:14px}
+html[data-format=couche] .heure{font-size:48px}
+html[data-format=couche] .matin{left:20px;top:76px}
+html[data-format=couche] .retour{left:20px;top:16px}
+html[data-format=couche] .prochain{left:20px;top:88px}
+html[data-format=couche] .prochain b{font-size:96px;margin:12px 0 4px}
+html[data-format=couche] .tous{left:20px;top:335px}
+html[data-format=couche] .devoir{left:363px;width:508px;height:112px;top:calc(76px + var(--i)*126px)}
+html[data-format=couche] .devoir.fait{top:335px;height:56px}
+html[data-format=couche] .cours{width:246px;height:96px;left:calc(363px + var(--x)*262px);top:calc(76px + var(--y)*109px)}
+html[data-format=couche] .pips{right:20px;top:34px}
+html[data-format=couche] .enonce{left:20px;width:390px;top:76px;height:210px}
+html[data-format=couche] .rep{width:207px;height:148px;left:calc(441px + var(--x)*223px);top:calc(80px + var(--y)*163px)}
+html[data-format=couche] #exo .passant{left:112px;top:258px;width:206px;height:258px}
+html[data-format=couche] #ecole .passant{left:664px;top:228px;width:220px;height:275px}
+html[data-format=couche] .grandface{left:52px;top:4px;width:322px;height:403px}
+html[data-format=couche] #pixel .bulle{left:213px;top:350px}
+html[data-format=couche] .achat{left:213px;top:343px;height:56px}
+html[data-format=couche] .bourse{left:420px;top:77px}
+html[data-format=couche] .onglets{left:420px;width:450px;top:16px}
+html[data-format=couche] .onglets button{height:52px}
+html[data-format=couche] .ventre{left:420px;width:450px;top:84px;height:20px}
+html[data-format=couche] .rangee{left:420px;top:120px;--l:140px;--h:128px;--e:15px}
+html[data-format=couche] .qui{left:28px;top:48px}
+html[data-format=couche] .quand13{left:20px;top:86px}
+html[data-format=couche] #alerte .grandface{left:585px;top:0;width:250px;height:312px}
+html[data-format=couche] .choix{top:307px;height:84px}
+html[data-format=couche] .choix.go{left:20px;width:545px}
+html[data-format=couche] .choix.tard{left:581px;width:290px}
+
+/* ---------- debout 411 x 891 ---------- */
+html[data-format=debout] .haut{left:24px;top:28px;flex-direction:column;align-items:flex-start;gap:0}
+html[data-format=debout] .matin{left:24px;top:162px}
+html[data-format=debout] .retour{left:20px;top:auto;bottom:24px}
+html[data-format=debout] .prochain{left:24px;top:48px}
+html[data-format=debout] .prochain b{margin:14px 0 4px}
+html[data-format=debout] .tous{left:auto;right:20px;top:811px;width:190px}
+html[data-format=debout] .devoir{left:20px;width:371px;height:132px;top:calc(360px + var(--i)*148px)}
+html[data-format=debout] .devoir.fait{top:664px;height:56px}
+html[data-format=debout] .cours{width:178px;height:122px;left:calc(20px + var(--x2)*193px);top:calc(348px + var(--y2)*137px)}
+html[data-format=debout] .pips{right:40px;top:42px}
+html[data-format=debout] .enonce{left:20px;width:371px;top:150px;height:280px}
+html[data-format=debout] .enonce .q{font-size:80px}
+html[data-format=debout] .enonce .q.long{font-size:48px}
+html[data-format=debout] .rep{width:178px;height:148px;left:calc(20px + var(--x)*193px);top:calc(480px + var(--y)*163px)}
+html[data-format=debout] #exo .passant{left:113px;top:6px;width:185px;height:231px}
+html[data-format=debout] #ecole .passant{left:196px;top:512px;width:212px;height:265px}
+html[data-format=debout] #ecole .passant .bulle{left:-156px;translate:none;top:60px}
+html[data-format=debout] .passant.non{translate:0 40px}
+html[data-format=debout] .fete{flex-direction:column}
+html[data-format=debout] .fete .tete{margin-bottom:14px}
+html[data-format=debout] .grandface{left:35px;top:8px;width:340px;height:425px}
+html[data-format=debout] #pixel .bulle{left:205px;top:24px}
+html[data-format=debout] .achat{left:auto;right:20px;translate:none;top:811px;height:56px;padding:0 18px;gap:8px;font-size:21px}
+html[data-format=debout] .bourse{left:20px;top:502px}
+html[data-format=debout] .onglets{left:20px;width:371px;top:440px}
+html[data-format=debout] .onglets button{height:52px;font-size:21px}
+html[data-format=debout] .rangee{left:20px;top:548px;--l:114px;--h:114px;--e:14px}
+html[data-format=couche] .rangee[data-vue=skins]{--l:102px;--e:14px}
+html[data-format=debout] .rangee[data-vue=skins]{--l:84px;--e:11px}
+html[data-format=debout] .rangee[data-vue=skins] .plat{font-size:17px;gap:4px}
+html[data-format=debout] .ventre{left:20px;width:371px;top:510px;height:20px}
+html[data-format=debout] #alerte .grandface{left:66px;top:-14px;width:280px;height:350px}
+html[data-format=debout] .qui{left:28px;top:348px}
+html[data-format=debout] .quand13{left:20px;top:396px}
+html[data-format=debout] .quand13 b{font-size:200px}
+html[data-format=debout] .choix.go{left:20px;top:674px;width:371px;height:96px}
+html[data-format=debout] .choix.tard{left:20px;top:786px;width:371px;height:80px}
+/* ---------- les thèmes en pixels : des coins carrés, et presque rien d'autre ---------- */
+html[data-pixels]{font-size-adjust:.55;font-synthesis:none}
+html[data-pixels] *{border-radius:4px!important}
+html[data-pixels] :is(.ecran,.pivot,.nuit,.air,.air *,.nappe){border-radius:0!important}
+html[data-pixels] :is(b,strong,.gros,.q,.heure){letter-spacing:0!important}
+/* la couleur du nouveau thème part de la tuile touchée et remplit l'écran */
+.nappe{position:fixed;z-index:700;width:200px;height:200px;margin:-100px;border-radius:50%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- une phrase de Pixel, par-dessus tout ---------- */
+.annonce{position:fixed;left:50%;top:18px;translate:-50% 0;max-width:min(620px,92vw);width:max-content;padding:14px 26px;border-radius:26px;background:var(--clair);color:var(--prune);font-weight:700;font-size:var(--p);line-height:1.25;text-align:center;text-wrap:balance;z-index:900;pointer-events:none;transition:transform .4s var(--ressort),opacity .2s}
+.annonce.non{opacity:0;transform:translateY(-90px);visibility:hidden;transition:transform .25s,opacity .2s,visibility 0s .25s}
+[hidden]{display:none!important}
+/* l'écran du Pi : pas de flèche de souris */
+html[data-ici=pi]{cursor:none}

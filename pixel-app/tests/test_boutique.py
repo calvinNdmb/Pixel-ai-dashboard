@@ -412,19 +412,23 @@ async def server_checks(first):
             await settle()
 
         await settle(1.0)
-        check("server snapshots contain neither the shop nor the wardrobe", "screen" in state and "boutique" not in state and "look" not in state)
+        purse = lambda: (state.get("boutique") or {}).get("pieces")
+        check("server snapshots hold his coins, not the old wardrobe", "screen" in state and purse() == (42 if first else 48) and "look" not in state, str(state.get("boutique"))[:200])
         if not first:
             return
-        await act("boutique.cadeau")
         await act("boutique.acheter", objet="fleur")
         await act("scene.play", id="boutique-cadeau")
-        check("legacy actions cannot reactivate the shop or its notifications", "boutique" not in state and not state.get("scene"))
+        check("legacy actions cannot reactivate the shop or its notifications", purse() == 42 and state["boutique"]["possede"] == ["monocle"] and not state.get("scene"))
+        await act("boutique.cadeau")
+        await act("boutique.cadeau")
+        check("the gift of the day, once", purse() == 47 and state["boutique"]["cadeau"] is False, str(state["boutique"])[:200])
         await act("nourrir.donner", plat="pomme")
-        check("a meal still works without a reward", (state["nourrir"]["dernier"] or {}).get("plat") == "pomme" and "boutique" not in state)
+        meal = state["nourrir"]["dernier"] or {}
+        check("a meal gives its coin", meal.get("plat") == "pomme" and purse() == 48, f"{meal} {purse()}")
         await act("exos.nouveau", kind="addition", mode="exo")
         cur = (state.get("exos") or {}).get("cur") or {}
         check("an exercise is open, its answer is not in the snapshot", cur.get("etat") == "question" and "answer" not in cur, str(cur)[:120])
-        check("an exercise never starts the shop", "boutique" not in state)
+        check("a question alone gives nothing", purse() == 48)
 
 
 async def main():
@@ -449,7 +453,8 @@ async def main():
             finally:
                 srv.terminate()
                 srv.wait()
-            check("existing purchases stay untouched on disk", path.read_text() == saved)
+            d = json.loads(path.read_text())
+            check("existing purchases stay on disk, with the coins he won", d["pieces"] == 48 and d["possede"] == ["monocle"] and d["porte"] == {"yeux": "monocle"}, str(d)[:200])
 
 
 if __name__ == "__main__":

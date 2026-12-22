@@ -53,9 +53,16 @@ class System:
         psutil.cpu_percent(None)
 
         @hub.action("sys.bright")
-        async def bright(d=0.1):
+        async def bright(d=0.1, to=None):
+            """d: a step up or down (the old keys); to: the brightness itself, 0.3 to 1."""
             s = hub.s["sys"]
-            s["bright"] = round(min(1.0, max(0.3, s["bright"] + float(d))), 1)
+            if to is None:
+                v = round(min(1.0, max(0.3, s["bright"] + float(d))), 1)
+            elif isinstance(to, (int, float)) and not isinstance(to, bool) and 0.3 <= to <= 1:
+                v = round(float(to), 2)
+            else:
+                return
+            s["bright"] = v
             s["hw_bright"] = self._write_backlight(s["bright"])
 
         @hub.action("sys.boot")

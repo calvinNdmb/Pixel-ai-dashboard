@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!-- Pixel, l'interface « Cartes » : l'écran du Pi (/?kiosk=1), le téléphone relié et, en un seul fichier (tools/build_cartes_bundle.py), l'appli Android sans Pi.
+     L'ancienne interface reste à l'adresse /ancien. Les fichiers et leur ordre : README.md, dans ce dossier. -->
+<html lang="fr" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2B1038">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Pixel</title>
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="stylesheet" href="/app/cartes/cartes.css">
+<link rel="stylesheet" href="/app/cartes/ecole-exo.css">
+<script src="/app/cartes/ecrans/themes.js"></script>
+</head>
+<body>
+
+<section class="ecran" id="table" data-etat="accueil">
+  <div class="abs haut"><button class="heure"></button><button class="temps"></button></div>
+  <div class="matin non"><span></span><button></button></div>
+  <div class="main"></div>
+  <button class="carte bus" data-coul="bus"></button>
+  <button class="carte roue" data-coul="reglages" aria-label="Réglages"><span class="face seul"><span class="dessin"></span></span></button>
+  <button class="paquet">Mes cartes</button>
+  <button class="visage" aria-label="Pixel"></button>
+  <div class="bulle non"></div>
+  <button class="retour"></button>
+</section>
+
+<section class="ecran" id="ecole">
+  <button class="retour"></button>
+  <div class="zone"></div>
+  <div class="passant non"><div class="tete"></div><div class="bulle"></div></div>
+</section>
+
+<section class="ecran" id="exo">
+  <button class="retour"></button><div class="pips"></div>
+  <div class="zone"></div>
+  <div class="passant non"><div class="tete"></div><div class="bulle"></div></div>
+  <div class="fete"></div>
+</section>
+
+<section class="ecran" id="pixel">
+  <button class="retour"></button>
+  <button class="grandface" aria-label="Pixel"></button>
+  <div class="bulle non"></div>
+  <div class="onglets"><button class="touche" data-vue="manger">Manger</button><button class="touche" data-vue="skins">Skins</button><button class="touche" data-vue="habits">Habits</button></div>
+  <div class="bourse"></div>
+  <div class="ventre"></div>
+  <div class="rangee"></div>
+  <button class="achat non"></button>
+</section>
+
+<!-- Jeux, Parler, Lumières, Minuteur, Météo, Réglages, Nuit et Réveil : un fichier chacun, dans ecrans/ -->
+
+<section id="alerte" class="ecran">
+  <div class="qui"></div>
+  <div class="quand13"><b></b><span>min</span></div>
+  <div class="grandface"></div>
+  <div class="bulle"></div>
+  <button class="choix go">J’y vais</button>
+  <button class="choix tard">Dans 5 min</button>
+</section>
+
+<script src="/app/pack52/pixel52.js"></script>
+<script src="/app/cartes/kit/icones.js"></script>
+<script src="/app/cartes/kit/contenu.js"></script>
+<script src="/app/cartes/kit/kit.js"></script>
+<script src="/app/cartes/kit/accessoires.js"></script>
+<script src="/app/cartes/kit/pixel3d.js"></script>
+<script src="/app/cartes/pont.js"></script>
+<script src="/app/cartes/donnees.js"></script>
+<script src="/app/cartes/allure.js"></script>
+<script src="/app/cartes/ancien.js"></script>
+<script src="/app/cartes/ecrans/jeux.js"></script>
+<script src="/app/cartes/ecrans/jeux-chifoumi.js"></script>
+<script src="/app/cartes/ecrans/jeux-cache.js"></script>
+<script src="/app/cartes/ecrans/jeux-etoiles.js"></script>
+<script src="/app/cartes/ecrans/jeux-simon.js"></script>
+<script src="/app/cartes/ecrans/parler.js"></script>
+<script src="/app/cartes/ecrans/lumieres.js"></script>
+<script src="/app/cartes/ecrans/minuteur.js"></script>
+<script src="/app/cartes/ecrans/meteo.js"></script>
+<script src="/app/cartes/ecrans/reglages.js"></script>
+<script src="/app/cartes/ecrans/nuit.js"></script>
+<script src="/app/cartes/coeur.js"></script>
+<script src="/app/cartes/cartes.js"></script>
+<script src="/app/cartes/ecole.js"></script>
+<script src="/app/cartes/exo.js"></script>
+<script src="/app/cartes/monpixel.js"></script>
+<script src="/app/cartes/couleurs.js"></script>
+<script src="/app/cartes/alerte.js"></script>
+<script src="/app/cartes/aller.js"></script>
+</body>
+</html>

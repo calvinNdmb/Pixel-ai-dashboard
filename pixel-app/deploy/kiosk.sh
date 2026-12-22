@@ -22,5 +22,17 @@ BROWSER=$(command -v chromium-browser || command -v chromium)
 # (pixel-ecran.json, for http://localhost:8080 only), not --disable-features=WebRtcHideLocalIpsWithMdns, which would give
 # it to every site this screen shows (and a second --disable-features would silently replace the first).
 # --autoplay-policy: Pixel's bleeps (web/son.js), and the videos cast from a phone with their sound, play without a first touch
+# A Pi 4 draws the page (WebGL and CSS) with its graphics chip, under Wayland or X11. Without one, these change nothing:
+# --ignore-gpu-blocklist: the chip is used even if Chromium's list is wary of its driver
+# --enable-gpu-rasterization: the page itself (not only WebGL) is painted by the chip, not by the processor
+# --enable-zero-copy: painted tiles go straight to the chip's memory, without a copy
+# --disk-cache-size: 50 Mo of cache at most, to spare the SD card (everything comes from the Pi itself anyway)
+# --disable-background-networking, --disable-component-update, --disable-sync, --disable-default-apps, --disable-extensions:
+#   nothing of Chromium's own runs or downloads behind Pixel
+# --disable-features: no translation bubble, no looking for Chromecasts on the network. Only one such flag (see above).
+# No --renderer-process-limit: a cast video's player keeps its own process, and a crash there must not take Pixel with it.
 exec "$BROWSER" --kiosk --password-store=basic --autoplay-policy=no-user-gesture-required --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
-  --check-for-update-interval=31536000 --overscroll-history-navigation=0 --app="$URL"
+  --check-for-update-interval=31536000 --overscroll-history-navigation=0 \
+  --ignore-gpu-blocklist --enable-gpu-rasterization --enable-zero-copy --disk-cache-size=52428800 \
+  --disable-background-networking --disable-component-update --disable-sync --disable-default-apps --disable-extensions \
+  --disable-features=Translate,MediaRouter --app="$URL"

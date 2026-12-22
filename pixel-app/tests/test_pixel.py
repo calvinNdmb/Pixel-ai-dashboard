@@ -202,7 +202,7 @@ async def main(args):
             sizes = {i["sizes"] for i in man["icons"] if (APP / "web" / i["src"]).exists()}
             check("app: manifest with 192 and 512 px icons that exist, standalone, a shortcut to each mode",
                   {"192x192", "512x512"} <= sizes and man["display"] == "standalone" and man["start_url"] == "/"
-                  and [s["url"] for s in man["shortcuts"]] == ["/?mode=pixel", "/?mode=clavier", "/?mode=both"], str(sizes))
+                  and [s["url"] for s in man["shortcuts"]] == ["/ancien?mode=pixel", "/ancien?mode=clavier", "/ancien?mode=both"], str(sizes))
             check("demo rooms loaded", [r["name"] for r in state["lights"]["rooms"]] == ["Salon", "Bureau", "Chambre", "Cuisine"])
             await cmd("salon 40")
             check("'salon 40' sets the living room to 40 %", state["lights"]["rooms"][0]["bri"] == 40 and state["lights"]["rooms"][0]["on"])

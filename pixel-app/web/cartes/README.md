@@ -1,0 +1,37 @@
+# « Cartes », l'interface de Pixel
+
+La page que Pixel sert à l'adresse `/` : l'écran du Pi (`/?kiosk=1`), le téléphone relié, un navigateur et, réunie en un seul fichier, l'appli Android sans Pi. Elle vient de la maquette [`cartes-3d.html`](../../../pixel-layouts/layouts/cartes-3d.html), avec les vraies données. L'ancienne interface reste à `/ancien`. Pour la remettre sur `/` : `interface = "ancienne"` dans `[ui]` de `config.toml`.
+
+Il n'y a rien à compiler. Ce sont des scripts classiques, chargés dans l'ordre d'`index.html` : ce qu'un fichier déclare en haut est visible des suivants.
+
+| Fichier | Rôle |
+| --- | --- |
+| `pont.js` | La liaison avec le serveur : `Pont.S` (l'état), `Pont.agir(action, args)`, `Pont.ecoute(clés, fn)`, `Pont.ici` (`pi`, `telephone`, `local`, `web`), `Pont.app(message)` vers l'appli Android |
+| `donnees.js` | Met l'état du serveur dans la forme que les écrans lisent (`Contenu`). Ce qui n'existe pas reste vide : aucune donnée inventée |
+| `coeur.js`, `cartes.js` | Les moments de la journée, les pièces, le son ; l'accueil, le menu, la carte qui s'envole, et la boîte à outils `T` donnée à chaque écran |
+| `ecole.js`, `exo.js`, `monpixel.js`, `couleurs.js`, `alerte.js` | École, Exos, Mon Pixel (repas, skins, habits), les thèmes, l'alerte du bus |
+| `ecrans/` | Jeux (quatre), Parler, Lumières, Minuteur, Météo, Réglages, Nuit et Réveil : un fichier par écran. `themes.js` : les couleurs des six thèmes |
+| `aller.js` | Passer d'un écran à l'autre, ce que dit Pixel, le Stream Deck, l'appli Android, le démarrage |
+| `ancien.js` | L'ancienne page dans un cadre, pour ce que les cartes ne montrent pas (photo ou vidéo envoyée, partage d'écran, Codex, ses souvenirs…). Sur le Pi, il s'ouvre et se ferme tout seul |
+| `allure.js` | Allège le dessin de Pixel quand le Pi peine. `?allure=1` affiche ce qu'il mesure |
+| `local-cartes.js` | Sans Pi : les actions `cartes.*` et les pièces, dans la page |
+| `kit/pixel-3d/` | Le moteur de Pixel en 3D. C'est une copie, à ne pas modifier : voir `SOURCE.md` |
+
+Côté serveur : [`pixel/cartes.py`](../../pixel/cartes.py) garde le thème, le skin, les achats, le bus et l'agenda que le téléphone envoie (`cartes.json`). Les pièces sont dans `boutique.json`.
+
+## Ajouter un écran
+
+Écris `ecrans/nom.js` : `(window.Ecrans ||= {}).nom = T => ({ html, css, entrer(), sortir(), info() })`, charge-le dans `index.html`, donne-lui des couleurs dans `themes.js` et une carte dans `C.portes` (`kit/contenu.js`). `ecrans/minuteur.js` est un bon exemple. Trois tailles à soigner : 800 × 480 (Pi), 891 × 411 et 411 × 891 (téléphone). Tout ce qui se touche fait au moins 48 pixels, et seuls `transform` et `opacity` s'animent.
+
+## Essayer et vérifier
+
+```bash
+cd pixel-app
+python3 server.py --demo            # puis http://localhost:8080/?kiosk=1
+python3 tests/test_cartes.py        # le serveur
+node tests/test_cartes_accueil.js   # l'accueil, à toutes les heures de la journée
+node tests/test_cartes_ecrans.js    # chaque écran, touché pour de vrai, dans les trois tailles
+node tests/test_cartes_local.js     # le fichier hors ligne de l'appli
+node tests/test_cartes_ancien.js    # l'ancienne page dans son cadre
+node tools/mesure_cartes.js         # la vitesse, processeur ralenti quatre fois
+```

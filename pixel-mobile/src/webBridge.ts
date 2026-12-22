@@ -10,7 +10,7 @@ import type { WebView } from 'react-native-webview';
 import { PLUGS } from './plugs';
 
 export type PageMessage = Record<string, unknown>;
-export type Page = { kind: 'pi' | 'phone'; view: number; inject(js: string): void };   // view: which WebView (its key)
+export type Page = { kind: 'pi' | 'phone'; view: number; origin?: string; inject(js: string): void };   // view: which WebView (its key); origin: the Pi's
 export type Plug = {
   beforeLoad?: string;                                   // runs before the page's own scripts (injectedJavaScriptBeforeContentLoaded)
   start?(page: Page): void;                              // a new document starts loading in it: what the old one asked for is over
@@ -42,8 +42,9 @@ const docOf = (u: string) => u.replace(/[?#].*$/, '');
 const docs = new WeakMap<Page, string>();                // the document each WebView shows: start() only for a new one
 
 /* the plugs, for one WebView; view: its key, a new one (its process was gone) is a new page, the old one is gone */
-export function usePlugs(kind: Page['kind'], web: RefObject<WebView<object> | null>, view = 0) {
-  const page = useMemo<Page>(() => ({ kind, view, inject: js => web.current?.injectJavaScript(`${js}\ntrue;`) }), [kind, web, view]);
+export function usePlugs(kind: Page['kind'], web: RefObject<WebView<object> | null>, view = 0, url?: string) {
+  const origin = url ? originOf(url) : undefined;
+  const page = useMemo<Page>(() => ({ kind, view, origin, inject: js => web.current?.injectJavaScript(`${js}\ntrue;`) }), [kind, web, view, origin]);
   const { left, right } = useSafeAreaInsets();
   // Some Android WebViews do not expose the cutout through CSS safe-area-inset-right.
   // Refresh after a page load and when the user turns the phone the other way round.

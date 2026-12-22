@@ -1,5 +1,11 @@
 # Pixel pour Android
 
+## Android 1.6.0
+
+Pixel a une nouvelle interface, « Cartes », sur le Pi comme sur le téléphone, et le menu de l’appli prend ses couleurs. La page reçoit de l’appli ton trajet de bus et ton agenda (cours, devoirs, semaine A/B/C, vacances) : elle seule, et avec un Pi relié elle les garde sur ton Pi. Un devoir coché sur la page l’est aussi dans ton agenda. Sans Pi, **Photographier un exercice**, son caractère, ses habitudes, ses souvenirs et l’album s’ouvrent sur la page d’avant, et la nouvelle revient quand tu fermes. **Menu → Mon Pixel → L’ancien Pixel** montre toute l’interface d’avant ; **Le nouveau Pixel** y revient, et l’appli rouvre toujours sur la nouvelle.
+
+Un Pi pas encore mis à jour marche toujours avec cette appli : il montre son ancienne page. Et si deux téléphones sont reliés au même Pi, celui qui n’a pas d’agenda n’efface pas celui de l’autre.
+
 ## Android 1.5.2
 
 Le style rétro de Pixel continue dans les exercices, les jeux, les écrans de **Ma journée**, les réglages, les souvenirs et les menus des parents. Les fenêtres du système, comme le clavier et le sélecteur de photos, gardent l’apparence de ton téléphone.
@@ -219,7 +225,7 @@ Les mises à jour suivantes s'installent par-dessus, sans rien perdre, si elles 
 
 La compilation standard exclut le relais de notifications. Pour les intégrations qui ont besoin de cette fonction, la variable `PIXEL_NOTIFICATIONS=1` sélectionne le code et le manifeste Android correspondants. Les scripts contrôlent les autorisations dans l’APK final avec `scripts/check-apk-permissions.sh`. Le relais peut entraîner un blocage de l’installation hors du Play Store.
 
-Le Pixel du téléphone est la vraie page de Pixel (`pixel-app/web`), réunie en un seul fichier hors ligne : `assets/pixel-local.html`. Il n'est pas dans git : on le fabrique avec Python 3, depuis le dossier `pixel-mobile`. Les deux scripts de compilation le refont avant chaque APK, pour qu'il ait toujours la page du dépôt :
+Le Pixel du téléphone est la vraie page de Pixel (`pixel-app/web`), réunie en deux fichiers hors ligne : `assets/pixel-local.html` (l'interface « Cartes », `tools/build_cartes_bundle.py`) et `assets/pixel-ancien.html` (l'ancienne, `tools/build_app_bundle.py`). Ils ne sont pas dans git : on les fabrique avec Python 3, depuis le dossier `pixel-mobile`. Les deux scripts de compilation le refont avant chaque APK, pour qu'il ait toujours la page du dépôt :
 
 ```bash
 npm run bundle:web
@@ -233,7 +239,7 @@ Depuis le dossier `pixel-mobile` :
 bash scripts/build-apk-linux.sh
 ```
 
-Il faut Java 17 ou plus, Node, Python 3 et un SDK Android dont les licences sont acceptées. Le SDK est dans `~/android-sdk`, ou ailleurs avec `ANDROID_HOME=...`. Le script fabrique `assets/pixel-local.html`, copie le projet dans `~/pixel-mobile-build`, installe les paquets, génère `android/` (`expo prebuild`), compile, signe, puis dépose `Pixel.apk` ici.
+Il faut Java 17 ou plus, Node, Python 3 et un SDK Android dont les licences sont acceptées. Le SDK est dans `~/android-sdk`, ou ailleurs avec `ANDROID_HOME=...`. Le script fabrique les deux pages (`npm run bundle:web`), copie le projet dans `~/pixel-mobile-build`, installe les paquets, génère `android/` (`expo prebuild`), compile, signe, puis dépose `Pixel.apk` ici.
 
 **La clé de signature.** Pour que les mises à jour s'installent par-dessus, signe toujours avec la même clé. Donne-la au script :
 
@@ -258,7 +264,7 @@ wsl -d Ubuntu -- bash scripts/build-apk-wsl.sh
 ```
 
 - `wsl-tools.sh` installe Node 24 et Java 21 dans `~/pixel-tools`, et un dossier SDK Android avec la licence déjà acceptée dans Android Studio. Gradle télécharge le reste du SDK et le NDK.
-- `build-apk-wsl.sh` fabrique `assets/pixel-local.html`, copie le projet dans `~/pixel-mobile`, installe les paquets, génère `android/` (`expo prebuild`), compile, puis dépose `Pixel.apk` ici.
+- `build-apk-wsl.sh` fabrique les deux pages, copie le projet dans `~/pixel-mobile`, installe les paquets, génère `android/` (`expo prebuild`), compile, puis dépose `Pixel.apk` ici.
 
 L'APK de WSL est signé avec la clé de développement de WSL (`~/.android/debug.keystore`).
 

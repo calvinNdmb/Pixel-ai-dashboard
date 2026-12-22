@@ -45,6 +45,7 @@ from pixel import amis                   # les amis de Pixel: visits from house 
 from pixel import quiz                   # quizzes made to measure, written by a second Claude model
 from pixel import problemes              # word problems written ahead of time by Claude (Haiku), kept in reserve
 from pixel import cours                  # « Mes cours »: a lesson in photos, read by Claude, kept a week for quizzes on it
+from pixel import boutique, cartes      # his coins; « Cartes 3D », the new app (web/cartes) and what it keeps
 from pixel.budget import Budget          # what Claude costs this month, and its ceiling
 from pixel import habitudes              # his habits: his day (wake-up, nap, bedtime), games, laughs, fears, his phrases
 from pixel import wifi                   # his Wi-Fi: the networks around him, joining one from his own screen (web/wifi.js)
@@ -72,6 +73,19 @@ def optional(hub, name, setup, *args):
         for key in OPTIONAL.get(name, (name,)):
             hub.s.pop(key, None)
         return None
+
+
+def purse(hub, datadir):
+    """His coins and the gift of the day (pixel/boutique.py). The old shop stays retired: nothing to buy there, nothing put on him."""
+    hub.boutique = shop = boutique.Boutique(hub, datadir)
+
+    @hub.action("boutique.cadeau")
+    async def gift():
+        screen = hub.s["screen"]
+        shop.offrir()
+        hub.s["screen"] = screen                       # the old shop showed him wearing it; a gift opened on the phone leaves the Pi's screen where it is
+
+    shop.task = asyncio.get_running_loop().create_task(hub.every(60, shop.atick, 60))      # a new day, a new gift
 
 
 def home_networks():
@@ -215,6 +229,8 @@ async def serve(args, cfg, datadir, token):
     optional(hub, "habitudes", habitudes.setup, hub, datadir)   # his habits (habitudes.json): after caractère (its old quiet hours), before nourrir (his night)
     nourrir.setup(hub, datadir)          # Nourrir: feeding Pixel (data_dir/nourrir.json)
     exos.setup(hub, datadir)             # math exercises: the exos.* actions, data_dir/exos.json
+    optional(hub, "boutique", purse, hub, datadir)              # his coins (boutique.json), won by exos, meals, the timer, games
+    optional(hub, "cartes", cartes.setup, hub, datadir)         # cartes.* (cartes.json): buys with the shop's coins
     optional(hub, "souvenirs", souvenirs.setup, hub, datadir)   # souvenirs.* and humeur.*: souvenirs.json, humeur.json (after exos and nourrir: he reads them)
     optional(hub, "amis", amis.setup, hub, datadir)             # his friends: the amis.* actions, data_dir/amis.json, the relay once there is a friend
     port = args.port
@@ -250,6 +266,14 @@ async def serve(args, cfg, datadir, token):
         await commands.run(hub, str(text)[:2000])
 
     async def index(request):
+        """« Cartes 3D »; the old page with [ui] interface = "ancienne" (or while web/cartes is not there)."""
+        page = HERE / "web" / "cartes" / "index.html"
+        if cfg.get("ui", {}).get("interface") == "ancienne" or not page.exists():
+            return await ancien(request)
+        return web.FileResponse(page, headers={"Cache-Control": "no-cache"})
+
+    async def ancien(request):
+        """The old page, its files asked for as app/…: the same from / and from /ancien (no slash at its end)."""
         return web.FileResponse(HERE / "web" / "index.html", headers={"Cache-Control": "no-cache"})
 
     async def lab(request):
@@ -304,6 +328,7 @@ async def serve(args, cfg, datadir, token):
     app = web.Application(middlewares=[home_only])
     app.on_response_prepare.append(revalidate)
     app.router.add_get("/", index)
+    app.router.add_get("/ancien", ancien)
     app.router.add_get("/sw.js", worker)
     app.router.add_get("/pixel.apk", apk)
     # the NFC tag's address (http://pixel.local:8080/nfc): Android hands it to the app when it is installed; else this page:

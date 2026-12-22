@@ -15,7 +15,7 @@ const ANIMS = ['idle-respire', 'content', 'rire', 'amoureux', 'etoiles', 'triste
   const k = await b.newPage({ viewport: { width: 800, height: 480 }, deviceScaleFactor: 1 });
   k.on('pageerror', e => errs.push(e.message));
   k.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await k.goto(`http://127.0.0.1:${PORT}/?kiosk=1`);
+  await k.goto(`http://127.0.0.1:${PORT}/ancien?kiosk=1`);
   await k.waitForTimeout(4200);
   const ws = (action, args) => k.evaluate(([a, g]) => new Promise(res => {
     const s = new WebSocket(`ws://${location.host}/ws`); s.onopen = () => { s.send(JSON.stringify({ action: a, args: g })); setTimeout(() => { s.close(); res(); }, 120); };

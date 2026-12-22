@@ -4,6 +4,30 @@ L'appli qui tourne sur le Raspberry Pi 4 de Pixel. Elle affiche le visage et les
 
 ![Les écrans de Pixel](preview.png)
 
+## « Cartes », sa nouvelle interface
+
+L'écran du Pi, le téléphone et l'appli Android s'ouvrent sur **« Cartes »** : Pixel en 3D tient une main de cartes, et chaque carte est un écran. À l'accueil, il n'y a que lui, l'heure et la météo.
+
+| Carte | Ce qu'on y fait |
+| --- | --- |
+| **École** | Le prochain cours, les devoirs à cocher, et le bus. Tout vient de l'agenda de l'appli Android ; sans elle, l'écran dit comment l'ajouter |
+| **Exos** | Une série de 5 questions de maths, avec un indice et la correction (le même jeu et les mêmes scores que [Les exos de maths](#les-exos-de-maths)) |
+| **Mon Pixel** | Le nourrir, changer son skin et ses habits, ouvrir le cadeau du jour |
+| **Jeux** | Cache-cache, Chifoumi, Étoiles et Simon. Ils rapportent 30 pièces par jour au plus |
+| **Parler** | Le micro sur le Pi, le clavier au téléphone, et des phrases toutes prêtes |
+| **Lumières** | Toucher une pièce l'allume, glisser règle sa lumière ; les ambiances de ton pont Hue |
+| **Minuteur** | Il continue quand on quitte l'écran, et se voit pareil au téléphone |
+
+La roue en haut du menu ouvre **Réglages** : lumière, son, six thèmes de couleurs, Wi-Fi, le QR code du téléphone, éteindre. Toucher la météo de l'accueil montre les prochaines heures et les 4 jours.
+
+- **Au bon moment.** La carte du dessus change avec l'heure : École le matin, Exos l'après-midi, Lumières le soir. Dix minutes avant ton bus, Pixel prend tout l'écran. Le soir, il s'endort et l'écran baisse ; le matin, on arrête le réveil en lui tapant dans la main.
+- **Ses pièces** achètent des skins (60 à 100), des habits (40 à 300) et des thèmes (120 à 200). Les exos, les repas, les jeux, le minuteur et le cadeau du jour en rapportent. Le Pi les garde dans `boutique.json` et `cartes.json`, et tous les appareils se suivent.
+- **Le Stream Deck** marche comme avant : ses touches changent d'écran et suivent celui qu'on ouvre au doigt.
+- **Une photo, une vidéo, un écran partagé ou Codex** s'affichent toujours, avec l'interface d'avant, qui se referme quand c'est fini.
+- **Sur un Pi 4**, la page n'attend rien d'Internet et rien ne se compile. Seules les propriétés que la puce graphique anime bougent. Pixel se dessine moins souvent quand il est calme, et `web/cartes/allure.js` allège son dessin si le Pi peine : ajoute `&allure=1` à l'adresse pour voir ce qu'il mesure.
+
+**L'interface d'avant** est à l'adresse `/ancien` et s'ouvre aussi avec **Réglages → L'ancien Pixel**. Pour la remettre partout, écris `interface = "ancienne"` dans la partie `[ui]` de `config.toml`, puis redémarre Pixel. C'est elle que décrivent les parties suivantes ; le serveur, lui, est le même pour les deux. Les fichiers de la nouvelle : [`web/cartes/README.md`](web/cartes/README.md).
+
 ## Ce qu'elle fait
 
 | Écran | Contenu |
@@ -1129,6 +1153,7 @@ Pas encore testé avec le vrai matériel :
 | `pixel/caractere.py`, `web/caractere.js` | son caractère : les caractères tout prêts, les traits, son nom et ton surnom ; le panneau **Caractère** du téléphone (`caractere.css`) ; ses réactions dans `scenes/caractere.js` |
 | `pixel/nourrir.py`, `web/nourrir.js` | le nourrir : son ventre, ses goûts, ses repas ; l'assiette et le plateau du Pi, le panneau **Nourrir** du téléphone (`nourrir.css`) ; le menu, ses dessins et ses scènes dans `scenes/nourrir.js` |
 | `pixel/boutique.py`, `web/boutique.js` | sa boutique : ses pièces, sa garde-robe, ce qu'il porte ; le petit chapeau et le plateau du Pi, le panneau **Boutique** du téléphone (`boutique.css`) ; le catalogue, les dessins des 24 accessoires et ses réactions dans `scenes/boutique.js` |
+| `pixel/cartes.py`, `web/cartes/` | « Cartes », la nouvelle interface : ce qu'elle garde sur le Pi (thème, skin, achats, bus et agenda du téléphone), et sa page ([`web/cartes/README.md`](web/cartes/README.md)) |
 | `web/scenes/moments.js` | onze moments pour les animations ajoutées au pack |
 | `pixel/exos.py`, `web/exos.js` | les exos de maths : le générateur, le jeu et ses scores ; l'écran du Pi et le panneau **Exos** du téléphone (`exos.css`) ; ses réactions dans `scenes/exos.js` |
 | `pixel/quiz.py`, `pixel/budget.py` | les quiz sur mesure, écrits par un deuxième modèle et joués par les exos ; le budget du mois avec une clé API |
@@ -1150,7 +1175,7 @@ Pas encore testé avec le vrai matériel :
 | `docs/CAST.md` | caster sur Pixel : le mode d'emploi, le partage d'écran depuis chaque appareil, et les autres façons de caster sur un Raspberry Pi |
 | `docs/AMIS.md` | les amis de Pixel : devenir amis, les visites, les réglages des parents, ce qui protège les enfants, ton propre relais, et comment c'est fait |
 | `tests/` | les tests et les captures d'écran |
-| `tools/` | `build_lab_artifact.py` fait du labo une seule page HTML, `build_app_bundle.py` fait de la page du téléphone le Pixel hors ligne de l'appli Android |
+| `tools/` | `build_lab_artifact.py` fait du labo une seule page HTML, `build_cartes_bundle.py` fait de « Cartes » le Pixel hors ligne de l'appli Android (`build_app_bundle.py` : l'ancienne page), `mesure_cartes.js` mesure la vitesse de « Cartes » |
 | `deploy/` | installation sur le Pi : script, service systemd, ouverture en plein écran, règles d'accès |
 | `config.example.toml` | les réglages à copier en `config.toml` |
 

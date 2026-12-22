@@ -90,7 +90,7 @@ const cutWords = page => page.evaluate(() => [...document.querySelectorAll('#nou
   /* ================= the Pi's screen ================= */
   const kc = await browser.newContext({ viewport: { width: 800, height: 480 }, deviceScaleFactor: 1, hasTouch: true });
   const k = await kc.newPage(), kErr = errors(k), cdp = await kc.newCDPSession(k);
-  await k.goto(BASE + '/?kiosk=1'); await until(() => k.evaluate(() => Screens.local.boot < 0 && !!window.PixelNourrir), 9000);
+  await k.goto(BASE + '/ancien?kiosk=1'); await until(() => k.evaluate(() => Screens.local.boot < 0 && !!window.PixelNourrir), 9000);
   await spy(k); await free(k); await k.waitForTimeout(300);
   check('the plate stays hidden at rest', await k.evaluate(() => !Screens.local.showShortcuts && !PixelNourrir.trayOpen));
   await k.touchscreen.tap(PLATE.x, PLATE.y);
@@ -166,7 +166,7 @@ const cutWords = page => page.evaluate(() => [...document.querySelectorAll('#nou
   /* ================= the phone ================= */
   const pc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const p = await pc.newPage(), pErr = errors(p);
-  await p.goto(BASE + '/'); await until(() => p.evaluate(() => !!document.querySelector('.nour-go') && !document.querySelector('.nour-go').hidden), 6000);
+  await p.goto(BASE + '/ancien'); await until(() => p.evaluate(() => !!document.querySelector('.nour-go') && !document.querySelector('.nour-go').hidden), 6000);
   check('the phone: a « Nourrir » button by « Agendas », no plate on his screen', await p.evaluate(() => !!document.querySelector('.kfoot .nour-go') && !PixelNourrir.shown));
   await p.tap('.nour-go'); await p.waitForTimeout(400);
   const pan = await p.evaluate(() => {
@@ -230,7 +230,7 @@ const cutWords = page => page.evaluate(() => [...document.querySelectorAll('#nou
   /* ================= the Pixel de poche ================= */
   const qc = await browser.newContext({ ...devices['Pixel 7 landscape'] });
   const q = await qc.newPage(), qErr = errors(q);
-  await q.goto(BASE + '/'); await until(() => q.evaluate(() => !!window.PixelPoche && PixelPoche.on), 6000); await q.waitForTimeout(800);
+  await q.goto(BASE + '/ancien'); await until(() => q.evaluate(() => !!window.PixelPoche && PixelPoche.on), 6000); await q.waitForTimeout(800);
   await free(q);
   const qp = async (u, v) => { const r = await q.locator('#crt').boundingBox(); return { x: r.x + u / 800 * r.width, y: r.y + v / 480 * r.height }; };
   let at = await qp(PLATE.x, PLATE.y);

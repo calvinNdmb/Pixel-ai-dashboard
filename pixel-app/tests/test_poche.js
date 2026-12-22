@@ -126,14 +126,14 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   /* ================= the Pi's screen ================= */
   const kc = await browser.newContext({ viewport: { width: 800, height: 480 }, deviceScaleFactor: 1, hasTouch: true });
   const kiosk = await kc.newPage(), kErr = errors(kiosk);
-  await kiosk.goto(BASE + '/?kiosk=1'); await until(() => kiosk.evaluate(() => Screens.local.boot < 0 && !!PixelPoche && PixelPoche.where === 'pi'), 8000);
+  await kiosk.goto(BASE + '/ancien?kiosk=1'); await until(() => kiosk.evaluate(() => Screens.local.boot < 0 && !!PixelPoche && PixelPoche.where === 'pi'), 8000);
   check('the Pi\'s screen: poche.js is there, as the Pi (no Pixel de poche on the Pi)', await kiosk.evaluate(() => PixelPoche.where === 'pi' && !PixelPoche.on && !document.body.classList.contains('poche')));
 
   /* ================= a phone held sideways ================= */
   const P7 = devices['Pixel 7 landscape'];
   const pc = await browser.newContext({ ...P7 }); await pc.addInitScript(INIT, false);
   const phone = await pc.newPage(), pErr = errors(phone), cdp = await pc.newCDPSession(phone);
-  await phone.goto(BASE + '/'); await until(() => phone.evaluate(() => !!PixelPoche && PixelPoche.on && !!document.querySelector('.poche-hud')), 6000);
+  await phone.goto(BASE + '/ancien'); await until(() => phone.evaluate(() => !!PixelPoche && PixelPoche.on && !!document.querySelector('.poche-hud')), 6000);
   await phone.waitForTimeout(900);
   const lay = await phone.evaluate(() => {
     const c = document.getElementById('crt'), r = c.getBoundingClientRect(), dpr = devicePixelRatio, kb = document.querySelector('.kb');
@@ -306,7 +306,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   const ic = await browser.newContext({ viewport: IP.viewport, screen: IP.screen, deviceScaleFactor: IP.deviceScaleFactor, isMobile: true, hasTouch: true, userAgent: IP.userAgent });
   await ic.addInitScript(INIT, true);
   const ip = await ic.newPage(), iErr = errors(ip);
-  await ip.goto(BASE + '/'); await until(() => ip.evaluate(() => !!PixelPoche && PixelPoche.on), 6000); await ip.waitForTimeout(900);
+  await ip.goto(BASE + '/ancien'); await until(() => ip.evaluate(() => !!PixelPoche && PixelPoche.on), 6000); await ip.waitForTimeout(900);
   const il = await ip.evaluate(() => { const c = document.getElementById('crt'), r = c.getBoundingClientRect(); return { on: PixelPoche.on, w: r.width, h: r.height, cw: c.width, dpr: devicePixelRatio, ih: innerHeight, calls: window.__permCalls, so: screen.orientation, wo: window.orientation }; });
   check('iPhone 14 sideways (window.orientation 90, no screen.orientation): the Pixel de poche, crisp at 3x, nothing asked yet', il.on && il.so === undefined && il.wo === 90 && Math.abs(il.h - il.ih) <= 2 && Math.abs(il.cw - il.w * il.dpr) <= 1 && il.calls === 0, JSON.stringify(il));
   await ip.waitForTimeout(3500); await free(ip);
@@ -332,7 +332,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   /* ================= the "Pixel de poche" button, phone upright (a locked rotation) ================= */
   const uc = await browser.newContext({ ...devices['Pixel 7'] }); await uc.addInitScript(INIT, false);
   const uprightPage = await uc.newPage(), uErr = errors(uprightPage);
-  await uprightPage.goto(BASE + '/'); await uprightPage.waitForTimeout(900);
+  await uprightPage.goto(BASE + '/ancien'); await uprightPage.waitForTimeout(900);
   check('upright: the remote, with a "Pixel de poche" button', await uprightPage.evaluate(() => !PixelPoche.on && !!document.querySelector('.poche-go') && document.querySelector('.poche-go').offsetParent !== null));
   await uprightPage.locator('.poche-go').tap(); await uprightPage.waitForTimeout(600);
   const ul = await uprightPage.evaluate(() => { const r = document.getElementById('crt').getBoundingClientRect(); return { on: PixelPoche.on, how: PixelPoche.how, w: r.width, iw: innerWidth, wl: window.__wl.asked }; });
@@ -369,7 +369,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   /* ================= the Pi's usual address, plain http: no imitation at all ================= */
   const hc = await browser.newContext({ ...P7 });
   const hp = await hc.newPage(), hErr = errors(hp);
-  await hp.goto(LAN + '/?t=le-code-poche'); await until(() => hp.evaluate(() => !!window.PixelPoche && PixelPoche.on && document.getElementById('conn').textContent === 'connecté'), 8000);
+  await hp.goto(LAN + '/ancien?t=le-code-poche'); await until(() => hp.evaluate(() => !!window.PixelPoche && PixelPoche.on && document.getElementById('conn').textContent === 'connecté'), 8000);
   await hp.waitForTimeout(900);
   const hs = await hp.evaluate(() => ({ secure: isSecureContext, wl: !!navigator.wakeLock, bat: !!navigator.getBattery, motion: 'DeviceMotionEvent' in window, on: PixelPoche.on, awake: PixelPoche.awake, linked: PixelPoche.linked,
     note: (n => n && !n.hidden && n.textContent)(document.querySelector('.poche-note')) }));
@@ -391,7 +391,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   const ap = await ac.newPage(), aErr = errors(ap);
   const modes = () => ap.evaluate(() => window.__rn.filter(m => m.mode).map(m => m.mode));
   const lastMode = async () => (await modes()).slice(-1)[0];
-  await ap.goto(LAN + '/?t=le-code-poche'); await until(() => ap.evaluate(() => !!window.PixelPoche && PixelPoche.on && document.getElementById('conn').textContent === 'connecté'), 8000);
+  await ap.goto(LAN + '/ancien?t=le-code-poche'); await until(() => ap.evaluate(() => !!window.PixelPoche && PixelPoche.on && document.getElementById('conn').textContent === 'connecté'), 8000);
   await ap.waitForTimeout(600);
   check('the app: sideways, he asks the app to keep the screen on ({mode: "pixel"}, after the page\'s own mode)', (await lastMode()) === 'pixel' && (await modes()).length >= 2, JSON.stringify(await modes()));
   check('…and never says "no access"', !(await ap.evaluate(() => window.__rn.some(m => m.access === false))));
@@ -417,7 +417,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
     const a = ((screen.orientation && screen.orientation.angle) ?? 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     for (const [rx, ry, rz = 0] of list) { PixelPoche.native.motion(rx * c + ry * s, -rx * s + ry * c, rz); await new Promise(r => setTimeout(r, every)); }
   }, { list, every });
-  await np.goto(LAN + '/?t=le-code-poche'); await until(() => np.evaluate(() => !!window.PixelPoche && PixelPoche.on && document.getElementById('conn').textContent === 'connecté'), 8000);
+  await np.goto(LAN + '/ancien?t=le-code-poche'); await until(() => np.evaluate(() => !!window.PixelPoche && PixelPoche.on && document.getElementById('conn').textContent === 'connecté'), 8000);
   await np.waitForTimeout(900);
   let npo = await poches();
   check('the app 1.1, sideways: {poche: true} with the theme\'s background (the app holds the phone sideways, hides its bars)', npo.length > 0 && npo[npo.length - 1].poche === true && !!npo[npo.length - 1].bg, JSON.stringify(npo));

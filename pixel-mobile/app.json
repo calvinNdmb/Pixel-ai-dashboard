@@ -2,17 +2,17 @@
   "expo": {
     "name": "Pixel",
     "slug": "pixel",
-    "version": "1.5.2",
+    "version": "1.6.0",
     "orientation": "landscape",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#061009",
+    "backgroundColor": "#231432",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "package": "com.mopi.pixel",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#d9d2bd",
         "foregroundImage": "./assets/android-icon-foreground.png",

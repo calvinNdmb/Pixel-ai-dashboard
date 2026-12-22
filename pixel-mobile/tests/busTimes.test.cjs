@@ -136,6 +136,7 @@ test('saving both stops stays local and only the Maps button opens an external U
     },
     'expo-secure-store': { async getItemAsync() { return stored; }, async setItemAsync(_, value) { stored = value; } },
     './back': { LAYER: {}, useBack() {} }, './theme': { C: {} }, './busTimes': bus, './timetable': { DAYS: [] },
+    './appData': { BUS_KEY: 'pixel_bus_v1', saved() {} },
   };
   const app = {};
   vm.compileFunction(js, ['exports', 'require'])(app, id => deps[id] ?? {});

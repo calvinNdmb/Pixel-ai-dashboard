@@ -111,7 +111,9 @@ async function getJSON(url) {
 }
 function showWeather() {
   if (!city) S.weather = { error: NO_CITY };
-  else if (wcache && wcache.date === today() && wcache.city === city.name) S.weather = clone(wcache.data);
+  else if (wcache && wcache.date === today() && wcache.city === city.name) {
+    S.weather = clone(wcache.data); if (S.weather.heures) S.weather.heures = S.weather.heures.filter(x => x.at > Date.now() - 3600000);
+  }
   else S.weather = { error: `Météo de ${city.name} : elle arrive dès que le téléphone a du réseau.` };
   H.mark();
 }
@@ -134,7 +136,7 @@ async function weather(say = false, prev = null) {    // prev: the city before �
       c = city = { name: String(r.name), lat: Number(r.latitude), lon: Number(r.longitude) };
     }
     const j = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&timezone=auto&forecast_days=5`
-      + '&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,relative_humidity_2m_mean');
+      + '&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,relative_humidity_2m_mean&hourly=temperature_2m,weather_code,precipitation_probability');
     if (!mine()) return;
     const cur = j.current, d = j.daily, hum = d.relative_humidity_2m_mean || [];
     const days = d.time.slice(0, 5).map((day, i) => {
@@ -144,6 +146,9 @@ async function weather(say = false, prev = null) {    // prev: the city before �
     });
     const [k, label] = kind(cur.weather_code);
     const data = { city: c.name, days, now: { t: Math.round(cur.temperature_2m), kind: k, label, wind: Math.round(cur.wind_speed_10m), hum: Math.round(cur.relative_humidity_2m) } };
+    const h = j.hourly, from = Date.now() - 3600000;      // the next 24 hours (the new page's weather: cartes/)
+    if (h && Array.isArray(h.time)) data.heures = h.time.map((iso, i) => ({ at: Date.parse(iso), h: Number(iso.slice(11, 13)), t: Math.round(h.temperature_2m[i]),
+      kind: kind(h.weather_code[i])[0], pluie: Math.round((h.precipitation_probability || [])[i] || 0) })).filter(x => x.at > from).slice(0, 24);
     wcache = { date: today(), city: c.name, data }; wAt = Date.now();
     S.weather = clone(data); H.mark();
     if (say) A['weather.say']();
@@ -285,7 +290,9 @@ function pick() {
   if (wcache) st.wcache = wcache;
   for (const k of Object.keys(S)) {
     if (SKIP.has(k) || S[k] === undefined || typeof S[k] === 'function') continue;
-    const s = JSON.stringify(S[k]); if (s !== undefined && s.length <= ITEM) st.extra[k] = JSON.parse(s);
+    let s = JSON.stringify(S[k]);
+    if (k === 'cartes' && s && s.length > ITEM) s = JSON.stringify({ ...S[k], ecole: undefined });   // a very big diary: the app has it and sends it again; his look stays
+    if (s !== undefined && s.length <= ITEM) st.extra[k] = JSON.parse(s);
   }
   return st;
 }
@@ -311,7 +318,7 @@ function apply(st) {
   if (hub.THEMES.some(t => t.id === v.theme)) S.view.theme = v.theme;
   for (const k of ['units_f', 'crt_off']) if (typeof v[k] === 'boolean') S.view[k] = v[k];
   const sl = num(st.settings && st.settings.sleep_min, 1, 240); if (sl) S.settings.sleep_min = sl;
-  const br = num(st.sys && st.sys.bright, 0.3, 1); if (br) S.sys.bright = Math.round(br * 10) / 10;   // his face's brightness here (not the Pi's screen)
+  const br = num(st.sys && st.sys.bright, 0.3, 1); if (br) S.sys.bright = Math.round(br * 100) / 100;   // his face's brightness here (not the Pi's screen)
   if (isObj(st.mood) && typeof st.mood.name === 'string' && hub.MOODS.some(m => m.id === st.mood.name)) S.mood = { name: st.mood.name, until: 0 };
   if (isObj(st.timer)) {
     const t = st.timer, total = num(t.total, 60, 10800), left = num(t.left, 0, 10800), ends = num(t.ends_at, 0, 1e15), done = num(t.done, 0, 1e6);
@@ -330,6 +337,7 @@ function apply(st) {
     if (SKIP.has(k)) continue;
     if (own[k]) { try { own[k](clone(st.extra[k]), Number(st.saved_at) || 0); } catch (e) { console.warn('Pixel sans Pi: not restored:', k, e); } }
     else if (k in S) merge(S, k, st.extra[k]);
+    else if (k === 'cartes' && isObj(st.extra[k])) S[k] = clone(st.extra[k]);   // the new page's own (cartes/local-cartes.js, loaded after)
   }
 }
 /* stamp: how recent what he has is: the newest source restored, or the last thing you did here. His own life (the timer

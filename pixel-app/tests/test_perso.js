@@ -52,7 +52,7 @@ const GOURMAND = { plus: ['Encore ! Il en reste ?', 'Déjà fini ? Encore !', 'M
 async function kiosk(browser) {
   const kc = await browser.newContext({ viewport: { width: 800, height: 480 }, deviceScaleFactor: 1, hasTouch: true });
   const k = await kc.newPage(), kErr = errors(k);
-  await k.goto(BASE + '/?kiosk=1');
+  await k.goto(BASE + '/ancien?kiosk=1');
   await until(() => k.evaluate(() => !!window.PixelExos && !!window.PixelNourrir && !!window.PixelCaractere && Screens.local.lastBootAt > 0 && Screens.local.boot < 0), 15000);
   await free(k);
 
@@ -193,7 +193,7 @@ async function kiosk(browser) {
 async function poche(browser) {
   const qc = await browser.newContext({ ...devices['Pixel 7 landscape'] });
   const q = await qc.newPage(), qErr = errors(q);
-  await q.goto(BASE + '/'); await until(() => q.evaluate(() => !!window.PixelPoche && PixelPoche.on && !!window.PixelExos), 8000); await q.waitForTimeout(600);
+  await q.goto(BASE + '/ancien'); await until(() => q.evaluate(() => !!window.PixelPoche && PixelPoche.on && !!window.PixelExos), 8000); await q.waitForTimeout(600);
   await free(q);
   const ok = await character(q, { preset: 'farceur' }, { farceur: 92 });
   check('the Pixel de poche lives by the same character (farceur 92)', !!ok);
@@ -211,7 +211,7 @@ async function poche(browser) {
 async function phone(browser) {
   const pc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const p = await pc.newPage(), pErr = errors(p);
-  await p.goto(BASE + '/'); await until(() => p.evaluate(() => !!document.querySelector('.exos-go') && !!document.querySelector('.nour-go')), 8000);
+  await p.goto(BASE + '/ancien'); await until(() => p.evaluate(() => !!document.querySelector('.exos-go') && !!document.querySelector('.nour-go')), 8000);
   await p.evaluate(() => { const a = document.getElementById('apk'); if (a) a.hidden = false; });   // as when the Android app is there
   const order = await p.evaluate(() => [...document.querySelector('.kfoot > span').children].filter(e => !e.hidden).map(e => e.textContent.trim()));
   const i = n => order.indexOf(n);

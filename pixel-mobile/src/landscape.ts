@@ -5,7 +5,8 @@ import { companionStyles } from './companionStyles';
 import { timerStyles } from './timerStyles';
 import { exerciseStyles } from './exerciseStyles';
 
-export const landscapeBoot = 'window.PIXEL_COMPANION=true;window.PIXEL_LANDSCAPE=true;';
+// PIXEL_APP: this app opens its own screens for the page ({ouvre}, since 1.6); without it the page asks for the menu.
+export const landscapeBoot = 'window.PIXEL_COMPANION=true;window.PIXEL_LANDSCAPE=true;window.PIXEL_APP=2;';
 
 export const landscapeReady = landscapeBoot + String.raw`
 (() => {
@@ -25,7 +26,7 @@ export const landscapeReady = landscapeBoot + String.raw`
     '#pxPhoneMenu{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right),var(--px-safe-right,0px));z-index:20;',
     'display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:88px;padding:0 12px;',
     'font:24px/1 VT323,monospace;cursor:pointer;touch-action:manipulation;user-select:none;',
-    'color:#46ff82;background:#061009;border:2px solid #29794b;border-radius:5px}',
+    'color:#37b26c;background:#231432;border:2px solid #5a3d7e;border-radius:16px}',
     '#pxPhoneMenu::before{content:"";width:7px;height:7px;border-radius:1px;background:currentColor;box-shadow:9px 0 currentColor,0 9px currentColor,9px 9px currentColor;margin:0 10px 9px 0}',
     '#pxPhoneMenu:active{transform:scale(.97)}',
     'body:not(.poche) #pxPhoneMenu{display:none!important}'

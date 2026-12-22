@@ -1,13 +1,13 @@
 import * as SecureStore from 'expo-secure-store';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Image, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { BUS_KEY, saved } from './appData';
 import { LAYER, useBack } from './back';
 import { type BusSchedule, decodeBus, mapsTransitUrl, nextBus, parseBusTimes, ROUTE_LIMIT, SCHOOL_DAYS, TIME_LIMIT, withoutTimes } from './busTimes';
 import { ScreenHeader } from './ScreenHeader';
 import { C, control, inputFrame, panel, pixelText, primary } from './theme';
 import { DAYS } from './timetable';
 
-const KEY = 'pixel_bus_v1';
 const BUS = require('../assets/menu/bus.png');
 type Layout = { compact: boolean; short: boolean; minimal: boolean; stack: boolean };
 
@@ -235,7 +235,7 @@ export function Bus({ onClose }: { onClose(): void }) {
 
   useEffect(() => {
     let alive = true;
-    SecureStore.getItemAsync(KEY).then(raw => {
+    SecureStore.getItemAsync(BUS_KEY).then(raw => {
       if (alive) setPlan(decodeBus(raw));
     }).catch(() => { if (alive) setError(true); });
     return () => { alive = false; };
@@ -253,8 +253,9 @@ export function Bus({ onClose }: { onClose(): void }) {
     writing.current = true;
     setBusy(true);
     try {
-      if (value) await SecureStore.setItemAsync(KEY, JSON.stringify(value));
-      else await SecureStore.deleteItemAsync(KEY);
+      if (value) await SecureStore.setItemAsync(BUS_KEY, JSON.stringify(value));
+      else await SecureStore.deleteItemAsync(BUS_KEY);
+      saved();
       setPlan(value);
       setEditing(undefined);
     } catch { Alert.alert('Modification impossible', 'Réessaie avant de quitter cet écran.'); }

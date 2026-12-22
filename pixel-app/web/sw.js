@@ -11,10 +11,10 @@ const OFFLINE = `<!doctype html><meta charset="utf-8"><meta name="viewport" cont
 const SHELL = 'pixel-app';
 async function keepShell() {        // the page, the files it loads (index.html says which) and the fonts of its styles
   const page = await fetch('/', { cache: 'no-cache' }); if (!page.ok) return;
-  const html = await page.clone().text(), c = await caches.open(SHELL), files = [...html.matchAll(/(?:src|href)="(app\/[^"?#]+)"/g)].map(m => '/' + m[1]);
+  const html = await page.clone().text(), c = await caches.open(SHELL), files = [...html.matchAll(/(?:src|href)="\/?(app\/[^"?#]+)"/g)].map(m => '/' + m[1]);
   for (const f of files.filter(f => f.endsWith('.css'))) {
     const css = await fetch(f).then(r => r.text(), () => '');
-    for (const m of css.matchAll(/url\(["']?([\w.-]+\.(?:ttf|otf|woff2?))["']?\)/g)) files.push('/app/' + m[1]);
+    for (const m of css.matchAll(/url\(["']?([\w./-]+\.(?:ttf|otf|woff2?))["']?\)/g)) files.push(new URL(m[1], new URL(f, location.origin)).pathname);
   }
   await c.put('/', page); await c.addAll([...new Set(files)]);
 }

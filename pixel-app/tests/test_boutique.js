@@ -1,7 +1,7 @@
 // Pixel's shop in a real browser:  node tests/test_boutique.js [--shots DIR]
 // Starts a demo server (port 8177, BOUTIQUE_PORT=… for another, a temporary data folder, every theme on), then, in Chromium:
 // - Pixel Lab still exercises the standalone catalogue, icons, parser, trial, purchase and reaction scenes.
-// - The common Pi and phone pages must not offer any shop, coin rewards or old wardrobe controls, even after old actions.
+// - The old page (/ancien) must not offer any shop or old wardrobe controls, even after old actions. His coins are spent in « Cartes » (tests/test_cartes.py).
 // Playwright must be installed (require('playwright')); nothing else.
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -38,7 +38,7 @@ const WORDS = ['boutique', 'achète la cravate', 'cadeau', 'cadeau', "achète l'
   hub = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
   hub.onmessage = e => { const m = JSON.parse(e.data); if (m.type === 'state') S = m.data; };
   await until(() => hub.readyState === 1 && S, 5000);
-  check('the server has no shop or wardrobe', S && !('boutique' in S) && !('look' in S));
+  check('the server has his coins and nothing bought, no wardrobe', S && S.boutique?.pieces >= 0 && !S.boutique.possede.length && !('look' in S), JSON.stringify(S?.boutique));
   browser = await chromium.launch();
 
   /* ================= Pixel Lab: the catalogue, the pictures, the mirror ================= */
@@ -84,7 +84,7 @@ const WORDS = ['boutique', 'achète la cravate', 'cadeau', 'cadeau', "achète l'
     const page = await browser.newPage({ viewport: kiosk ? { width: 800, height: 480 } : { width: 390, height: 844 }, hasTouch: true });
     const errs = errors(page);
     await page.addInitScript(() => { window.__rn = []; window.ReactNativeWebView = { postMessage: m => __rn.push(JSON.parse(m)) }; });
-    await page.goto(BASE + (kiosk ? '/?kiosk=1' : '/?mode=both'));
+    await page.goto(BASE + (kiosk ? '/ancien?kiosk=1' : '/ancien?mode=both'));
     await page.waitForFunction(() => document.getElementById('conn').classList.contains('ok') && Screens.local.boot < 0);
     const inactive = () => page.evaluate(() => !window.PixelBoutique && !window.PixelWardrobe && !document.querySelector('.bout-go,#bout,.bout-item')
       && !Screens.persona.scenes.some(s => s.id.startsWith('boutique-')) && !Screens.persona.state.wear.length);
@@ -102,7 +102,7 @@ const WORDS = ['boutique', 'achète la cravate', 'cadeau', 'cadeau', "achète l'
     for (const theme of THEMES) {
       act('theme.set', { name: theme });
       await page.waitForFunction(t => Screens.local.theme === t, theme);
-      check(name + ' in ' + theme + ': still no shop or rewards', !S.boutique && !S.look && !S.scene?.id?.startsWith('boutique-') && await inactive());
+      check(name + ' in ' + theme + ': still no shop, nothing bought', !S.boutique.possede.length && !Object.keys(S.boutique.porte).length && !S.look && !S.scene?.id?.startsWith('boutique-') && await inactive());
     }
     await shot(page, name + '-without-shop');
     check(name + ': no page or console error', !errs.length, errs.slice(0, 3).join(' | '));

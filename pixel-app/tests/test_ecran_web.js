@@ -88,7 +88,7 @@ const after = page => page.evaluate(() => getComputedStyle(document.getElementBy
     // ---- Pixel's screen ----
     const kctx = await browser.newContext({ viewport: { width: 800, height: 480 }, deviceScaleFactor: 1 });
     const kiosk = await kctx.newPage(); const kerr = []; kiosk.on('pageerror', e => kerr.push(e.message));
-    await kiosk.goto(`http://127.0.0.1:${PORT}/?kiosk=1`);
+    await kiosk.goto(`http://127.0.0.1:${PORT}/ancien?kiosk=1`);
     await until(() => kiosk.evaluate(() => Screens.local.boot < 0 && !!window.PixelEcran), 12000);
     await sleep(400);
     const before = await barDirt(kiosk);

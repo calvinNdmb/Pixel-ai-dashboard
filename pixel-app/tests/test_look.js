@@ -306,10 +306,10 @@ const STEPS = ['mets ton chapeau', 'enlève ton chapeau', 'yeux de chat', 'yeux 
     // the Pi's screen and the phone
     const errors = page => { const e = []; page.on('pageerror', x => e.push(x.message)); page.on('console', m => { if (m.type() === 'error' && !/pixel\.apk/.test(m.location().url || '')) e.push(m.text()); }); return e; };
     const kctx = await browser.newContext({ viewport: { width: 800, height: 480 } }), kiosk = await kctx.newPage(), kerr = errors(kiosk);
-    await kiosk.goto(`${BASE}/?kiosk=1`); await wait(4200);
+    await kiosk.goto(`${BASE}/ancien?kiosk=1`); await wait(4200);
     const pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), phone = await pctx.newPage(), perr = errors(phone);
     await phone.addInitScript(() => { window.__rn = []; window.ReactNativeWebView = { postMessage: m => window.__rn.push(JSON.parse(m)) }; });
-    await phone.goto(`${BASE}/?mode=both`); await wait(1200);
+    await phone.goto(`${BASE}/ancien?mode=both`); await wait(1200);
     await phone.waitForFunction(() => __rn.some(m => m.panels?.includes('exos')));
     const bare = page => page.evaluate(() => !window.PixelLook && !document.querySelector('.look-go,.look-sheet')
       && !Screens.persona.scenes.some(s => s.id.startsWith('look-')) && !Screens.persona.state.wear.length);

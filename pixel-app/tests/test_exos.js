@@ -65,7 +65,7 @@ async function open(args, test = c => c && c.etat === 'question') {
 async function kiosk(browser) {
   const page = await browser.newPage({ viewport: { width: 800, height: 480 } }), errs = errors(page);
   PAGE = page;
-  await page.goto(BASE + '/?kiosk=1');
+  await page.goto(BASE + '/ancien?kiosk=1');
   // the first snapshot starts his boot screen: wait for it, then for its end (else the first taps land on the boot screen)
   await until(() => page.evaluate(() => !!window.PixelExos && !!PixelExos.state && Screens.local.lastBootAt > 0 && Screens.local.boot < 0), 15000);
   const lay = await page.evaluate(() => PixelExos.layout), mid = b => [b.x + b.w / 2, b.y + b.h / 2];
@@ -237,7 +237,7 @@ async function phone(browser) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage(), errs = errors(page);
   PAGE = null;
-  await page.goto(BASE + '/');
+  await page.goto(BASE + '/ancien');
   await until(() => page.evaluate(() => !!document.querySelector('.exos-go')));
   await page.click('.exos-go');
   check('the phone: Exos opens with the quick challenge and photo, themes folded', await page.isVisible('#exQuick') && await page.isVisible('#exPhotoGo') && !(await page.isVisible('#exBody .ex-big')));

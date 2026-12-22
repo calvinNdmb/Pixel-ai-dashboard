@@ -43,7 +43,7 @@ const top = page => page.evaluate(() => Screens.addonTop);
 async function kiosk(browser) {
   const kc = await browser.newContext({ viewport: { width: 800, height: 480 }, deviceScaleFactor: 1, hasTouch: true });
   const k = await kc.newPage(), kErr = errors(k);
-  await k.goto(BASE + '/?kiosk=1');
+  await k.goto(BASE + '/ancien?kiosk=1');
   await until(() => k.evaluate(() => !!window.PixelExos && !!window.PixelHabitudes && !!window.PixelNourrir && !!window.PixelAmis && Screens.local.lastBootAt > 0 && Screens.local.boot < 0), 15000);
   await k.evaluate(() => Screens.persona.setLife(false));     // no moment of life of his own meanwhile
   await free(k);

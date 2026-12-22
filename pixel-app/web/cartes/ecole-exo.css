@@ -1,0 +1,94 @@
+/* École et Exos avec les vraies données : textes longs, écrans vides, correction, fin de série. Après cartes.css. */
+#ecole .prochain{top:92px;width:288px}
+#ecole .prochain em{font-style:normal;font-weight:700;margin:8px 0 0;line-height:1.1}
+#ecole .prochain b{font-size:100px;margin:6px 0 4px;white-space:nowrap}
+#ecole .prochain em+b{margin-top:2px}
+#ecole .prochain span,#ecole .devoir .mot,#ecole .devoir .mat,#ecole .cours span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#ecole .prochain small{display:none}
+#ecole .prochain.vu small{display:block}
+#ecole .prochain.vu span{-webkit-line-clamp:3;font-size:var(--p)}
+#ecole p.prochain{font-size:var(--g);font-weight:700;top:112px}
+#ecole .devoir .mat{-webkit-line-clamp:1;flex:none;line-height:1.2}
+#ecole .devoir .mot{flex:none}
+#ecole .devoir.grand{top:96px;height:352px;z-index:5}
+#ecole .devoir.grand .lire{right:0;padding:16px 22px;overflow:hidden}
+#ecole .devoir.grand .mot{display:block;-webkit-line-clamp:none;overflow:visible;white-space:pre-line;width:100%}
+#ecole .devoir.grand~.devoir,#ecole .devoir.grand~.plus,#ecole .devoir:has(~.devoir.grand){visibility:hidden}
+#ecole .devoir.fait .mot{-webkit-line-clamp:2;line-height:1.15;min-width:0}
+#ecole .devoir.fait .coche{flex:none}
+#ecole .devoir.fait.avecplus{width:266px}
+#ecole .plus{position:absolute;left:618px;top:392px;width:150px;height:56px;border-radius:28px;font-weight:700;white-space:nowrap}
+#ecole.deploye .plus{display:none}
+#ecole .cours{padding:0 10px;text-align:center}
+#ecole .cours b,#ecole .cours span{flex:none}
+#ecole .cours span{line-height:1.15}
+#ecole .aucun{position:absolute;left:336px;width:432px;top:200px;text-align:center;font-size:var(--g);font-weight:700}
+#ecole .rien{position:absolute;inset:92px 32px 24px;display:flex;align-items:center;justify-content:center;gap:40px}
+#ecole .rien .ami{position:relative;width:240px;height:300px;flex:none}
+#ecole .rien .cote{display:flex;flex-direction:column;align-items:center;gap:24px;max-width:380px;text-align:center}
+.rien p{margin:0;font-size:var(--g);font-weight:700;line-height:1.25;text-wrap:balance}
+.rien .touche{min-height:64px;padding:0 30px;font-weight:700;font-size:var(--g);white-space:nowrap}
+
+#exo .retour{z-index:320}
+#exo .pips.serre{gap:8px}
+#exo .pips.serre i{width:12px;height:12px}
+#exo .enonce{top:92px;height:190px;gap:8px}
+#exo .qbox{width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#exo .enonce.avec .qbox{height:118px;flex:none}
+#exo .enonce .q{max-width:100%;letter-spacing:-1px}
+#exo .enonce .q.long{white-space:pre-line;line-height:1.2;font-weight:700;letter-spacing:0;overflow-wrap:normal;text-wrap:balance}
+#exo .enonce .c{max-width:100%;min-height:0;flex:none;font-size:var(--p);line-height:1.2;font-weight:700}
+#exo .enonce:not(.avec) .c{display:none}
+#exo .enonce .c.bonne{font-size:var(--g)}
+#exo .rep{display:flex;align-items:center;justify-content:center;padding:6px 10px;overflow:hidden;white-space:normal}
+#exo .rep span{max-width:100%;line-height:1.1;text-align:center;overflow-wrap:normal;text-wrap:balance}
+#exo .rep.choisi{transform:scale(.94);background:var(--cf)}
+#exo .rep.juste{background:var(--encre);color:var(--c)}
+#exo .actions{position:absolute;left:32px;width:348px;top:290px;display:flex;gap:12px}
+#exo .actions button{flex:1;height:56px;border-radius:28px;font-weight:700}
+#exo .actions button:disabled{opacity:.4}
+#exo .passant{top:346px}
+#exo .corr{position:absolute;left:408px;top:112px;width:360px;height:336px;display:flex;flex-direction:column;gap:16px}
+#exo .expl{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
+#exo .expl span{max-width:100%;line-height:1.3;overflow-wrap:normal;text-wrap:balance}
+#exo .suite{flex:none;height:80px;background:var(--encre);color:var(--c);font-weight:700;font-size:var(--g)}
+#exo .rien{position:absolute;inset:92px 32px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center}
+#exo .fete .cote{display:flex;flex-direction:column;align-items:center;gap:12px;width:260px}
+#exo .fete .note{margin:0;font-size:var(--g);font-weight:700}
+#exo .fete .encore,#exo .fete .fini{width:100%;height:60px;flex:none;font-weight:700;font-size:var(--g)}
+#exo .fete .encore{background:var(--encre);color:var(--c)}
+
+html[data-format=couche] #ecole .prochain{top:80px;width:320px}
+html[data-format=couche] #ecole .prochain b{font-size:88px;margin:4px 0 2px}
+html[data-format=couche] #ecole p.prochain{top:100px}
+html[data-format=couche] #ecole .devoir.grand{top:76px;height:315px}
+html[data-format=couche] #ecole .devoir.fait.avecplus{width:342px}
+html[data-format=couche] #ecole .plus{left:721px;top:335px}
+html[data-format=couche] #ecole .aucun{left:363px;width:508px;top:170px}
+html[data-format=couche] #ecole .rien{inset:76px 20px 16px}
+html[data-format=couche] #exo .enonce{top:76px;height:172px}
+html[data-format=couche] #exo .enonce.avec .qbox{height:104px}
+html[data-format=couche] #exo .actions{left:20px;width:390px;top:256px}
+html[data-format=couche] #exo .passant{top:312px}
+html[data-format=couche] #exo .corr{left:441px;top:80px;width:430px;height:311px}
+
+html[data-format=debout] #ecole .prochain{top:40px;width:363px}
+html[data-format=debout] #ecole .prochain b{font-size:96px}
+html[data-format=debout] #ecole p.prochain{top:120px}
+html[data-format=debout] #ecole .devoir.grand{top:360px;height:360px}
+html[data-format=debout] #ecole .devoir.fait.avecplus{width:215px}
+html[data-format=debout] #ecole .plus{left:auto;right:20px;top:664px;width:140px}
+html[data-format=debout] #ecole .aucun{left:20px;width:371px;top:480px}
+html[data-format=debout] #ecole .rien{inset:40px 20px 110px;flex-direction:column;gap:24px}
+html[data-format=debout] #exo .enonce{top:150px;height:250px}
+html[data-format=debout] #exo .enonce.avec .qbox{height:150px}
+html[data-format=debout] #exo .actions{left:20px;width:371px;top:410px}
+html[data-format=debout] #exo .passant{top:2px;left:30px;width:145px;height:181px}
+html[data-format=debout] #exo .corr{left:20px;top:420px;width:371px;height:371px}
+html[data-format=debout] #exo .rien{inset:90px 20px 110px}
+#ecole .devoir.grand .mat{display:block;-webkit-line-clamp:none;overflow:visible;margin-bottom:6px}
+html[data-format=debout] #exo .fete{padding-bottom:88px;gap:12px}
+html[data-format=debout] #exo .fete .tete{width:240px;height:300px}
+html[data-format=couche] #exo .fete .lot{height:170px}
+/* le sac ou les signes, un peu plus petits : le nom sur deux lignes et « Fini à » tiennent au-dessus du bouton */
+html:not([data-format=debout]) #ecole .prochain>:first-child{width:48px!important;height:48px!important}

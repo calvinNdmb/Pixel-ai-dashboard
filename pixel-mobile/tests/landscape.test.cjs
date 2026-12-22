@@ -28,18 +28,18 @@ function fixture() {
   } };
   const ui = { useWindowDimensions: () => ({width:844,height:390,fontScale:1}), StyleSheet: { create: s => s }, Platform: { OS: 'test' } };
   const node = (type, props) => ({ type, ...props });
-  const deps = { react, 'react-native': ui, 'react/jsx-runtime': { jsx: node, jsxs: node },
+  const deps = { react, './claude': { readAsk: () => null }, 'react-native': ui, 'react/jsx-runtime': { jsx: node, jsxs: node },
     './back': { LAYER: { menu: 1 }, useBack(level, fn) { onBack = fn; } }, './theme': load('theme.ts', {}),
     './landscape': load('landscape.ts', Object.fromEntries(['exerciseStyles', 'companionStyles', 'timerStyles']
       .map(name => ['./' + name, load(name + '.ts', {})]))) };
-  const { PLUGS, usePanels, openPanel, closeSheet } = load('plugs.ts', deps);
+  const { PLUGS, usePanels, openPanel, closeSheet, visitFormer, visitPlug } = load('plugs.ts', deps);
   const { PixelMenu } = load('PixelMenu.tsx', deps);
   const message = m => PLUGS.forEach(p => p?.message?.(m, page));
   const actions = [];
-  function buttonFor(label) {
+  function buttonFor(label, props) {
     firstHook = true;
     const menu = PixelMenu({ where: 'pi', panels: usePanels(), onPanel: openPanel, onClose() { actions.push('close'); },
-      onAgenda() { actions.push('agenda'); }, onBus() { actions.push('bus'); }, onHomework() { actions.push('homework'); }, onAlarm() { actions.push('alarm'); } });
+      onAgenda() { actions.push('agenda'); }, onBus() { actions.push('bus'); }, onHomework() { actions.push('homework'); }, onAlarm() { actions.push('alarm'); }, ...props });
     const children = x => Array.isArray(x) ? x.flatMap(children) : typeof x === 'object' && x ? [x, ...children(x.children)] : [];
     return children(menu).find(n => n.onPress && children(n).some(t => t.children === label));
   }
@@ -48,7 +48,7 @@ function fixture() {
     assert(button, 'visible button for ' + label);
     button.onPress();
   }
-  return { page, calls, actions, message, usePanels, closeSheet, tap, buttonFor, back: () => onBack(),
+  return { page, calls, actions, message, visitFormer, visitPlug, usePanels, closeSheet, tap, buttonFor, back: () => onBack(),
     tapPhoto: () => tap('Photographier un exercice') };
 }
 
@@ -66,6 +66,31 @@ test('photo opens from the home menu in pocket mode, Android back closes the she
   assert(closeSheet(page));
   assert.equal(closeSheet(page), false);
   assert.deepEqual(calls, ['photo','close']);
+});
+
+test('without a Pi, the panels only his former page has stay in the menu, unless that page or the Pi is shown', () => {
+  const { message, buttonFor } = fixture(), onAncien = () => {};
+  message({ panels: ['exos', 'jeux', 'minuteur'] });
+  assert(buttonFor('Photographier un exercice', { where: 'phone', host: null, onAncien }));
+  assert(!buttonFor('Photographier un exercice', { where: 'phone', host: null, onAncien, ancien: true }));
+  assert(!buttonFor('Photographier un exercice'));
+});
+
+test('such a panel opens once the former page is ready, and closing it brings the new page back', () => {
+  const { page, calls, message, visitFormer, visitPlug } = fixture();
+  let back = 0;
+  visitFormer('photo', () => back++);
+  page.kind = 'phone';
+  message({ panels: ['exos', 'photo'] });
+  assert.deepEqual(calls, [], 'announced before it is ready');
+  visitPlug.ready(page);
+  assert.deepEqual(calls, ['photo']);
+  message({ sheet: false });
+  assert.equal(back, 0, 'not open yet');
+  message({ sheet: true }); message({ sheet: false }); message({ sheet: false });
+  assert.equal(back, 1);
+  visitFormer('album', () => back++); visitFormer(null); message({ panels: ['album'] });
+  assert.deepEqual(calls, ['photo'], 'the former page chosen in the menu: nothing opens by itself');
 });
 
 test('older Pi advertises its photo capability separately, with no food shortcut', () => {

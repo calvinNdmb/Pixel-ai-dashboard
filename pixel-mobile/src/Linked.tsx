@@ -29,6 +29,7 @@ type Props = {
   url: string; Page: ComponentType<{ url: string; link: PiLink }>;
   ref?: Ref<LinkedHandle>;
   hold?: boolean;                                        // the app's menu or settings are open: no going back to the Pi by itself
+  ancien?: boolean;                                      // the phone's Pixel standing in: his former page (App.tsx)
   onMenu(): void; onRelink(): void; onWhere?(where: 'pi' | 'phone'): void;
 };
 
@@ -44,7 +45,7 @@ async function probe(url: string): Promise<'up' | Why> {
   } catch { return 'down'; } finally { clearTimeout(t); }
 }
 
-export function Linked({ ref, url, Page, hold, onMenu, onRelink, onWhere }: Props) {
+export function Linked({ ref, url, Page, hold, ancien, onMenu, onRelink, onWhere }: Props) {
   const [on, setOn] = useState<'pi' | 'phone'>('pi');
   const [why, setWhy] = useState<Why | null>(null);
   const [back, setBack] = useState(false);              // the Pi answers again
@@ -118,7 +119,7 @@ export function Linked({ ref, url, Page, hold, onMenu, onRelink, onWhere }: Prop
           <Pressable onPress={() => setHidden(true)} style={s.dismiss} accessibilityRole="button" accessibilityLabel="Cacher ce message"><Text style={s.hide}>Masquer</Text></Pressable>
         </View>
       )}
-      <LocalPixel ref={local} onMenu={onMenu} onIdle={onIdle} />
+      <LocalPixel key={ancien ? 'ancien' : 'cartes'} ref={local} ancien={ancien} onMenu={onMenu} onIdle={onIdle} />
     </View>
   );
 }

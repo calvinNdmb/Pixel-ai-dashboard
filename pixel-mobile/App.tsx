@@ -23,7 +23,8 @@ import { ParentGate } from './src/ParentGate';
 import { ScreenHeader } from './src/ScreenHeader';
 import { Reveil } from './src/Reveil';
 import { PixelMenu } from './src/PixelMenu';
-import { closeSheet, openPanel, showOnPhone, usePanels } from './src/plugs';
+import { onOpen, type ScreenId } from './src/cartesPlug';
+import { closeSheet, openPanel, showOnPhone, usePanels, visitFormer, type PanelId } from './src/plugs';
 import { usePoche } from './src/poche';
 import { C, control, inputFrame, panel as frame, pixelText, primary } from './src/theme';
 import { useKeyboardLimit } from './src/keyboard';
@@ -37,7 +38,7 @@ const LINK_MS = 120000;                                        // a link older t
 const isPixelUrl = (u: string) => /^https?:\/\/[^/\s?]+\/?\?t=[\w-]+$/.test(u.trim());
 const hostOf = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/?\?.*$/, '');
 const mirror = (u: string | null) => { PixelNative?.setPixel(u).catch(() => {}); };   // for the share screen and the notifications
-type Panel = 'none' | 'menu' | 'dayMenu' | 'bus' | 'homework' | 'agendaIntro' | 'agenda' | 'notifs' | 'cle' | 'reveil' | 'linkGate';
+type Panel = 'none' | 'menu' | 'dayMenu' | 'bus' | 'homework' | 'agendaIntro' | 'agenda' | 'notifs' | 'cle' | 'reveil' | 'linkGate' | 'notifsGate' | 'cleGate';
 
 export default function App() {
   const keyboardLimit = useKeyboardLimit();
@@ -45,9 +46,17 @@ export default function App() {
   const [home, setHome] = useState<Home>('pi');                          // linked: Pixel on the Pi, or on the phone (the menu's choice)
   const [setup, setSetup] = useState(false), [panel, setPanel] = useState<Panel>('none'), [seen, setSeen] = useState<'pi' | 'phone'>('phone');
   const [linkDraft, setLinkDraft] = useState<string>();
+  const [fromPage, setFromPage] = useState(false);                       // a screen the page opened closes back to the page
+  const [ancien, setAncien] = useState(false);                           // Pixel on the phone: his former page (the menu), until the app starts again
   const requestLink = useCallback((draft?: string) => {
     setLinkDraft(draft); setPanel('linkGate');
   }, []);
+  useEffect(() => onOpen((id: ScreenId) => {                             // {ouvre} from the page (cartesPlug.ts); the parents' screens keep their code
+    setFromPage(id !== 'menu');
+    if (id === 'lien') requestLink();
+    else setPanel(current => current !== 'none' && current !== 'agendaIntro' ? current
+      : id === 'notifs' ? 'notifsGate' : id === 'cle' ? 'cleGate' : id);
+  }), [requestLink]);
   const poche = usePoche();                                              // Pixel de poche: no system bars, the edges in his theme's colour
   const panels = usePanels();                                            // Caractère, Photo, Exos: the page shown has them (plugs.ts)
   const linked = useRef<LinkedHandle>(null);                             // "Mon Pixel (Pi)" while the phone's Pixel stands in: try him now
@@ -96,18 +105,24 @@ export default function App() {
       if (state !== 'background') return;
       setSetup(false);
       setLinkDraft(undefined);
-      setPanel(current => ['cle', 'notifs', 'linkGate'].includes(current) ? 'none' : current);
+      setPanel(current => ['cle', 'notifs', 'linkGate', 'cleGate', 'notifsGate'].includes(current) ? 'none' : current);
     });
     return () => sub.remove();
   }, []);
   const goHome = useCallback((h: Home) => { setHome(h); saveHome(h); }, []);
-  const openMenu = useCallback(() => setPanel('menu'), []);
+  const openMenu = useCallback(() => { setFromPage(false); setPanel('menu'); }, []);
   const closePanel = useCallback(() => setPanel('none'), []);
   const localTest = useCallback((title: boolean) => {                   // no Pi: the settings close, and the phone's Pixel gets a test
     setPanel('none');
     setTimeout(() => showOnPhone({ app: 'Pixel pour Android', ...(title ? { title: 'Notification de test' } : {}) }), 600);
   }, []);
   const piUrl = url && home === 'pi' ? url : null;                       // linked, and Pixel lives on the Pi
+  const where = useCallback((w: 'pi' | 'phone') => { setSeen(w); if (w === 'pi') setAncien(false); }, []);
+  const onPhone = !piUrl || seen === 'phone';                            // the page shown is the phone's own Pixel
+  const showPanel = (id: PanelId) => {                                   // Photo, Caractère… without the Pi: his former page, for the time of the panel
+    if (panels.includes(id) || !onPhone || ancien) return openPanel(id);
+    visitFormer(id, () => setAncien(false)); setAncien(true);
+  };
   return (
     <SafeAreaProvider>
       <StatusBar hidden />
@@ -118,8 +133,8 @@ export default function App() {
           style={[s.fill, poche.on && poche.bg ? { backgroundColor: poche.bg } : null]}>
           {url === undefined ? <ActivityIndicator style={s.fill} color={C.green} />
             : setup ? <Setup compact={keyboardLimit !== undefined} initial={linkDraft} onDone={save} onCancel={() => { setSetup(false); openMenu(); }} />
-            : piUrl ? <Linked ref={linked} url={piUrl} Page={PixelPage} hold={panel !== 'none'} onMenu={openMenu} onRelink={() => requestLink()} onWhere={setSeen} />
-            : <LocalPixel onMenu={openMenu} />}
+            : piUrl ? <Linked ref={linked} url={piUrl} Page={PixelPage} hold={panel !== 'none'} ancien={ancien} onMenu={openMenu} onRelink={() => requestLink()} onWhere={where} />
+            : <LocalPixel key={ancien ? 'ancien' : 'cartes'} ancien={ancien} onMenu={openMenu} />}
         </SafeAreaView>
         {panel !== 'none' && !setup && url !== undefined ? (
           <SafeAreaView style={s.cover}>
@@ -128,20 +143,23 @@ export default function App() {
                 <PixelMenu initial={panel === 'dayMenu' ? 'day' : 'home'} where={piUrl ? (seen === 'phone' ? 'fallback' : 'pi') : 'phone'} host={url ? hostOf(url) : null} onClose={closePanel}
                   onPi={() => (home === 'pi' ? linked.current?.retry() : goHome('pi'))} onPhone={() => goHome('phone')} onLink={() => { setLinkDraft(undefined); setSetup(true); }} onAgenda={() => setPanel('agenda')}
                   onBus={() => setPanel('bus')} onHomework={() => setPanel('homework')} onAlarm={() => setPanel('reveil')} onForget={forget}
-                  onNotifs={() => setPanel('notifs')} onKey={() => setPanel('cle')} panels={panels} onPanel={openPanel} />
+                  onNotifs={() => setPanel('notifs')} onKey={() => setPanel('cle')} panels={panels} onPanel={showPanel}
+                  ancien={ancien} onAncien={onPhone ? () => { visitFormer(null); setAncien(a => !a); } : undefined} />
               ) : null}
               {panel === 'linkGate' ? <View style={s.cover}><ParentGate onClose={closePanel} onUnlock={() => { closePanel(); setSetup(true); }} /></View> : null}
-              {panel === 'bus' ? <View style={s.cover}><Bus onClose={() => setPanel('dayMenu')} /></View> : null}
+              {panel === 'notifsGate' || panel === 'cleGate' ? <View style={s.cover}><ParentGate key={panel} onClose={closePanel}
+                onUnlock={() => setPanel(current => current === 'notifsGate' ? 'notifs' : current === 'cleGate' ? 'cle' : current)} /></View> : null}
+              {panel === 'bus' ? <View style={s.cover}><Bus onClose={() => setPanel(fromPage ? 'none' : 'dayMenu')} /></View> : null}
               {(panel === 'agenda' || panel === 'agendaIntro' || panel === 'homework') ? (
                 <View style={s.cover}>
                   <Agenda initial={panel === 'agendaIntro'} homeworkOnly={panel === 'homework'}
                     onMaths={panels.includes('exos') ? () => { closePanel(); openPanel('exos'); } : undefined}
-                    onClose={() => setPanel(panel === 'agendaIntro' ? 'none' : panel === 'homework' ? 'menu' : 'dayMenu')} />
+                    onClose={() => setPanel(panel === 'agendaIntro' || fromPage ? 'none' : panel === 'homework' ? 'menu' : 'dayMenu')} />
                 </View>
               ) : null}
-              {panel === 'reveil' ? <View style={s.cover}><Reveil onClose={() => setPanel('dayMenu')} /></View> : null}
+              {panel === 'reveil' ? <View style={s.cover}><Reveil onClose={() => setPanel(fromPage ? 'none' : 'dayMenu')} /></View> : null}
               {panel === 'notifs' ? <View style={s.cover}><Notifs linked={!!url} onClose={closePanel} onLocalTest={localTest} /></View> : null}
-              {panel === 'cle' ? <View style={s.cover}><ClaudeKey onClose={openMenu} /></View> : null}
+              {panel === 'cle' ? <View style={s.cover}><ClaudeKey onClose={fromPage ? closePanel : openMenu} /></View> : null}
             </View>
           </SafeAreaView>
         ) : null}
@@ -215,7 +233,7 @@ function Setup({ initial, onDone, onCancel, compact }: { compact: boolean; initi
 function PixelPage({ url, link }: { url: string; link: PiLink }) {
   const web = useRef<WebView<object>>(null), canGoBack = useRef(false);   // <object>: its default <undefined> types every prop as never
   const [round, setRound] = useState(0);                          // a new round: the page loads again (its process was gone)
-  const plugs = usePlugs('pi', web, round);                       // the native features (src/plugs.ts), the same on both pages
+  const plugs = usePlugs('pi', web, round, url);                     // the native features (src/plugs.ts), the same on both pages
   const poche = usePoche();
   useBack(LAYER.page, () => {
     if (closeSheet(plugs.page)) return;                           // a panel open on it (Caractère, Photo, Exos): it closes

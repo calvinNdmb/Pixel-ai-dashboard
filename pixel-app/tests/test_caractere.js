@@ -329,9 +329,9 @@ const until = async (fn, ms = 6000, step = 100) => { const end = Date.now() + ms
     browser = await pw.chromium.launch();
     const errors = page => { const e = []; page.on('pageerror', x => e.push(x.message)); page.on('console', m => { if (m.type() === 'error' && !/pixel\.apk/.test(m.location().url || '')) e.push(m.text()); }); return e; };
     const kctx = await browser.newContext({ viewport: { width: 800, height: 480 } }), kiosk = await kctx.newPage(), kerr = errors(kiosk);
-    await kiosk.goto(`${BASE}/?kiosk=1`); await wait(4200);
+    await kiosk.goto(`${BASE}/ancien?kiosk=1`); await wait(4200);
     const pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), phone = await pctx.newPage(), perr = errors(phone);
-    await phone.goto(`${BASE}/?mode=both`); await wait(1200);
+    await phone.goto(`${BASE}/ancien?mode=both`); await wait(1200);
     const go = await phone.$('.car-go');
     check('the phone: a « Caractère » button under the keys', !!go && await go.isVisible() && (await go.textContent()) === 'Caractère');
     await phone.tap('.car-go'); await wait(300);
@@ -404,7 +404,7 @@ const until = async (fn, ms = 6000, step = 100) => { const end = Date.now() + ms
     check('the phone and the Pi: no error', perr.length === 0 && kerr.length === 0, perr.concat(kerr).slice(0, 3).join(' | '));
     // a short window (a phone on its side without Pixel de poche, a small browser window): the sheet still scrolls
     const sctx = await browser.newContext({ viewport: { width: 844, height: 390 } }), short = await sctx.newPage(), serr = errors(short);
-    await short.goto(`${BASE}/?mode=both`); await wait(1000); await short.click('.car-go'); await wait(300);
+    await short.goto(`${BASE}/ancien?mode=both`); await wait(1000); await short.click('.car-go'); await wait(300);
     const land = await short.evaluate(() => { const b = document.querySelector('.car-box'), a = document.querySelector('.car-actions'), t = document.querySelector('.car-top');
       return [b.scrollHeight > b.clientHeight + 200, getComputedStyle(a).position, Math.round(t.getBoundingClientRect().height)]; });
     if (SHOTS) await short.screenshot({ path: path.join(SHOTS, 'panneau-paysage.png') });

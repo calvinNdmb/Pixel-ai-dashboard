@@ -2,8 +2,8 @@
    serves the older dashboard. Keep legacy markup readable without changing it. */
 export const exerciseStyles = String.raw`
 body.landscape #exos{
-  --base:#061009;--card:#0b2116;--raise:#103421;--line:#29794b;--top:#43ae70;--bottom:#17472f;
-  --mint:#46ff82;--blue:#82cfff;--gold:#ffcd70;--text:#e1ffea;--muted:#bbddc7;
+  --base:#231432;--card:#34214a;--raise:#432b60;--line:#5a3d7e;--top:#6b4a94;--bottom:#160b21;
+  --mint:#37b26c;--blue:#3fa7ff;--gold:#ff8a3d;--text:#fff5fb;--muted:#dccdee;
   --k-font:VT323,monospace;--k-size:1;--f-ui:var(--k-font);--c-font:var(--k-font);--c-bg:var(--card);--c-fg:var(--text);--c-line:var(--line);
   --k-bg:var(--raise);--k-fg:var(--text);--k-cur:var(--blue);--k-curfg:var(--base);--k-act:var(--gold);--c-dim:var(--muted);
   --inset:clamp(12px,2.4vw,28px);--space:clamp(10px,2.4vh,18px);--pad:clamp(12px,4vh,22px);
@@ -22,13 +22,13 @@ body.landscape #exos .ex-head :is(.ex-day,.ex-x){order:1}
 body.landscape #exos .ex-day{font:var(--note)/1 var(--k-font);letter-spacing:normal;color:var(--gold)}
 body.landscape #exos:has(#exBody[hidden]) .ex-day{display:none}
 body.landscape #exos :is(.ex-body,.ex-more,.ex-model,.ex-source,.ex-read,.ex-themes){
-  min-width:0;margin:0;padding:var(--pad);background:var(--card);border:2px solid var(--line);border-radius:5px;
+  min-width:0;margin:0;padding:var(--pad);background:var(--card);border:2px solid var(--line);border-radius:16px;
   color:var(--text);font:var(--note)/1.08 var(--k-font);box-shadow:none}
 body.landscape #exos :is(button,summary,select){
   display:flex;align-items:center;justify-content:center;gap:9px;
   padding:6px 12px;min-width:0;min-height:48px;background:var(--raise);color:var(--text);
   border:2px solid var(--line);border-top-color:var(--top);border-bottom:4px solid var(--bottom);
-  border-radius:5px;font:var(--key)/1 var(--k-font);touch-action:manipulation;letter-spacing:normal;
+  border-radius:16px;font:var(--key)/1 var(--k-font);touch-action:manipulation;letter-spacing:normal;
   overflow-wrap:anywhere;box-shadow:none}
 body.landscape #exos summary{background:none;justify-content:flex-start;border:0;padding:4px 0}
 body.landscape #exos summary::after{border-color:var(--muted)}
@@ -81,7 +81,7 @@ body.landscape #exos .ex-source .ex-big button{justify-content:flex-start;paddin
 body.landscape #exos .ex-source :is(.ex-note,.ex-msg){order:2}
 body.landscape #exos #exCours .ex-model>label{font:26px/1 var(--k-font);text-transform:uppercase;color:var(--blue);letter-spacing:.02em}
 body.landscape #exos #exCours input.ex-titre{
-  min-height:48px;padding:6px 12px;border-radius:5px;border:2px solid var(--line);border-top-color:var(--bottom);border-bottom-color:var(--top);margin:0;
+  min-height:48px;padding:6px 12px;border-radius:16px;border:2px solid var(--line);border-top-color:var(--bottom);border-bottom-color:var(--top);margin:0;
   font:30px/1 var(--k-font);color:var(--text);caret-color:var(--mint);background:var(--base)}
 body.landscape #exos .ex-titre::placeholder{color:var(--muted);font-weight:400;opacity:.8}
 body.landscape #exos #exCours input.ex-titre:focus{outline-color:var(--mint)}

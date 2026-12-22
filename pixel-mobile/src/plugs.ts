@@ -5,10 +5,12 @@
      Pixel react while the app is open; nothing leaves the phone (with a Pi linked, the native listener sends them to him);
    - piSeed: while his Pi's page is shown, its last snapshot, so that the phone's Pixel looks and behaves like him;
    - panels: his panels (Caractère, Ses habitudes, Photo, Exos de maths, Souvenirs, Album, Ses amis), opened from the app's menu on either page;
+   - visit: the panels only his former page has, on the phone: it is shown for the time of one;
    - sheets: the back button closes such a panel when one is open, before it opens the app's menu;
    - cameraPlug: Android camera permission for the Exos panel of both pages, only when asked;
    - photoPlug: read an exercise on the phone without a Pi;
-   - quizPlug: no Pi, a quiz made to measure: the app asks Claude with the key typed in the menu (claude.ts). */
+   - quizPlug: no Pi, a quiz made to measure: the app asks Claude with the key typed in the menu (claude.ts);
+   - cartesPlug (cartesPlug.ts): the bus and the diary for the « Cartes » page, its ticked homework, the screens it opens. */
 import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { Camera } from 'expo-camera';
@@ -17,6 +19,7 @@ import { notifications as PixelNative, type PhoneNotif } from '../modules/pixel-
 import { readAsk, writeQuiz } from './claude';
 import { saveSeed } from './localStore';
 import { photoPlug } from './photoPlug';
+import { cartesPlug } from './cartesPlug';
 import { landscapeBoot, landscapeReady } from './landscape';
 import { getNextAlarm } from './Reveil';
 import { pochePlug } from './poche';
@@ -94,6 +97,27 @@ const panels: Plug = {                                  // no start(): a new doc
   },
   start(page) { legacyPhoto.delete(page); },
   gone(page) { legacyPhoto.delete(page); panelPages.delete(page); offer(); },
+};
+
+/* ---------- on the phone, only his former page has some panels (Photo, Caractère, Souvenirs…) ----------
+   The menu offers them all the same: App.tsx shows the former page, the panel opens once that page is ready and has it,
+   and done() brings the new page back when the panel is closed. */
+let wanted: PanelId | null = null, visited: Page | null = null, seen = false, done = () => {};
+export function visitFormer(id: PanelId | null, end = () => {}) { wanted = id; visited = null; done = end; }
+const readyPages = new WeakSet<Page>();
+export const visitPlug: Plug = {                        // after « companion » (it leaves the Pixel de poche) and « panels »
+  start(page) { readyPages.delete(page); },
+  ready(page) { readyPages.add(page); visitPlug.message?.({}, page); },
+  message(m, page) {
+    if (wanted && page.kind === 'phone' && readyPages.has(page) && panelPages.get(page)?.includes(wanted)) {
+      page.inject(`(window.PixelLandscape?.open || window.PixelPanel)?.(${JSON.stringify(wanted)});`);
+      wanted = null; visited = page; seen = false;
+    }
+    if (page !== visited) return;
+    if (m.sheet === true) seen = true;
+    else if (m.sheet === false && seen) { visited = null; done(); }
+  },
+  gone(page) { readyPages.delete(page); if (visited === page) visited = null; },
 };
 
 /* ---------- the back button: a panel open on the page (app.js {sheet}) closes before anything else ----------
@@ -188,4 +212,4 @@ const companion: Plug = {
   gone: stopClock,
 };
 
-export const PLUGS: Plug[] = [companion, keepAwake, pochePlug, phoneNotifs, piSeed, panels, sheets, cameraPlug, photoPlug, quizPlug];
+export const PLUGS: Plug[] = [companion, keepAwake, pochePlug, phoneNotifs, piSeed, panels, visitPlug, sheets, cameraPlug, photoPlug, quizPlug, cartesPlug];

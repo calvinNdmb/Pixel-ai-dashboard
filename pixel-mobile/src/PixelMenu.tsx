@@ -11,6 +11,7 @@ import { C, CRT, control as button, pixelText } from './theme';
 
 type Props = {
   initial?: 'home' | 'day';
+  ancien?: boolean; onAncien?(): void;                  // Pixel on the phone: his former page, and back
   where: 'pi' | 'phone' | 'fallback';
   host: string | null;
   panels: readonly PanelId[];
@@ -29,10 +30,11 @@ const icons = {
   album: require('../assets/menu/album.png'), lock: require('../assets/menu/lock.png'),
   timer: require('../assets/menu/timer.png'), calendar: require('../assets/menu/calendar.png'),
 };
+const FORMER: readonly PanelId[] = ['photo', 'caractere', 'souvenirs', 'album', 'habitudes'];   // on the phone, his former page has them (plugs.ts visitFormer)
 type Icon = keyof typeof icons;
 type Section = keyof typeof TITLES | 'gate' | 'change';
 
-export function PixelMenu({ initial = 'home', where, host, panels, onClose, onPi, onPhone, onLink, onForget, onNotifs, onKey, onAlarm, onAgenda, onBus, onHomework, onPanel }: Props) {
+export function PixelMenu({ initial = 'home', ancien, onAncien, where, host, panels, onClose, onPi, onPhone, onLink, onForget, onNotifs, onKey, onAlarm, onAgenda, onBus, onHomework, onPanel }: Props) {
   const [section, setSection] = useState<Section>(initial);
   const [notif, setNotif] = useState('');
   const screen = useWindowDimensions();
@@ -74,16 +76,18 @@ export function PixelMenu({ initial = 'home', where, host, panels, onClose, onPi
   }
 
   const go = (action: () => void) => () => { onClose(); action(); };
-  const has = (id: PanelId) => panels.includes(id);
-  const card = (action: PanelId | (() => void), label: string, icon: Icon, color: string) => {
+  const has = (id: PanelId) => panels.includes(id) || (!!onAncien && !ancien && FORMER.includes(id));
+  const card = (action: PanelId | (() => void), label: string, icon: Icon, color: string) => {   // color: the card's own, ink on top
     if (typeof action === 'string' && !has(action)) return null;
     const run = typeof action === 'string' ? go(() => onPanel(action)) : action;
     return (
       <Pressable onPress={run} accessibilityRole="button"
-        style={({ pressed }) => [s.card, compact && s.cardSmall, pressed && s.pressed]}>
-        <Image source={icons[icon]} accessible={false} resizeMode="contain" style={compact ? s.icon : s.bigIcon} />
+        style={({ pressed }) => [s.card, compact && s.cardSmall, { backgroundColor: color }, pressed && s.pressed]}>
+        <View style={[s.bubble, compact && s.bubbleSmall]}>
+          <Image source={icons[icon]} accessible={false} resizeMode="contain" style={compact ? s.icon : s.bigIcon} />
+        </View>
         <View style={s.cardCaption}>
-          <Text style={[s.name, compact && s.smallName, s.centered, { color }]}>{label}</Text>
+          <Text style={[s.name, compact && s.smallName, s.centered]}>{label}</Text>
         </View>
       </Pressable>
     );
@@ -93,10 +97,12 @@ export function PixelMenu({ initial = 'home', where, host, panels, onClose, onPi
     : 'Cette activité n’est pas encore disponible. Réessaie dans un instant.'}</Text>;
   const tile = (icon: Icon, label: string, hint: string, color: string, onPress: () => void) => (
     <Pressable onPress={onPress} accessibilityRole="button"
-      style={({ pressed }) => [s.tile, medium && s.tileMedium, compact && s.tileSmall, pressed && s.pressed]}>
-      <Image source={icons[icon]} accessible={false} resizeMode="contain" style={compact ? s.iconSmall : medium ? s.iconMedium : s.icon} />
+      style={({ pressed }) => [s.tile, medium && s.tileMedium, compact && s.tileSmall, { backgroundColor: color }, pressed && s.pressed]}>
+      <View style={[s.bubble, compact && s.bubbleSmall]}>
+        <Image source={icons[icon]} accessible={false} resizeMode="contain" style={compact ? s.iconSmall : medium ? s.iconMedium : s.icon} />
+      </View>
       <View style={s.caption}>
-        <Text style={[s.name, medium && s.mediumName, compact && s.smallName, { color }]}>{label}</Text>
+        <Text style={[s.name, medium && s.mediumName, compact && s.smallName]}>{label}</Text>
         {!compact && hint ? <Text style={[s.hint, medium && s.mediumHint]}>{hint}</Text> : null}
       </View>
     </Pressable>
@@ -108,11 +114,7 @@ export function PixelMenu({ initial = 'home', where, host, panels, onClose, onPi
       }}>
         {section === 'home' ? (
           <View style={[s.header, compact && s.headerSmall]}>
-            <View style={s.logo}>
-              <Text style={s.title} accessibilityRole="header">Menu</Text>
-              <View style={s.cursor} />
-            </View>
-            <View style={s.rule} />
+            <Text style={s.title} accessibilityRole="header">Menu</Text>
             <Pressable style={({ pressed }) => [s.close, pressed && s.pressed]} onPress={onClose} accessibilityRole="button">
               <Text style={s.closeText}>Fermer</Text>
             </Pressable>
@@ -161,9 +163,10 @@ export function PixelMenu({ initial = 'home', where, host, panels, onClose, onPi
               {card('habitudes', 'Ses habitudes', 'timer', C.violet)}
               {!has('caractere') && !has('souvenirs') && !has('album') && !has('habitudes') && !host ? unavailable : null}
             </View>
-            {host ? <View style={s.switches}>
-              {where !== 'pi' ? <Item label={where === 'fallback' ? 'Réessayer sur le Pi' : 'Passer au Pi'} onPress={go(onPi)} /> : null}
-              {where !== 'phone' ? <Item label={where === 'fallback' ? 'Rester sur ce téléphone' : 'Passer au téléphone'} onPress={go(onPhone)} /> : null}
+            {host || onAncien ? <View style={s.switches}>
+              {onAncien ? <Item label={ancien ? 'Le nouveau Pixel' : 'L’ancien Pixel'} onPress={go(onAncien)} /> : null}
+              {host && where !== 'pi' ? <Item label={where === 'fallback' ? 'Réessayer sur le Pi' : 'Passer au Pi'} onPress={go(onPi)} /> : null}
+              {host && where !== 'phone' ? <Item label={where === 'fallback' ? 'Rester sur ce téléphone' : 'Passer au téléphone'} onPress={go(onPhone)} /> : null}
             </View> : null}
           </> : null}
           {section === 'day' ? <View style={s.cards}>
@@ -219,20 +222,17 @@ function Item({ label, hint, onPress, warn }: { label: string; hint?: string; on
 const s = StyleSheet.create({
   gate: { ...StyleSheet.absoluteFill, backgroundColor: C.desk },
   sheet: { flex: 1, width: '100%', maxHeight: 560, alignSelf: 'center', marginVertical: 'auto' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 22, height: 64 },
-  headerSmall: { height: 56, paddingHorizontal: 12, gap: 12 },
-  logo: { flexDirection: 'row', gap: 7, alignItems: 'baseline' },
-  title: { ...pixelText, fontSize: 41, color: CRT.green, textTransform: 'uppercase', letterSpacing: 2 },
-  cursor: { width: 15, height: 5, backgroundColor: CRT.green },
-  rule: { flex: 1, height: 6, borderTopWidth: 1, borderBottomWidth: 1, borderColor: CRT.line },
-  close: { ...button, justifyContent: 'center', height: 48, paddingHorizontal: 16 },
-  closeText: { ...pixelText, color: CRT.green, fontSize: 25 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, paddingHorizontal: 22, height: 64 },
+  headerSmall: { height: 58, paddingHorizontal: 12, gap: 12 },
+  title: { ...pixelText, fontSize: 41, color: C.plastic },
+  close: { ...button, justifyContent: 'center', minHeight: 56, paddingHorizontal: 18 },
+  closeText: { ...pixelText, color: C.plastic, fontSize: 25 },
   list: { flexGrow: 1, paddingHorizontal: 22, paddingVertical: 8, gap: 10 },
   listSmall: { paddingHorizontal: 12, paddingVertical: 4, gap: 4 },
   main: { flex: 1, flexDirection: 'row', gap: 12, minHeight: 188 },
   mainSmall: { gap: 8, minHeight: 166 },
   cards: { flex: 1, flexDirection: 'row', gap: 10, paddingVertical: 6 },
-  card: { ...button, flex: 1, minHeight: 155, alignItems: 'center', justifyContent: 'center', gap: 22,
+  card: { ...button, borderWidth: 0, borderRadius: 24, flex: 1, minHeight: 155, alignItems: 'center', justifyContent: 'center', gap: 22,
     padding: 12 },
   cardSmall: { minHeight: 124, gap: 8, padding: 6 },
   bigIcon: { width: 80, height: 76 },
@@ -241,7 +241,7 @@ const s = StyleSheet.create({
   switches: { flexDirection: 'row', gap: 10 },
   activities: { flex: 1, gap: 12 },
   row: { flex: 1, flexDirection: 'row', gap: 12 },
-  tile: { ...button, flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
+  tile: { ...button, borderWidth: 0, borderRadius: 24, flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
   tileMedium: { gap: 10, padding: 10 },
   mediumName: { fontSize: 26 },
   mediumHint: { fontSize: 18 },
@@ -251,23 +251,25 @@ const s = StyleSheet.create({
   icon: { width: 50, height: 48 },
   iconSmall: { width: 34, height: 34 },
   caption: { flex: 1, gap: 4 },
-  name: { ...pixelText, fontSize: 29, textTransform: 'uppercase' },
+  name: { ...pixelText, fontSize: 30, color: CRT.bg },
+  bubble: { backgroundColor: CRT.bg, borderRadius: 18, padding: 8, alignItems: 'center', justifyContent: 'center' },
+  bubbleSmall: { borderRadius: 12, padding: 4 },
   smallName: { fontSize: 22 },
-  hint: { ...pixelText, fontSize: 20, color: CRT.text },
-  photo: { ...button, width: '33%', backgroundColor: CRT.green, borderTopColor: '#baffca', borderColor: '#32d972',
-    borderBottomColor: '#158548', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9, gap: 16 },
+  hint: { ...pixelText, fontSize: 20, color: CRT.bg },
+  photo: { ...button, borderWidth: 0, borderRadius: 24, width: '33%', backgroundColor: C.coral,
+    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9, gap: 16 },
   photoSmall: { gap: 9 },
-  photoText: { ...pixelText, color: CRT.bg, fontSize: 32, textTransform: 'uppercase', textAlign: 'center', maxWidth: 192 },
+  photoText: { ...pixelText, color: CRT.bg, fontSize: 32, textAlign: 'center', maxWidth: 192 },
   photoTextSmall: { fontSize: 24, maxWidth: 138 },
   camera: { width: 153, height: 108, marginLeft: 12 },
   cameraSmall: { width: 102, height: 72, marginLeft: 8 },
   dim: { opacity: 0.8 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
-  link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 9 },
+  link: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 9 },
   lock: { width: 15, height: 17 },
   secondary: { ...pixelText, color: CRT.text, fontSize: 21 },
   source: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 6 },
-  led: { width: 8, height: 8, backgroundColor: CRT.green },
+  led: { width: 10, height: 10, borderRadius: 5, backgroundColor: CRT.green },
   offline: { backgroundColor: C.amber },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   item: { ...button, flexBasis: '46%', flexGrow: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12,

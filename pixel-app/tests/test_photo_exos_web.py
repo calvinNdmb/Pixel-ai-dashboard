@@ -59,7 +59,7 @@ async def pixel(client, directory):
             if task.done():
                 task.result()
             assert ready.done(), "Pixel did not start"
-            yield f"http://127.0.0.1:{PORT}/?t={TOKEN}"
+            yield f"http://127.0.0.1:{PORT}/ancien?t={TOKEN}"
         finally:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):

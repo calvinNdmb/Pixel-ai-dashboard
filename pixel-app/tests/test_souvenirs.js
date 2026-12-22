@@ -78,13 +78,13 @@ const theme = async name => { act('theme.set', { name }); await until(() => S.vi
   const kc = await browser.newContext({ viewport: { width: 800, height: 480 }, deviceScaleFactor: 1, hasTouch: true, timezoneId: TZ });
   await kc.addInitScript(SHIFT, OFF); await kc.addInitScript(NO_TALK);
   const k = await kc.newPage(), kErr = errors(k);
-  await k.goto(BASE + '/?kiosk=1');
+  await k.goto(BASE + '/ancien?kiosk=1');
   await until(() => k.evaluate(() => typeof Screens !== 'undefined' && Screens.local.boot < 0 && Screens.local.lastBootAt > 0 && !!window.PixelSouvenirs && !!window.PixelAlbum), 15000);
   await calm(k);
   const pc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: TZ });
   await pc.addInitScript(SHIFT, OFF);
   const ph = await pc.newPage(), pErr = errors(ph);
-  await ph.goto(BASE + '/?t=' + token);
+  await ph.goto(BASE + '/ancien?t=' + token);
   await until(() => ph.evaluate(() => !!document.querySelector('.souv-go') && !document.querySelector('.souv-go').hidden), 15000);
   check('the phone: « Souvenirs » and « Album » under the keys', await ph.evaluate(() => [...document.querySelectorAll('.souv-go')].map(b => b.textContent).join() === 'Souvenirs,Album'));
   check('…not on the Pi\'s screen (its own view instead)', await k.evaluate(() => !document.querySelector('.souv-go') && !document.querySelector('#souv')));

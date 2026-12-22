@@ -805,7 +805,7 @@ const NOUR = (() => {
 const WR = LOCAL ? null : window.PixelWardrobe;
 const BOUT = (() => {
   if (!WR) return null;
-  const START = 20, GIFT = 5, MAX = 99999, RAISONS = ['exo', 'objectif', 'repas', 'minuteur', 'cadeau', 'labo'], QUOI = ['achat', 'porte', 'retire', 'cadeau'];
+  const START = 20, GIFT = 5, MAX = 99999, RAISONS = ['exo', 'objectif', 'repas', 'minuteur', 'cadeau', 'labo', 'jeu'], QUOI = ['achat', 'porte', 'retire', 'cadeau'];
   const SLOTS = WR.SLOTS.map(s => s[0]), IDS = WR.ITEMS.map(i => i.id), BY = WR.BY;
   const day = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const coins = n => `${n} pièce${n > 1 ? 's' : ''}`;

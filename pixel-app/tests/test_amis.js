@@ -48,7 +48,7 @@ function hub(url) {                                     // a WebSocket to a serv
 async function kiosk(browser, url) {
   const c = await browser.newContext({ viewport: { width: 800, height: 480 }, deviceScaleFactor: 1, hasTouch: true });
   const k = await c.newPage(), err = errors(k);
-  await k.goto(url + '/?kiosk=1');
+  await k.goto(url + '/ancien?kiosk=1');
   await until(() => k.evaluate(() => !!window.PixelAmis && !!PixelAmis.panel && Screens.local.lastBootAt > 0 && Screens.local.boot < 0), 15000);
   await k.evaluate(() => { Screens.persona.stop(); Screens.local.lastInput = performance.now(); Screens.local.sleepy = false; });
   return { k, err, c };
@@ -56,7 +56,7 @@ async function kiosk(browser, url) {
 async function phone(browser, url) {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const p = await c.newPage(), err = errors(p);
-  await p.goto(url + '/');
+  await p.goto(url + '/ancien');
   await until(() => p.evaluate(() => !!document.querySelector('.amis-go')), 10000);
   return { p, err, c };
 }

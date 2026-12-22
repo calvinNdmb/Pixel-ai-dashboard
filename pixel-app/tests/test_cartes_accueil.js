@@ -1,0 +1,46 @@
+// L'accueil de l'interface « Cartes » sur le vrai serveur (--demo), à d'autres heures de la journée : le bus du matin et son alerte, l'après-midi, le soir, un jour sans école.
+//   node tests/test_cartes_accueil.js        (depuis pixel-app ; PYTHON=… pour un autre Python)
+const { chromium } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
+const RACINE = path.join(__dirname, '..'), dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'pixel-accueil-')); let rate = 0;
+const dit = (nom, ok, plus = '') => { console.log(`${ok ? 'ok  ' : 'RATÉ'} ${nom}${ok ? '' : ' : ' + plus}`); if (!ok) rate++; }, dodo = ms => new Promise(r => setTimeout(r, ms));
+const libre = () => new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+(async () => {
+  const port = await libre(), config = path.join(dossier, 'config.toml'); fs.writeFileSync(config, `data_dir = "${dossier}/data"\n[security]\ntoken = "essai"\n`); fs.mkdirSync(dossier + '/data');
+  const serveur = spawn(process.env.PYTHON || 'python3', ['server.py', '--demo', '--host', '127.0.0.1', '--port', String(port)], { cwd: RACINE, env: { ...process.env, PIXEL_CONFIG: config }, stdio: 'ignore' });
+  const b = await chromium.launch(), erreurs = [];
+  try {
+    for (let i = 0; i < 60; i++) { if (await fetch(`http://127.0.0.1:${port}/`).then(r => r.ok, () => false)) break; await dodo(250); }
+    /** La page, comme si l'on était à cette date. a(…) change l'heure en route. */
+    const ouvrir = async (quand, query = 'kiosk=1') => {
+      const p = await b.newPage({ viewport: { width: 800, height: 480 } }); p.on('pageerror', e => erreurs.push(e.message));
+      await p.addInitScript(t => { const V = Date; window.__decale = t - V.now(); window.Date = class extends V { constructor(...a) { a.length ? super(...a) : super(V.now() + window.__decale); } static now() { return V.now() + window.__decale; } }; }, new Date(quand).getTime());
+      await p.goto(`http://127.0.0.1:${port}/?${query}&t=essai`); await p.waitForFunction(() => document.documentElement.classList.contains('pret') && Pont.S.server_now); await dodo(500);
+      p.a = async t => { await p.evaluate(x => { window.__decale += x - Date.now(); }, new Date(t).getTime()); await dodo(1300); }; return p;
+    };
+    const vue = p => p.evaluate(() => ({ heure: document.querySelector('.heure').textContent, moment: document.documentElement.dataset.moment, bus: getComputedStyle(document.querySelector('.bus')).visibility === 'visible' ? document.querySelector('.bus .devant').innerText.replace(/\s+/g, ' ').trim() : null, alerte: document.querySelector('#alerte').classList.contains('on'), ecran: document.querySelector('.ecran.on:not(#alerte)').id, dessus: document.querySelector('.carte.dessus').dataset.coul, mot: document.querySelector('.matin button').textContent, jour: document.querySelector('.matin span').textContent }));
+
+    let p = await ouvrir('2026-11-10T07:12:00'), v = await vue(p);      // un mardi d'école
+    dit('le matin : l’heure, le bus dans 13 minutes, l’école au-dessus', v.heure === '7:12' && v.bus === 'Bus 4 13 min' && v.moment === 'matin' && v.dessus === 'ecole' && !v.alerte, JSON.stringify(v));
+    await p.a('2026-11-10T07:15:10'); await dodo(1500); v = await vue(p); dit('dix minutes avant : l’alerte prend l’écran', v.alerte, JSON.stringify(v));
+    dit('elle dit le bus et les minutes', await p.evaluate(() => document.querySelector('.qui').textContent === 'Bus 4 · 7:25' && document.querySelector('.quand13 b').textContent === '10'), await p.evaluate(() => document.querySelector('#alerte').innerText));
+    await p.click('.choix.tard'); await dodo(1200); v = await vue(p); dit('« Dans 5 min » la ferme', !v.alerte && v.ecran === 'table', JSON.stringify(v));
+    await p.a('2026-11-10T07:17:00'); v = await vue(p); dit('elle ne revient pas tout de suite', !v.alerte && v.bus === 'Bus 4 8 min', JSON.stringify(v));
+    await p.evaluate(() => Kit.aller('exo')); await p.a('2026-11-10T07:20:05'); await dodo(1500); v = await vue(p); dit('cinq minutes après, si, même depuis un autre écran', v.alerte, JSON.stringify(v));
+    await p.click('.choix.go'); await dodo(1200); await p.a('2026-11-10T07:22:00'); v = await vue(p); dit('« J’y vais » : plus rien pour ce bus', !v.alerte, JSON.stringify(v));
+    await p.a('2026-11-10T07:26:00'); v = await vue(p); dit('le bus parti, sa carte s’en va', v.bus === null, JSON.stringify(v));
+    await p.a('2026-11-10T14:00:00'); v = await vue(p); dit('l’après-midi : les exos au-dessus', v.moment === 'apres' && v.dessus === 'exo' && v.bus === null, JSON.stringify(v));
+    await p.a('2026-11-10T15:30:00'); v = await vue(p); dit('le bus du retour', v.bus === 'Bus 4 65 min', JSON.stringify(v));
+    await p.a('2026-11-10T20:00:00'); v = await vue(p); dit('le soir : les lumières au-dessus', v.moment === 'soir' && v.dessus === 'lumieres', JSON.stringify(v)); await p.close();
+
+    p = await ouvrir('2026-11-14T10:00:00'); v = await vue(p); dit('un samedi : pas de bus', v.bus === null && !v.alerte && v.moment === 'matin', JSON.stringify(v)); await p.close();
+    p = await ouvrir('2026-11-10T03:00:00'); v = await vue(p); dit('en pleine nuit : le soir, pas le matin', v.moment === 'soir', JSON.stringify(v)); await p.close();
+    p = await ouvrir('2026-11-10T10:00:00', 'x=1'); await p.evaluate(() => Pont.agir('screen.show', { screen: 'meteo' })); await dodo(700); v = await vue(p); dit('un téléphone ne suit pas l’écran du Pi', v.ecran === 'table', JSON.stringify(v)); await p.close();
+    p = await ouvrir('2026-11-10T10:00:00'); await p.evaluate(() => Pont.agir('screen.show', { screen: 'visage' })); await dodo(500); await p.evaluate(() => Pont.agir('screen.show', { screen: 'meteo' })); await dodo(900); v = await vue(p); dit('le Stream Deck mène l’écran du Pi', v.ecran === 'meteo', JSON.stringify(v));
+    await p.click('#meteo .retour'); await dodo(1500); let s = await p.evaluate(() => Pont.S.screen); dit('revenir au doigt rend l’écran visage au Stream Deck', s === 'visage', s);
+    await p.evaluate(() => Kit.aller('minuteur')); await p.evaluate(() => Kit.aller('lumieres')); await p.evaluate(() => Kit.aller('accueil')); await dodo(1500); v = await vue(p); s = await p.evaluate(() => Pont.S.screen); dit('trois écrans très vite : pas de retour en arrière', v.ecran === 'table' && s === 'visage', JSON.stringify([v, s]));
+    await p.evaluate(() => Pont.agir('screen.show', { screen: 'lumieres' })); await dodo(900); v = await vue(p); dit('et une touche du Stream Deck marche encore', v.ecran === 'lumieres', JSON.stringify(v));
+    await p.evaluate(() => Pont.agir('cartes.regle', { theme: 'ocean' })); await dodo(700); const th = await p.evaluate(() => [Themes.actuel, document.documentElement.dataset.theme]); dit('un thème choisi ailleurs arrive ici', th[0] === 'ocean', JSON.stringify(th)); await p.close();
+    dit('aucune erreur dans la page', !erreurs.length, [...new Set(erreurs)].join(' | '));
+  } finally { await b.close(); serveur.kill(); fs.rmSync(dossier, { recursive: true, force: true }); }
+  console.log(rate ? `${rate} raté(s)` : 'tout va bien'); process.exit(rate ? 1 : 0);
+})();

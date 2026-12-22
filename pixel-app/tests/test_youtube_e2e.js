@@ -77,8 +77,8 @@ function waitPort() {
     const phone = await ctx.newPage(); await phone.setViewportSize({ width: 390, height: 844 });
     const SANDBOXED = /sandboxed|allow-popups|allow-top-navigation/;     // the browser saying it refused what the player's links asked
     for (const p of [kiosk, phone]) { p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource/.test(m.text()) && !SANDBOXED.test(m.text())) errs.push(m.text()); }); }
-    await kiosk.goto(BASE + '/?kiosk=1');
-    await phone.goto(BASE + '/?t=' + PHONE);
+    await kiosk.goto(BASE + '/ancien?kiosk=1');
+    await phone.goto(BASE + '/ancien?t=' + PHONE);
     await until(() => kiosk.evaluate(() => Screens.local.boot < 0), 12000);
     await phone.click('#cast summary');
     check('the phone: the YouTube app\'s side says Pixel is in its Cast button, with the TV code',
@@ -112,7 +112,7 @@ function waitPort() {
     await player.locator('#top').click({ noWaitAfter: true }); await sleep(600);
     const after = await kiosk.evaluate(() => { const f = document.querySelector('.yt-player iframe'); return { frame: !!f, sandbox: f && f.getAttribute('sandbox') }; }).catch(e => ({ frame: false, err: e.message }));
     check("a tap on the player's links (« Regarder sur YouTube », target=_blank or _top): no new window, Pixel's page stays",
-      popup === 0 && opened.length === 0 && ctx.pages().length === 2 && kiosk.url() === BASE + '/?kiosk=1' && after.frame, JSON.stringify({ opened, url: kiosk.url(), ...after }));
+      popup === 0 && opened.length === 0 && ctx.pages().length === 2 && kiosk.url() === BASE + '/ancien?kiosk=1' && after.frame, JSON.stringify({ opened, url: kiosk.url(), ...after }));
     // the remote control
     await phone.click('.ytr-row .cbtn.big');
     check('the phone\'s Pause: Pixel\'s player pauses, and the phone shows it', await until(() => kiosk.evaluate(() => __yt.players[0].calls.includes('pause')))

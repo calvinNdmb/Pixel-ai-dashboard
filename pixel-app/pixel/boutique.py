@@ -44,7 +44,7 @@ MAX = 99999                     # his purse never holds more
 JOURNAL = 10
 T_MIN = 946684800               # 2000-01-01: a saved time before it is not a time
 RAISONS = {"exo": "un exo réussi", "objectif": "l’objectif du jour", "repas": "un repas", "minuteur": "le minuteur",
-           "cadeau": "le cadeau du jour", "labo": "le labo"}
+           "cadeau": "le cadeau du jour", "labo": "le labo", "jeu": "un jeu"}
 QUOI = ("achat", "porte", "retire", "cadeau")
 
 
@@ -234,6 +234,15 @@ class Boutique:
         self.publish()
         self.save()
         return n
+
+    def depenser(self, n):
+        """Takes n coins (pixel/cartes.py buys with them). False, and nothing taken, when he has not enough."""
+        if isinstance(n, bool) or not isinstance(n, int) or n <= 0 or n > self.pieces:
+            return False
+        self.pieces -= n
+        self.publish()
+        self.save()
+        return True
 
     def _did(self, quoi, objet="", n=0):
         self.dernier = {"id": ((self.dernier or {}).get("id") or 0) + 1, "quoi": quoi, "objet": objet, "n": n, "t": self.now() * 1000}

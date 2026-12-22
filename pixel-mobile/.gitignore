@@ -47,3 +47,4 @@ build*.log
 
 # the phone's own Pixel, built from pixel-app/web (npm run bundle:web)
 assets/pixel-local.html
+assets/pixel-ancien.html

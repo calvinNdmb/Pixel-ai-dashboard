@@ -36,6 +36,7 @@ workdir = "~/projets"
 brightness = 70             # 0 à 100
 
 [ui]
+interface = "cartes"         # la page de l'adresse / ; "ancienne" : l'ancienne (toujours aussi à /ancien)
 sleep_minutes = 10          # Pixel s'endort sur le visage après ce temps sans rien
 theme = "retro"             # le thème au démarrage
 # Les thèmes que Pixel propose (Réglages, touches Thème − / +, commande « thème »). Pour le moment : Rétro seulement.
