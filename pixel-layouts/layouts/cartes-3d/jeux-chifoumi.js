@@ -21,8 +21,8 @@
     const S = SIGNES[s], t0 = calme ? 0 : COUPS, poing = y => ({ la: [13.5, y, 5], vers: 'haut', palm: 'avant', doigts: 'poing', size: 1.95 });
     const temps = calme ? [] : [[0, '~vif', { x: -7, lookX: 0.9, lean: -0.06, squash: -0.04 }, 'yeux:normaux', 'bouche:serree', { d: poing(8) }]];
     if (!calme) for (let i = 0; i < 3; i++) temps.push(
-      [0.14 + i * 0.34, '~sec', { squash: -0.16, jolt: [0, -14] }, 'yeux:serres', { d: poing(-5) }],
-      [0.31 + i * 0.34, '~sec', { squash: 0.07 }, 'yeux:normaux', ...(i < 2 ? [{ d: poing(8) }] : [])]);
+      [0.14 + i * 0.34, '~sec', { squash: -0.16, jolt: [0, -14] }, { d: poing(-5) }],
+      [0.31 + i * 0.34, '~sec', { squash: 0.07 }, ...(i < 2 ? [{ d: poing(8) }] : [])]);
     temps.push([t0, '~sec', { x: -7, lookX: 0.9, lean: -0.1, squash: 0.12, jolt: [0, 40] }, 'yeux:grands', 'bouche:ronde', { d: { la: [15, 2, 6], doigts: S.doigts, ...S.main } }]);
     const r = t0 + 0.6;      // on lit sa main, puis il réagit
     if (issue === 'gagne') temps.push(
@@ -30,10 +30,10 @@
       [r + 0.25, '~elastique', { squash: 0, y: 0 }, { g: { up: [2, 2.6, 2.8] } }]);
     else if (issue === 'perd') temps.push(
       [r, '~sec', { squash: -0.2, tip: 0.16, bow: 0.14 }, 'yeux:tristes', 'bouche:bouh', { d: { la: [15, -11, 6], size: 1.7 } }],
-      [r + 0.5, '~mou', { lookX: 0, lookY: 0.6 }, 'bouche:coin']);
+      [r + 0.5, '~mou', { lookX: 0, lookY: 0.6 }]);
     else temps.push(
-      [r, '~vif', { squash: 0.04, tip: -0.2, lean: 0.06 }, 'yeux:enormes', 'bouche:ronde'],
-      [r + 0.55, '~vif', { tip: 0 }, 'visage:joie']);
+      [r, '~vif', { squash: 0.04, tip: -0.2, lean: 0.06 }, 'bouche:coin'],
+      [r + 0.6, '~vif', { tip: 0 }, 'visage:joie']);
     temps.push([t0 + 1.85, null]);
     return { nom: `${S.nom}, ${issue}`, temps };
   }

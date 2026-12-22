@@ -24,6 +24,8 @@ Ce que l'utilisateur a dit, et qui passe avant tout le reste : il aime les carte
 
 Seulement `transform` (et `translate`, `scale`, `rotate`) et `opacity` : le vrai Pixel est un Raspberry Pi. Jamais la taille, la position (`top`, `left`), la couleur du fond, un filtre ou un flou à chaque image. Pas plus de 20 petits éléments qui bougent en même temps. `T.calme` (l'utilisateur a demandé moins de mouvement) : l'état final arrive sans animation, et rien ne boucle.
 
+Les animations de Pixel suivent la règle de son moteur : un visage tient au moins 0,6 s et arrive avec le premier mouvement, un seul grand visage par animation (`enormes`, `jaillis`, `cri`, `gouffre`), un tremblement à moins de 6 fois par seconde. Pour parler, une bouche qui s'ouvre et se ferme (`bouche: { down: [2, 0.9, 3] }`), pas des bouches qui se remplacent. `node tools/visages.js` dit celles qui ne la suivent pas. Les animations du moteur sont jouées à son rythme calme ; les nôtres à leur vitesse exacte, pour rester calées sur la page.
+
 ## Un écran, un fichier
 
 ```js

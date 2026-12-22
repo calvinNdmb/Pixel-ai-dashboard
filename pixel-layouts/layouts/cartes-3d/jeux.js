@@ -9,8 +9,8 @@
   let enCours = null, hote = null, fin = null;
   /* il se met en garde : on joue ? */
   T.animations({ 'jeux-pret': { nom: 'On joue ?', temps: [
-    [0, '~vif', 'tasse', 'yeux:serres', 'bouche:serree', { mains: { de: [-1, -1, 2], doigts: 'poing' } }],
-    [0.18, '~sec', { squash: 0.14, y: 2, jolt: [0, 50] }, 'droit', 'visage:malin', { g: { at: [13, 2, 5], vers: 'haut', palm: 'dedans', doigts: 'poing', size: 1.35 }, d: { at: [13, -3, 5], vers: 'haut', palm: 'dedans', doigts: 'poing', size: 1.35 } }],
+    [0, '~vif', 'tasse', 'visage:malin', { mains: { de: [-1, -1, 2], doigts: 'poing' } }],
+    [0.18, '~sec', { squash: 0.14, y: 2, jolt: [0, 50] }, 'droit', { g: { at: [13, 2, 5], vers: 'haut', palm: 'dedans', doigts: 'poing', size: 1.35 }, d: { at: [13, -3, 5], vers: 'haut', palm: 'dedans', doigts: 'poing', size: 1.35 } }],
     [0.45, '~vif', { y: 0, squash: 0, x: [0, 1.4, 2.6], g: { up: [0, 3, 2.6] }, d: { up: [0, 3, 2.6, 3.14] } }],
     [1.75, '~sec', { x: 0, bow: 0.16, jolt: [0, -30] }, 'visage:joie', { d: { at: [14, 6, 5], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.5 }, g: { at: [12.6, -7, 2], vers: 'dehors', palm: 'arriere', doigts: 'poing', size: 1.1 } }],
     [2.5, null]] } });

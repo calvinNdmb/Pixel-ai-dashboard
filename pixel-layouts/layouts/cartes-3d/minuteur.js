@@ -19,8 +19,8 @@
   const opt = { ombre: T.ombre, force: .001 };       // (0 voudrait dire « comme d'habitude » : .001, pas d'ombre sur l'eau)
 
   T.animations({ 'minuteur-sonne': { nom: 'Sonne', temps: [
-    [0, '~sec', { squash: -0.2 }, 'yeux:serres', 'bouche:serree', { mains: { de: [-1, -1, 2] } }],
-    [0.16, '~sec', { squash: 0.18, y: 3, jolt: [0, 45] }, 'visage:joie', { mains: { at: [13.4, 8, 3], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.45 } }],
+    [0, '~sec', { squash: -0.2 }, 'visage:joie', { mains: { de: [-1, -1, 2] } }],
+    [0.16, '~sec', { squash: 0.18, y: 3, jolt: [0, 45] }, { mains: { at: [13.4, 8, 3], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.45 } }],
     [0.36, '~vif', { y: 0, squash: 0, lean: [0, 0.16, 5.5], tip: [0, 0.14, 5.5] }, { g: { turn: [0, 0.4, 3] }, d: { turn: [0, 0.4, 3] } }, 'fx:notes:4'],
     [1.9, '~normal', { lean: 0, tip: 0 }], [2.3, null]] } });
   T.humeurs({ 'minuteur-calme': { nom: 'Concentré', vie: .55, eh: .68, ew: 1.12, bouche: 'small', joues: .8, tenue: [{ nod: .12, curl: -.2 }] } });

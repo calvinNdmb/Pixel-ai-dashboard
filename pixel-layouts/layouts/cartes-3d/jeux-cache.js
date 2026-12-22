@@ -80,8 +80,8 @@
   }
   T.animations({
     'cache-coucou': { nom: 'Coucou, raté', temps: [
-      [0, '~sec', { squash: 0.16, y: 2, jolt: [0, 40] }, 'visage:joie', { bouche: { w: 3.6 } }, { mains: { at: [13.6, 5, 4], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.35 } }],
-      [0.3, '~vif', { squash: 0, y: 0, lean: [0, 0.14, 2.2] }, 'yeux:malins', 'bouche:langue', { mains: { turn: [0, 0.4, 2.6] } }],
+      [0, '~sec', { squash: 0.16, y: 2, jolt: [0, 40] }, 'yeux:malins', 'bouche:langue', { mains: { at: [13.6, 5, 4], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.35 } }],
+      [0.3, '~vif', { squash: 0, y: 0, lean: [0, 0.14, 2.2] }, { mains: { turn: [0, 0.4, 2.6] } }],
       [1.7, { lean: 0 }], [2.1, null]] },
   });
 

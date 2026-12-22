@@ -19,8 +19,8 @@
   T.animations({
     /* la main à l'oreille, penché vers les mots ; dure plus que la plus longue question */
     'parler-ecoute': { nom: 'Écoute', temps: [
-      [0, '~vif', { squash: -.1, lean: -.08 }, 'yeux:normaux', 'bouche:sourire'],
-      [.14, '~sec', { lean: .2, tip: .14, bow: .1, yaw: -.12, lookX: 1, squash: .06, jolt: [0, 30] }, 'yeux:grands', 'bouche:sourire', oreille],
+      [0, '~vif', { squash: -.1, lean: -.08 }, 'yeux:grands', 'bouche:sourire'],
+      [.14, '~sec', { lean: .2, tip: .14, bow: .1, yaw: -.12, lookX: 1, squash: .06, jolt: [0, 30] }, oreille],
       [.45, '~vif', { squash: 0 }],
       ...hoche(.9), [1.3, 'bouche:ronde'], ...hoche(1.9), [2.3, 'bouche:sourire'], ...hoche(2.9), ...hoche(4.1), ...hoche(5.3), ...hoche(6.5), [8, null]] },
     /* le doigt sur la bouche, les yeux au plafond */
@@ -30,32 +30,32 @@
       [.45, '~sec', { d: { up: -3.8 } }], [.6, { d: { up: -5.6 } }], [.85, { d: { up: -3.8 } }], [1, { d: { up: -5.6 } }, { lookX: 1, tip: .1, lean: .06 }], [3, null]] },
     /* joues gonflées, mains en nageoires, il nage d'un côté puis de l'autre */
     'parler-poisson': { nom: 'Poisson', temps: [
-      [0, '~vif', { squash: -.18, cheeks: .3 }, 'yeux:serres', 'bouche:serree'],
-      [.2, '~sec', { squash: .04, cheeks: 1, round: .22 }, 'yeux:enormes', 'bouche:bisou', mains({ at: [12.8, -5, 1], vers: 'dehors', palm: 'avant', doigts: 'ecartee', size: 1.42, turn: [0, .55, 2.6] }), 'fx:eclats:6'],
-      [.6, '~mou', { x: -1, lean: -.14, yaw: -.1, lookX: -.8 }, bulles(-1)], [.9, 'bouche:ronde'], [1.1, 'bouche:bisou'],
-      [1.4, { x: 2, lean: .14, yaw: .5, lookX: .8 }, bulles(1)], [1.75, 'bouche:ronde'], [1.95, 'bouche:bisou'],
-      [2.35, { x: -1, lean: -.14, yaw: -.1, lookX: -.8 }, bulles(-1)], [2.7, 'bouche:ronde'], [2.9, 'bouche:bisou'],
-      [3.3, { x: 0, lean: 0, yaw: .3, lookX: 0 }, bulles(1, 4)], [3.6, 'bouche:ronde'], [3.8, 'bouche:bisou'],
+      [0, '~vif', { squash: -.18, cheeks: .3 }, 'yeux:enormes', 'bouche:bisou', { bouche: { up: [.7, .5, 1.2], down: [.7, .5, 1.2] } }],
+      [.2, '~sec', { squash: .04, cheeks: 1, round: .22 }, mains({ at: [11.8, -5, 3], vers: 'dehors', palm: 'avant', doigts: 'ecartee', size: 1.3, turn: [0, .55, 2.6] }), 'fx:eclats:6'],
+      [.6, '~mou', { x: -1, lean: -.14, yaw: -.1, lookX: -.8 }, bulles(-1)],
+      [1.4, { x: .4, lean: .14, yaw: .5, lookX: .8 }, bulles(1)],
+      [2.35, { x: -1, lean: -.14, yaw: -.1, lookX: -.8 }, bulles(-1)],
+      [3.3, { x: 0, lean: 0, yaw: .3, lookX: 0 }, bulles(1, 4)],
       [4.4, '~sec', { cheeks: 0, round: 0, squash: -.12 }, 'visage:joie', 'mains:repos'], [4.6, '~elastique', { squash: 0 }], [5.2, null]] },
     /* il raconte (l'index levé, l'air malin), se tait et guette, se retient de rire ; la chute est jouée par « fourire » */
     'parler-blague': { nom: 'Blague', temps: [
-      [0, '~vif', { bow: .16, lean: -.1, lookX: .5 }, 'yeux:malins', 'bouche:grin', { d: { at: [14.6, 4, 3], vers: 'haut', palm: 'avant', doigts: 'index', size: 1.6 }, g: { at: [13.4, -7, 3], vers: 'dehors', palm: 'haut', doigts: 'ouverte', size: 1.2 } }],
-      [.3, 'bouche:ronde', { d: { up: 7 } }], [.5, 'bouche:grin', { d: { up: 4 } }], [.7, 'bouche:ronde', { nod: .15 }], [.9, 'bouche:rire', { nod: 0, lean: .08 }], [1.1, 'bouche:ronde', { d: { up: 7 } }], [1.3, 'bouche:grin', { d: { up: 4 } }],
-      [1.5, 'bouche:ronde', { lean: -.04, nod: .15 }], [1.7, 'bouche:rire', { nod: 0 }], [1.9, 'bouche:ronde'],
+      [0, '~vif', { bow: .16, lean: -.1, lookX: .5 }, 'yeux:malins', 'bouche:rire', { bouche: { down: [2, .9, 3] } }, { d: { at: [14.6, 4, 3], vers: 'haut', palm: 'avant', doigts: 'index', size: 1.6 }, g: { at: [13.4, -7, 3], vers: 'dehors', palm: 'haut', doigts: 'ouverte', size: 1.2 } }],
+      [.3, { d: { up: 7 } }], [.5, { d: { up: 4 } }], [.7, { nod: .15 }], [.9, { nod: 0, lean: .08 }], [1.1, { d: { up: 7 } }], [1.3, { d: { up: 4 } }],
+      [1.5, { lean: -.04, nod: .15 }], [1.7, { nod: 0 }],
       /* le silence : il se penche et attend */
       [2.15, '~sec', { bow: .34, lean: 0, lookX: 0, squash: -.04 }, 'yeux:grands', { yeux: { dy: .8 } }, 'bouche:coin', mains({ at: [13.6, -3.5, 3], vers: [1, .5, 0], palm: [0, .5, 1], doigts: 'ouverte', size: 1.4 })],
-      [3, 'oeild:fermes'], [3.2, 'oeild:grands'],
+      [2.8, 'oeild:fermes'],
       /* il n'y tient plus */
-      [3.5, '~vif', { cheeks: .8, squash: -.1, x: [0, .25, 11] }, 'yeux:serres', 'bouche:serree'], [6, null]] },
+      [3.5, '~vif', { cheeks: .8, squash: -.1, x: [0, .3, 5.5] }, 'yeux:serres', 'bouche:serree'], [6, null]] },
     /* un nuage, la pluie ; il se ratatine sous ses deux mains et regarde en l'air */
     'parler-pluie': { nom: 'Pluie', temps: [
       [0, '~vif', { x: 4.6, lookY: -1.4, nod: -.25 }, 'yeux:grands', 'bouche:ronde'],
       [.3, 'fx:pluie:3.6', averse],
-      [.5, '~sec', { y: -5.2, squash: -.14, lookY: 0, nod: .12, jolt: [0, 20] }, 'yeux:serres', 'bouche:tremble', mains({ at: [8.2, 16.4, 4], vers: [-1, .35, 0], palm: 'bas', doigts: 'ouverte', size: 1.7 })],
-      [1.2, '~vif', { x: [4.6, .25, 12] }, 'bouche:bouh'],
+      [.6, '~sec', { y: -5.2, squash: -.14, lookY: 0, nod: .12, jolt: [0, 20] }, 'yeux:serres', 'bouche:tremble', mains({ at: [8.2, 16.4, 4], vers: [-1, .35, 0], palm: 'bas', doigts: 'ouverte', size: 1.7 })],
+      [1.2, '~vif', { x: [4.6, .3, 5.5] }],
       [1.7, { x: 4.6, lookY: -1.5, lookX: .8, tip: .1 }, 'yeux:grands', 'bouche:coin'],
       [2.6, { lookX: -.8, tip: -.1 }],
-      [3.2, { lookX: 0, tip: 0, x: [4.6, .25, 12] }, 'yeux:serres', 'bouche:tremble'],
+      [3.2, { lookX: 0, tip: 0, x: [4.6, .3, 5.5] }, 'yeux:serres', 'bouche:tremble'],
       [4.1, '~sec', { x: 0, y: 1.5, squash: .14, lookY: 0, nod: 0 }, 'visage:joie', mains({ at: [15, 6, 2], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.3 })],
       [4.35, '~elastique', { y: 0, squash: 0 }], [4.9, null]] },
     /* il compte sur ses doigts, une main puis l'autre, et tout à coup il a trouvé */
@@ -64,14 +64,14 @@
       ...compte(.3, 'g', 'index'), ...compte(.55, 'g', 'deux'), ...compte(.8, 'g', 'trois'), ...compte(1.05, 'g', 'ecartee', .1),
       [1.25, '~vif', { lookX: 1, tip: .12, d: { at: [14.8, 2.5, 4] } }, 'bouche:ronde'],
       ...compte(1.45, 'd', 'index'), ...compte(1.68, 'd', 'deux'), ...compte(1.91, 'd', 'ecartee', .1),
-      [2.15, '~sec', { lookX: 0, lookY: -1.3, tip: 0, nod: -.15, squash: -.18 }, 'yeux:serres', 'bouche:dents', mains({ doigts: 'poing', size: 1.5 }), 'fx:sueur:.5'],
+      [2.15, '~sec', { lookX: 0, lookY: -1.3, tip: 0, nod: -.15, squash: -.18 }, mains({ doigts: 'poing', size: 1.5 }), 'fx:sueur:.5'],
       [2.6, '~sec', { y: 4, squash: .22, nod: -.1, lookY: 0, jolt: [0, 50] }, 'yeux:etoiles', 'bouche:rire', mains({ at: [14.5, 11, 3], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.6 }), 'fx:signe:!:1.3', 'fx:confettis:24'],
       [2.95, '~elastique', { y: 0, squash: 0 }],
       [3.3, '~vif', 'visage:fier', mains({ at: [14.8, 1, 4], vers: 'dehors', palm: 'avant', doigts: 'pouce', size: 1.6 })], [4.4, null]] },
     /* un grand bâillement, puis la joue sur la main : l'humeur « parler-dort » garde la pose */
     'parler-nuit': { nom: 'Bonne nuit', temps: [
-      [0, '~mou', { squash: -.06, nod: .1 }, 'yeux:fermes', 'bouche:serree'],
-      [.3, { squash: .14, nod: -.3, bow: -.12, jaw: .2 }, 'bouche:baille', mains({ at: [13, 8, 1], vers: [.7, 1, 0], palm: 'avant', doigts: 'ecartee', size: 1.2 })],
+      [0, '~mou', { squash: -.06, nod: .1 }, 'yeux:fermes', 'bouche:baille'],
+      [.3, { squash: .14, nod: -.3, bow: -.12, jaw: .2 }, mains({ at: [13, 8, 1], vers: [.7, 1, 0], palm: 'avant', doigts: 'ecartee', size: 1.2 })],
       [1.6, '~mou', { squash: -.1, nod: .2, bow: .05, jaw: 0, tip: .2 }, 'bouche:serree', { d: { at: [12.6, -2.5, 4], vers: [-.6, 1, 0], palm: [-.3, .2, 1], doigts: 'ouverte', size: 1.7 }, g: { at: [13, -9.5, 1], vers: 'bas', palm: 'dedans', doigts: 'molle', size: 1 } }],
       [2.6, null]] },
   });

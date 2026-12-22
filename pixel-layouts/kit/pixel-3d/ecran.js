@@ -7,7 +7,7 @@ const { clamp, sm, rnd, BODY, J, Y0, Y1, INK, HANDS } = P3;
 const U = 0.6, AX = J.axis;                                           // the size of a pixel of the screen, in his units; and where the middle of him is
 const NONE = 4, GREENS = [[2, 10, 5], [10, 62, 26], [34, 150, 62], [120, 255, 140]];      // the four greens: the dark of the screen, his skin, his edges, what shines
 const DYE = new Uint32Array([...GREENS.map(([r, g, b]) => (255 << 24 | b << 16 | g << 8 | r) >>> 0), 0]);
-const within = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[i], [bx, by] = P[j]; if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) k = !k; } return k; };
+const within = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) k = !k; } return k; };
 
 /* ---------- his drawing, cut into rows ----------
    Rows and columns are counted from the middle of him (row 0 is just above it). Each row is a few runs of pixels. The curl on his head and the three

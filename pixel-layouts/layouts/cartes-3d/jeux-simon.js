@@ -32,8 +32,8 @@
     'simon-hg': montre('En haut à gauche', -1, 1), 'simon-hd': montre('En haut à droite', 1, 1),
     'simon-bg': montre('En bas à gauche', -1, -1), 'simon-bd': montre('En bas à droite', 1, -1),
     'simon-toi': { nom: 'À toi', temps: [
-      [0, '~vif', { squash: -0.1 }, 'yeux:normaux'],
-      [0.15, '~sec', { squash: 0.1, jolt: [0, 30] }, 'visage:joie', { mains: { at: [13.6, -4, 6], vers: [0.3, 0.3, 1], palm: 'haut', doigts: 'ouverte', size: 1.4 } }],
+      [0, '~vif', { squash: -0.1 }, 'visage:joie'],
+      [0.15, '~sec', { squash: 0.1, jolt: [0, 30] }, { mains: { at: [13.6, -4, 6], vers: [0.3, 0.3, 1], palm: 'haut', doigts: 'ouverte', size: 1.4 } }],
       [0.4, '~vif', { squash: 0 }], [1.3, null]] },
   });
   return {

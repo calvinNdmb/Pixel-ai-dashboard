@@ -22,34 +22,33 @@
   } }));
   T.animations({
     'meteo-nuage': { nom: 'Il frissonne', temps: [
-      [0, '~sec', { squash: -0.2, wide: -0.07, bow: 0.1, x: [0, 0.75, 10], yaw: 0.436, curl: -0.6 }, 'yeux:serres', 'bouche:tremble', { bouche: { w: 3.6, wave: 0.55 } }, { mains: { at: [9.5, -4, 5.5], vers: [-1, 0.45, 0], palm: 'arriere', doigts: 'poing', size: 1.3 } }],
-      [0.95, '~vif', { x: [0, 0.12, 10], squash: -0.06, bow: 0.12 }, 'yeux:doux', 'bouche:ronde', { mains: frotte }],
+      [0, '~sec', { squash: -0.2, wide: -0.07, bow: 0.1, x: [0, 0.6, 5.5], yaw: 0.436, curl: -0.6 }, 'yeux:serres', 'bouche:tremble', { bouche: { w: 3, wave: 0.55 } }, { mains: { at: [9.5, -4, 5.5], vers: [-1, 0.45, 0], palm: 'arriere', doigts: 'poing', size: 1.3 } }],
+      [0.95, '~vif', { x: [0, 0.12, 5.5], squash: -0.06, bow: 0.12 }, 'yeux:doux', 'bouche:ronde', { mains: frotte }],
       [1.05, '~sec', { g: { up: [-5.2, 2.3, 4], turn: [0, 0.16, 4] }, d: { up: [-5.2, 2.3, 4, 3.14], turn: [0, 0.16, 4, 3.14] } }],
-      [2.35, 'yeux:serres', 'bouche:tremble'],
       [2.75, null]] },
     'meteo-soleil': { nom: 'Il s’étire', temps: [
-      [0, '~vif', { squash: -0.16, curl: -0.3 }, 'yeux:fermes', 'bouche:sourire', { mains: { at: [6, -4, 6], doigts: 'poing', size: 1.2 } }],
-      [0.25, '~mou', { squash: 0.16, long: 1.1, bow: -0.22, nod: -0.24, chest: 0.5, curl: 0.8 }, 'yeux:serres', 'bouche:baille', { mains: { at: [14.6, 6.5, 3], vers: [0.7, 1, 0], palm: 'avant', doigts: 'poing', size: 1.4 } }],
+      [0, '~vif', { squash: -0.16, curl: -0.3 }, 'yeux:serres', 'bouche:baille', { mains: { at: [6, -4, 6], doigts: 'poing', size: 1.2 } }],
+      [0.25, '~mou', { squash: 0.16, long: 1.1, bow: -0.22, nod: -0.24, chest: 0.5, curl: 0.8 }, { mains: { at: [14.6, 6.5, 3], vers: [0.7, 1, 0], palm: 'avant', doigts: 'poing', size: 1.4 } }],
       [1.05, { lean: 0.16, tip: 0.1 }], [1.4, { lean: -0.16, tip: -0.1 }],
       [1.75, '~elastique', { squash: -0.05, long: 0, bow: 0, nod: 0, lean: 0, tip: 0.12, chest: 0.2, jolt: [0, 30] }, 'visage:joie', { mains: { at: [14.2, 5, 3], vers: [1, 0.6, 0], palm: 'avant', doigts: 'ecartee', size: 1.45 } }],
       [2.7, null]] },
     'meteo-pluie': { nom: 'Il s’abrite', temps: [
       [0, '~sec', { squash: -0.3, wide: 0.06, curl: -0.8, flow: 0.4 }, 'yeux:serres', 'bouche:dents', { mains: toit }],
-      [0.5, '~vif', { squash: -0.16, nod: -0.22, bow: -0.08, lookY: -1.6, lookX: -0.9 }, 'yeux:grands', 'bouche:coin'],
+      [0.6, '~vif', { squash: -0.16, nod: -0.22, bow: -0.08, lookY: -1.6, lookX: -0.9 }, 'yeux:grands', 'bouche:coin'],
       [1.35, { lookX: 0.9 }],
       [1.9, { lookX: 0, squash: -0.24 }, 'yeux:serres', 'bouche:tremble'],
       [2.6, null]] },
     'meteo-nuit': { nom: 'Il bâille', temps: [
-      [0, '~mou', { nod: 0.2, bow: 0.08, curl: -0.6 }, 'yeux:mefiants', 'bouche:serree'],
-      [0.3, { chest: 0.6, nod: -0.22, bow: -0.16, squash: 0.1, long: 1.4 }, 'yeux:serres', 'bouche:baille', { bouche: { w: 3.8, down: 8.4, up: 2.2 } }, { g: { at: [13.5, 12, 3], vers: [0.4, 1, 0], palm: 'avant', doigts: 'poing', size: 1.35 } }],
+      [0, '~mou', { nod: 0.2, bow: 0.08, curl: -0.6 }, 'yeux:serres', 'bouche:baille'],
+      [0.3, { chest: 0.6, nod: -0.22, bow: -0.16, squash: 0.1, long: 1.4 }, { g: { at: [13.5, 12, 3], vers: [0.4, 1, 0], palm: 'avant', doigts: 'poing', size: 1.35 } }],
       [0.55, '~vif', { d: { at: [4.6, -3.6, 8.5], vers: [-0.55, 1, 0], palm: 'arriere', doigts: 'ouverte', size: 1.55 } }],
       [0.75, { d: { turn: [0, 0.2, 3] } }],
       [1.65, '~mou', { chest: -0.1, nod: 0.26, bow: 0.12, squash: -0.1, long: 0, tip: 0.2, lean: 0.06 }, 'yeux:fermes', 'bouche:sourire', { d: { at: [5.4, 1.8, 6.5], vers: [-0.3, 1, 0], doigts: 'poing', size: 1.35, turn: [0, 0.35, 3.4] } }, { g: { at: [13, -8, 2], vers: 'bas', doigts: 'molle', size: 1.1 } }],
       [2.2, 'fx:zzz:2'],
       [3, null]] },
     'meteo-neige': { nom: 'Un flocon', temps: [
-      [0, '~vif', { squash: -0.18 }, 'yeux:grands', 'bouche:ronde'],
-      [0.15, '~sec', { squash: 0.2, y: 3, jolt: [0, 45] }, 'yeux:etoiles', 'bouche:rire', { mains: { at: [14.5, 9, 4], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.4 } }],
+      [0, '~vif', { squash: -0.18 }, 'yeux:etoiles', 'bouche:rire'],
+      [0.15, '~sec', { squash: 0.2, y: 3, jolt: [0, 45] }, { mains: { at: [14.5, 9, 4], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.4 } }],
       [0.5, '~elastique', { y: 0, squash: 0 }],
       [0.75, '~vif', { tip: 0.14, lean: 0.07, lookX: 1.6, lookY: -1.2 }, 'yeux:grands', 'bouche:ronde', { fx: flocon }, { d: { la: [13.4, -0.6, 8], vers: 'dehors', palm: [0, 1, 0.75], doigts: 'ouverte', size: 1.65, turn: 0 }, g: { at: [12.5, -7, 2], vers: 'bas', palm: 'dedans', doigts: 'molle', size: 1.1 } }],
       [1.35, { lookY: 0.4 }],

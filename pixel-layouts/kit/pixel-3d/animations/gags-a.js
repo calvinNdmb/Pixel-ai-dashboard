@@ -35,92 +35,78 @@ P3.effets({
   } }),
 });
 P3.animations({
-  /** He sees it, smiles at us, and only then understands: everything he owns leaves him. His hands screw his eyes back in, like light bulbs. */
+  /** He sees it, smiles at us, and only then understands: everything he owns leaves him. When his eyes come back in, they are out, like two light bulbs: his hands screw them in again. */
   choc: { nom: 'Choc', groupe: 'gags', temps: [
-    [0, 'yeux:normaux', 'bouche:sourire', regard(-2), { yaw: -0.25, lookX: -1, lean: -0.24, tip: -0.2 }, { yeux: { w: 3, h: 5.4 } }],      // something, over there
-    [0.36, 'yeux:heureux', { yaw: 0.12, lookX: 0, lean: 0, tip: 0.08 }],                   // a polite smile: he has not understood yet
-    [0.8, 'yeux:normaux', 'bouche:serree', regard(-2), { yaw: -0.25, lookX: -1, lean: -0.24, tip: -0.2, ecrit: '!?', flow: -8 }],      // wait... what was that?
-    [1.14, '~sec', 'droit', 'tasse', { squash: -0.42, curl: -0.8, x: [0, 0.25, 20], yaw: 0.1, lookX: 0 }, 'visage:effort', bords(9.5, 7, { vers: 'haut', palm: 'avant', doigts: 'poing', size: 1.2 })],      // it goes up in him: he shrinks under his two fists
-    [1.4, '~clac', 'droit', { squash: 0.14, x: 0 }, 'yeux:jaillis', { yeux: { w: 4.6, h: 6, pop: 7, by: 11.6, bx: 5 }, oeild: { bx: 9 }, coupe: { 'oeilg.chev': 0, 'oeild.chev': 0, 'oeilg.by': 8, 'oeild.by': 8, 'oeilg.pop': 5, 'oeild.pop': 5 } }],      // first his eyes...
-    [1.46, 'bouche:gouffre', { bouche: { w: 5.8 }, squash: 0, jaw: 0.72, waist: 0.3, neck: -2 }],      // ... then his jaw...
-    [1.52, 'mains:leve+ecartee', both({ at: [16, -4, 2], size: 1.35 }), { curl: 1.3, tirex: -5, tirey: 5, zoom: 1.03, shake: 0.4 }, 'fx:anneau:10:18.5:0.85:0'],      // ... then all the rest
-    [1.66, { shake: 0, x: [0, 0.16, 19], oeilg: { w: [4.6, 0.7, 3], h: [6, 0.9, 3] }, oeild: { w: [4.6, 0.7, 3, 3.1], h: [6, 0.9, 3, 3.1] } }, both({ turn: [0, 0.12, 9] })],
-    [2.36, '~normal', 'droit', { x: 0, squash: -0.1, bow: 0.12, curl: -0.7, tirex: 0, tirey: 0, zoom: 1, yaw: 0.36 }, 'bouche:ronde', { yeux: { w: 3.8, h: 5, pop: 4, by: -10, bx: [-0.8, 1.9, 3.2] } }, 'mains:bas+molle', both({ at: [12.8, -8.4, 2], palm: 'arriere' })],      // it all lets go: his eyes hang like two yo-yos, and knock together
-    [2.97, '~vif', both({ at: [9.6, -6.5, 6], vers: 'dedans', palm: 'arriere', doigts: 'griffe', size: 1.2 })],
-    [3.12, 'droit', both({ at: [12.4, 3.2, 5] }), { yeux: { by: 0, bx: 0, pop: 1.4, w: 4.4, h: 5.8 } }],
-    [3.28, '~sec', { yeux: { colour: 'eteint' }, squash: -0.06 }],      // he puts them back: no light
-    [3.42, both({ turn: 0.6 }), { yeux: { w: 5.8, h: 4.4 } }], [3.54, both({ turn: -0.4 })],
-    [3.66, both({ turn: 0.6 }), { yeux: { w: 4.4, h: 5.8 } }], [3.77, both({ turn: -0.3 }), { oeilg: { colour: 'lime' } }],      // two quarter turns, and the first one comes on
-    [3.96, 'g:repos', { d: { at: [15, 4, 4], doigts: 'index', turn: 0 } }],
-    [4.1, { d: { at: [12.8, 4, 4] }, oeild: { colour: 'lime', w: 6, h: 7.4 } }, 'fx:etincelles:5:5:3'],      // a flick for the other
-    [4.2, '~normal', 'yeux:normaux', 'bouche:dents', { bouche: { w: 3.4, y: -1.7 } }, 'g:repos', { d: { de: [1.4, 3, 0] } }, 'd:moufle', { flow: 1, tip: 0.1, squash: 0 }], [4.42, 'd:repos'],
-    [4.72, null]] },
+    [0, 'yeux:normaux', 'bouche:sourire', regard(-2), { yaw: -0.25, lookX: -1, lean: -0.24, tip: -0.2 }],      // something, over there
+    [0.66, 'yeux:heureux', 'bouche:sourire', { yaw: 0.12, lookX: 0, lean: 0, tip: 0.08, ecrit: '!?', flow: -8 }],      // a polite smile: he has not understood yet
+    [1.24, '~normal', 'droit', { squash: -0.26, curl: -0.6, yaw: 0.1, x: [0, 0.12, 5] }, bords(9.5, 7, { vers: 'haut', palm: 'avant', doigts: 'poing', size: 1.2 })],      // it goes up in him: he shrinks under his two fists, and he is still smiling
+    [1.62, '~sec', 'droit', { squash: 0.1, x: 0, jaw: 0.35, waist: 0.2, neck: -1, curl: 1.3, tirex: -3, tirey: 3, shake: 0.2 }, 'yeux:jaillis', { yeux: { w: 4, h: 5.4, pop: 4.5, by: 5, bx: 3 }, oeild: { bx: 5 } }, 'bouche:gouffre', { bouche: { w: 3.8, down: 5.6 } }, 'mains:leve+ecartee', both({ at: [16, -4, 2], size: 1.35 }), 'fx:anneau:10:18.5:1:0'],      // there: his eyes, his jaw, his cubes, everything leaves at once
+    [1.78, { shake: 0, x: [0, 0.08, 5] }, both({ turn: [0, 0.06, 4] })],      // and it lasts
+    [2.7, '~normal', 'droit', { x: 0, squash: -0.08, bow: 0.1, curl: -0.6, tirex: 0, tirey: 0, yaw: 0.36 }, 'yeux:grands', 'bouche:serree', 'mains:bas+molle', both({ at: [12.8, -8.4, 2], palm: 'arriere' })], [3, { yeux: { colour: 'eteint' } }],      // it all comes back in... and then his eyes go out
+    [3.36, '~vif', 'droit', both({ at: [12.4, 3.2, 5], vers: 'dedans', palm: 'arriere', doigts: 'griffe', size: 1.2 })],      // his hands take hold of them...
+    [3.66, both({ turn: 0.6 })], [3.88, both({ turn: -0.3 })], [4.08, both({ turn: 0.6 })],      // ... and screw them in
+    [4.16, { oeilg: { colour: 'lime' } }], [4.34, 'g:repos', { d: { at: [15.4, 4, 4], doigts: 'index', turn: 0 } }],      // the first one comes on
+    [4.78, { d: { at: [12.8, 4, 4] } }], [4.86, '~normal', 'yeux:normaux', 'bouche:sourire', { bouche: { w: 2.8, smile: 1.3 }, flow: 1, tip: 0.1 }, 'fx:etincelles:4:5:3'],      // a flick for the other: there
+    [5.02, { d: { de: [1.4, 3, 0] } }, 'd:moufle'], [5.24, 'd:repos', { tip: 0 }],
+    [5.72, null]] },
   /** The cubes he drops go out through the bottom of the picture and come back through the top. He dodges the second one... but not the third. */
   crepe: { nom: 'Crêpe', groupe: 'gags', temps: [
-    [0, 'yeux:heureux', 'bouche:sourire', { flow: -8, lean: [0, 0.07, 1.2], sway: [0, 0.12, 1.2, 1] }], [0.26, 'fx:boucle:1', { pousse: { lobec: 40, squash: 1.5 } }],      // it leaves at the bottom...
-    [0.85, '~sec', 'droit', { squash: -0.3, neck: -2, jolt: [0, -30], shake: 0.25, coupe: { 'oeilg.arch': 0, 'oeild.arch': 0, 'oeilg.chev': 1, 'oeild.chev': 1 } }, 'yeux:serres', 'bouche:tremble', both({ de: [0.4, 2, 0] })],      // ... and toc, on his head
-    [0.97, '~normal', { squash: 0, neck: 0, shake: 0 }, 'g:repos', { d: { at: [15, 9, 4], doigts: 'ouverte' } }],
-    [1.1, '~vif', { neck: 1.2, lookY: -1 }, 'yeux:grands', 'bouche:serree', regard(0, 1.8), { d: { at: [[4, 1.3, 5], 12.4, 4], vers: 'dedans', palm: 'arriere', doigts: 'ouverte', size: 1.2 } }],      // nobody up there
-    [1.36, 'fx:boucle:2:0:0.3'], [1.5, { neck: 0, nod: 0.12, lookY: 1 }, regard(0, -1.4), { d: { out: 4 } }],      // but down there...
-    [1.86, regard(0, 2), { nod: -0.1, lookY: -1, curl: 0.9 }, 'bouche:ronde', 'd:leve+index', { d: { size: 1.3 } }],      // he has understood
-    [2.06, '~clac', { yaw: -1.13, x: 3.8, wide: -0.5, squash: 0.06, curl: 0, nod: 0, lookY: 0, ombre: 0.4, coupe: { yaw: -0.614 } }, 'bouche:serree', { yeux: { pop: 1.6, w: 2.4 } }, both({ at: [1.5, -6, 0], vers: 'bas', palm: 'avant', doigts: 'ouverte', size: 1 })],      // as thin as a ruler: the second one goes past his nose
-    [2.18, '~sec', regard(0, -1.6), { yeux: { pop: 1.6 } }],
-    [2.52, '~clac', { yaw: 0.1, x: 0, wide: 0, ombre: 1, coupe: { yaw: 0.036 } }, 'yeux:mefiants', 'bouche:sourire', { bouche: { w: 2.6, smile: 1.4, x: 1 } }, bords(11, -7.4, { doigts: 'poing', vers: [-1, -0.25, 0.1], palm: 'arriere', size: 1.2 }), both({ front: 11 })],
-    [2.66, '~normal', 'bombe', { chest: 0.35, pousse: { chest: 2 } }], [2.9, { ombre: 1.5 }],      // so clever
-    [3.14, { chest: 0.2 }, 'oeilg:grands', { oeilg: { dy: 2 } }, 'fx:goutte:0.4'], [3.3, 'fx:geant'],
-    [3.31, '~clac', 'droit', 'crepe', { yaw: 0.436, pitch: 0.2, wide: -0.2, curl: 0, ombre: 1.2, raide: 1 }, 'yeux:grands', 'bouche:serree', { yeux: { garde: 0.7, dx: 5.6, pop: 1.4, w: 4, h: 4.6 } }],
-    [3.36, { shake: 0.5 }, 'fx:eclats:14:1.2'],
-    [3.5, { shake: 0 }], [3.56, { oeilg: { h: 0.6 } }], [3.66, { oeilg: { h: 4.6 }, oeild: { h: 0.6 } }], [3.76, { oeild: { h: 4.6 } }],
-    [3.8, '~vif', both({ doigts: 'ouverte', out: [11.4, 0.9, 6] })], [4.06, '~sec', bords(14.5, -7.4, { doigts: 'ecartee' }), both({ front: 11 })],      // his hands are still on his hips; what is this?
-    [4.2, { g: { la: [-13, -11, 11], doigts: 'pince', vers: 'dedans', palm: 'avant' }, d: { doigts: 'ouverte' } }], [4.28, '~clac', { g: { la: [-8.8, -11, 11], doigts: 'index' } }], [4.33, 'fx:pichenette:geant'],      // one flick
-    [4.48, '~vif', { yeux: { h: 5.4 } }, bords(14.4, -10, { front: 9, vers: 'haut', palm: 'avant', doigts: 'ouverte' })],      // and now, up!
-    [4.6, 'yeux:serres', 'bouche:bisou', { cheeks: [0.4, 0.3, 4.5], squash: -0.6, round: 0.5, pitch: 0, wide: -0.15 }],      // he blows himself up again: once...
-    [4.76, { squash: -0.32, round: 0.8, y: -5, wide: -0.05 }],      // ... twice...
-    [4.92, { squash: -0.1, round: 0.5, head: 0.4, waist: 0.3, cheeks: 0, y: -5, wide: 0, curl: 0.5, coupe: { 'oeilg.chev': 0, 'oeild.chev': 0 } }, bords(14.2, -14, { front: 9, doigts: 'ecartee' }), 'yeux:enormes', { yeux: { w: 3.6, h: 5.6 } }],      // ... and his head is there, a bit too full
-    [5.42, '~vif', 'droit', { y: 0, yaw: 0, pied: 0, ombre: 1, raide: 0, flow: 1 }, 'yeux:normaux', 'bouche:sourire', 'mains:repos'],
-    [5.74, null]] },
-  /** One breath too many: he is a balloon, held by his own hand. Two fingers slip... and he comes down as a tiny rag, in his own palm. It throws him up in the air: one more breath on the way, a small one, and he is himself again. */
+    [0, 'yeux:heureux', 'bouche:sourire', { flow: -8, lean: [0, 0.07, 1.2], sway: [0, 0.12, 1.2, 1] }], [0.3, 'fx:boucle:1', { pousse: { lobec: 40, squash: 1.5 } }],      // it leaves at the bottom...
+    [0.9, '~vif', 'droit', { squash: -0.24, neck: -1.5 }, 'yeux:serres', 'bouche:serree', both({ de: [0.4, 2, 0] })],      // ... and toc, on his head
+    [1.06, '~normal', { squash: 0, neck: 0 }, 'g:repos', { d: { at: [15, 9, 4], doigts: 'ouverte' } }],
+    [1.24, '~vif', { d: { at: [[4, 1, 3], 12.4, 4], vers: 'dedans', palm: 'arriere', doigts: 'ouverte', size: 1.2 } }],      // he rubs it
+    [1.6, 'yeux:grands', 'bouche:serree', { yeux: { pop: 1 }, nod: 0.14, lookY: 1.6, d: { out: 4 } }, 'fx:boucle:2:0:0.42'],      // here is another one that leaves...
+    [2.06, { nod: -0.12, neck: 0.8, lookY: -1.6, curl: 0.7 }, 'd:leve+index', { d: { size: 1.3 } }],      // ... so it will come from up there: he has understood
+    [2.36, '~clac', { yaw: -1.13, x: 3.8, wide: -0.5, squash: 0.06, curl: 0, nod: 0, neck: 0, lookY: 0, ombre: 0.4, coupe: { yaw: -0.614 } }, both({ at: [1.5, -6, 0], vers: 'bas', palm: 'avant', doigts: 'ouverte', size: 1 })],      // as thin as a ruler: the second one goes past his nose
+    [2.9, '~sec', { yaw: 0.1, x: 0, wide: 0, ombre: 1, coupe: { yaw: 0.036 } }, 'yeux:mefiants', 'bouche:sourire', { bouche: { w: 2.6, smile: 1.4 } }, bords(11, -7.4, { doigts: 'poing', vers: [-1, -0.25, 0.1], palm: 'arriere', size: 1.2 }), both({ front: 11 })],
+    [3.02, '~normal', 'bombe', { chest: 0.6 }], [3.4, { ombre: 1.5 }],      // so clever! (he does not see the shadow that grows under him)
+    [3.86, 'fx:geant'],
+    [3.87, '~clac', 'droit', 'crepe', { yaw: 0.436, pitch: 0.2, wide: -0.2, curl: 0, ombre: 1.2, raide: 1 }, 'yeux:grands', 'bouche:serree', { yeux: { garde: 0.7, dx: 5.6, pop: 1.4, w: 4, h: 4.6 } }],
+    [3.92, { shake: 0.25 }, 'fx:eclats:10:1.2'], [4.06, { shake: 0 }],      // the third one
+    [4.5, '~vif', both({ doigts: 'ouverte', out: [11.4, 0.5, 3] })], [4.8, '~sec', bords(14.5, -7.4, { doigts: 'ecartee' }), both({ front: 11 })],      // his hands are still on his hips; what is this?
+    [5, { g: { la: [-13, -11, 11], doigts: 'pince', vers: 'dedans', palm: 'avant' }, d: { la: [14.5, 5, 9], doigts: 'ouverte' } }], [5.2, '~clac', { g: { la: [-8.8, -11, 11], doigts: 'index' } }], [5.25, 'fx:pichenette:geant'],      // one flick
+    [5.42, '~vif', bords(14.4, -10, { front: 9, vers: 'haut', palm: 'avant', doigts: 'ouverte' })],      // and now, up!
+    [5.5, '~lourd', 'yeux:fermes', 'bouche:bisou', { cheeks: 0.5, squash: -0.4, round: 0.5, pitch: 0, wide: -0.1 }],      // he blows himself up again, in one long breath
+    [5.82, { squash: -0.06, round: 0.55, waist: 0.2, cheeks: 0.2, y: -5, wide: 0, curl: 0.4 }, bords(14.2, -13, { front: 9 })],
+    [6.14, '~normal', 'droit', { y: 0, yaw: 0, pied: 0, ombre: 1, raide: 0, flow: 1 }, 'yeux:heureux', 'bouche:sourire', 'mains:repos'],      // as good as new
+    [6.7, null]] },
+  /** One breath too many: he is a balloon, held by his own hand. Two fingers slip... he flies away, meets the glass, and comes down as a tiny rag, in his own palm. One more breath, a small one, lifts him up, and he is himself again. */
   ballon: { nom: 'Ballon', groupe: 'gags', temps: [
-    [0, '~vif', { chest: 0.45, belly: -0.3, bow: -0.12, y: 1, squash: 0.06, flow: -8 }, 'yeux:fermes', 'bouche:ronde', { bouche: { y: 1.4 } }, 'fx:aspire:bouche:0.35:10', { g: { la: [-11, -19, 5], vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.3 } }], [0.14, { g: { la: [-1.2, -19.4, 3] } }],      // he breathes in...
-    [0.32, { round: 0.6, chest: 0.2, bow: 0, y: 2, flare: -0.5, cheeks: 0.4 }, 'yeux:grands', { g: { doigts: 'pince' } }, 'fx:aspire:bouche:0.25:6'],      // ... again...
-    [0.6, '~elastique', 'fx:avale', { round: 1.25, belly: -0.8, chest: 0, cheeks: 0, y: 3.4, yaw: 0.15, squash: 0, flare: -1, lobeg: -1.5, lobed: -1.5, lobec: 2.5, curl: 0.3 }, 'yeux:petits', 'bouche:bisou', { yeux: { w: 2, h: 3 }, g: { la: [0.6, -17, 3] } }],      // ... and once too often
-    [0.85, '~normal', { roll: [0, 0.1, 1.3], x: [0, 0.7, 1.3] }, 'd:leve+ouverte', { d: { at: [16, -4, 2], turn: [0, 0.5, 2.4] } }, regard(-1)], [1.06, regard(1)], [1.24, regard(0), 'yeux:heureux'],      // proud, like at the fair
-    [1.5, 'yeux:grands', regard(0, -1.4), { nod: 0.3, jolt: [0, 55], x: [0, 0.2, 18], roll: 0 }, { g: { up: -17.7 } }, 'fx:souffle:0.05:60'],      // his fingers slip
-    [1.68, { jolt: [0, 70], g: { doigts: 'ouverte' }, d: { doigts: 'index', turn: [0, 0.6, 5] } }, 'yeux:enormes', { yeux: { w: 4, h: 5.6, dy: -1 } }, 'fx:souffle:0.05:60'],
-    [1.9, '~vif', 'droit', { x: -3.5, y: 6, roll: 1.2, size: 0.85, round: 0.6, lobeg: 0, lobed: 0, lobec: 0, squash: 0.3, yaw: 0, ecrit: 'PFFT' }, 'yeux:serres', 'bouche:langue', { g: { doigts: 'ecartee' }, d: { la: [15, -9, 3], doigts: 'index', vers: 'haut', turn: 0 } }, 'fx:souffle:0.55'],      // gone!
-    [2.02, { x: 6, y: 8, roll: -1.4, size: 0.8, round: 0.3 }], [2.14, { x: 8, y: -5, roll: -3.1, size: 0.75, round: 0 }], [2.26, { x: -7, y: -6, roll: -4.6, size: 0.7 }], [2.37, { x: -4, y: 4, roll: -6 }],
-    [2.47, '~clac', { roule: -1, roll: 0, x: 1, y: 2, size: 1.26, yaw: 0.436, squash: -0.1, wide: 0.12, raide: 1, shake: 0.5, coupe: { x: 1, y: 2, roll: 0, yaw: 0.686, lean: 0, sway: 0 } }, 'yeux:enormes', { yeux: { w: 6, h: 4.6, pop: 0 }, bouche: { w: 4.4, tongue: 5 } }, bords(15, -20, { doigts: 'ecartee' })],      // smack, on the glass
-    [2.62, { shake: 0 }], [2.68, '~lourd', { y: -1 }],
-    [2.86, '~vif', { x: -7, y: 8, roll: 0.9, size: 0.66, wide: 0, squash: 0.3, yaw: 0, raide: 0 }, { yeux: { sign: 'spirale', w: 5, h: 5 } }, { g: { doigts: 'molle' }, d: { doigts: 'index' } }, 'fx:souffle:0.4:18'],      // off again, dizzy
-    [2.98, { x: 8, y: 5, roll: -1.8, size: 0.65 }], [3.09, { x: -4, y: -4, roll: -4, size: 0.63 }], [3.2, { x: 1, y: 9, roll: -6.28, size: 0.62 }],
-    [3.32, '~normal', { squash: -0.1, waist: 0.4, chest: -0.6, belly: -0.6, roule: -1, roll: 0 }, 'yeux:fermes', { bouche: { smile: -0.6 }, g: { la: [-4, -17, 0], vers: 'dedans', palm: 'haut', doigts: 'ouverte', size: 1.5 }, d: { la: [14, 3, 4] } }],      // no more air
-    [3.44, { x: 5, y: 7, roll: 0.5 }], [3.62, { x: -4, y: 3, roll: -0.5, zoom: 1.28, camy: -3 }], [3.8, { x: 0.5, y: -3, roll: 0 }, { g: { la: [-2.5, -14, 0], vers: [-1, 0.1, 0], palm: [0, 1, 0.5], size: 1.8 } }],      // he falls like a dead leaf
-    [3.98, { y: -2.5, squash: -0.16, lean: 0.12, tip: 0.5, curl: -1.4, flare: 0.3, lobeg: 1.5, lobed: 1.5, waist: 0, chest: 0, belly: 0 }, 'bouche:bouh'],
-    [4.08, { d: { la: [[7, 1.6, 1.6], 6.6, 6], vers: [-1, -0.6, 0], palm: 'bas', doigts: 'index', size: 1.2 } }], [4.12, 'oeild:tristes'], [4.2, 'oeilg:tristes'],      // there, there
-    [4.6, '~vif', { y: -5, squash: -0.32, tip: 0 }, 'yeux:grands', { g: { la: [-2.5, -16.5, 0] }, d: { la: [11.6, 3, 4], vers: 'haut', palm: 'avant', doigts: 'ouverte' } }],      // the palm goes down...
-    [4.76, '~sec', 'droit', { y: 5.5, squash: 0.24, size: 0.68, lobeg: 0, lobed: 0, zoom: 1, camy: 0 }, 'bouche:ronde', { g: { la: [-2.5, -8, 0] } }],      // ... and hop, it throws him up
-    [4.92, '~vif', { squash: 0.08, chest: 0.4, bow: -0.16 }, 'yeux:fermes', { bouche: { y: 1.2 } }, 'fx:aspire:bouche:0.2:10', { g: { la: [-12, -14, 4], vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.2 } }],      // one breath up there, a small one this time...
-    [5.12, '~sec', 'droit', { size: 1.1, y: 0, pousse: { squash: 3, curl: 6 } }, 'visage:joie', bords(14.4, 3, { vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.3 })],      // ... and he is just full enough
-    [5.34, { size: 1, flow: 1 }], [5.56, '~normal', 'mains:repos'], [5.8, null]] },
+    [0, '~vif', { chest: 0.45, belly: -0.3, bow: -0.12, y: 1, squash: 0.06, flow: -8 }, 'yeux:fermes', 'bouche:ronde', { bouche: { y: 1.4 } }, 'fx:aspire:bouche:0.35:10', { g: { la: [-11, -19, 5], vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.3 } }], [0.16, { g: { la: [-1.2, -19.4, 3] } }],      // he breathes in...
+    [0.42, { round: 0.6, chest: 0.2, bow: 0, y: 2, flare: -0.5, cheeks: 0.4 }, { g: { doigts: 'pince' } }, 'fx:aspire:bouche:0.25:6'],      // ... again...
+    [0.8, '~elastique', 'fx:avale', { round: 1.2, belly: -0.8, chest: 0, cheeks: 0, y: 3.4, yaw: 0.15, squash: 0, flare: -1, lobeg: -1.5, lobed: -1.5, lobec: 2.5, curl: 0.3 }, 'yeux:heureux', 'bouche:bisou', { g: { la: [0.6, -17, 3] } }],      // ... and once too often: he is a balloon, and proud of it
+    [1.05, '~normal', { roll: [0, 0.08, 0.9], x: [0, 0.6, 0.9] }, 'd:leve+ouverte', { d: { at: [16, -4, 2], turn: [0, 0.4, 1.8] } }],
+    [1.76, 'yeux:grands', 'bouche:ronde', { nod: 0.24, jolt: [0, 50], x: 0, roll: 0, lookY: 1.6, g: { up: -17.7 } }, 'fx:souffle:0.05:60'],      // his fingers slip
+    [2.02, { jolt: [0, 60], g: { doigts: 'ouverte' }, d: { doigts: 'index', turn: [0, 0.3, 3] } }, 'fx:souffle:0.05:60'],
+    [2.32, '~vif', 'droit', { x: 1.5, y: 6, roll: -0.7, size: 0.85, round: 0.6, lobeg: 0, lobed: 0, lobec: 0, squash: 0.24, yaw: 0, lookY: 0, ecrit: 'PFFT' }, { g: { doigts: 'ecartee' }, d: { la: [16, -18, 3], doigts: 'index', vers: 'haut', turn: 0 } }, 'fx:souffle:0.7'],      // gone!
+    [2.56, { x: 5, y: 4, roll: -2.4, size: 0.78, round: 0.2 }], [2.8, { x: -5, y: -3, roll: -4.6, size: 0.72 }],      // one big loop, always the same way round
+    [3.06, '~sec', { roule: -1, roll: 0, x: 1, y: 2, size: 1.22, yaw: 0.436, squash: -0.1, wide: 0.12, raide: 1, shake: 0.25, coupe: { roll: 0.2, yaw: 0.6, lean: 0, sway: 0 } }, 'yeux:enormes', 'bouche:langue', { yeux: { w: 4.5, h: 4.4, pop: 0 }, bouche: { w: 3.8 } }, bords(15, -20, { doigts: 'ecartee' })],      // smack, on the glass
+    [3.22, { shake: 0 }], [3.36, '~lourd', { y: -1.5 }],      // he slides down a little
+    [3.86, '~mou', { x: 4, y: 5, roll: 0.4, size: 0.76, wide: 0, squash: -0.1, yaw: 0, waist: 0.4, chest: -0.6, belly: -0.6, raide: 0 }, 'yeux:fermes', 'bouche:bouh', { g: { la: [-4, -17, 0], vers: 'dedans', palm: 'haut', doigts: 'ouverte', size: 1.5 }, d: { la: [16.5, -12, 4] } }, 'fx:souffle:0.3:14'],      // no more air: he falls like a dead leaf...
+    [4.2, '~normal', { x: -2.6, y: 2, roll: -0.4, size: 0.66, zoom: 1.2, camy: -2.4, d: { la: [15, 1, 4] } }], [4.54, { x: 0.5, y: -3, roll: 0 }, { g: { la: [-2.5, -14, 0], vers: [-1, 0.1, 0], palm: [0, 1, 0.5], size: 1.8 } }],      // ... into his own palm
+    [4.74, { y: -2.5, squash: -0.16, lean: 0.12, tip: 0.5, curl: -1.4, flare: 0.3, lobeg: 1.5, lobed: 1.5, waist: 0, chest: 0, belly: 0 }],
+    [4.86, { d: { la: [[7, 1.2, 1.6], 6.6, 6], vers: [-1, -0.6, 0], palm: 'bas', doigts: 'index', size: 1.2 } }],      // there, there
+    [5.42, '~mou', { y: 1.5, squash: 0.06, size: 0.74, chest: 0.5, bow: -0.14, tip: 0, curl: 0, flare: 0, lobeg: 0, lobed: 0, zoom: 1, camy: 0 }, 'yeux:grands', 'bouche:ronde', 'fx:aspire:bouche:0.4:12', { g: { la: [-2.5, -15, 0] }, d: { la: [14, 0, 4], vers: 'haut', palm: 'avant', doigts: 'ouverte' } }],      // one breath, a small one this time: it lifts him off the palm...
+    [5.8, '~vif', { g: { la: [-12, -14, 4], vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.2 } }],
+    [6.02, '~vif', 'droit', { size: 1.04, y: 0 }, 'yeux:heureux', 'bouche:grin', bords(14.4, 0, { vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.25 })],      // ... and he is just full enough
+    [6.24, '~normal', { size: 1, flow: 1 }], [6.46, 'mains:repos'], [6.8, null]] },
   /** So impressed that his jaw falls on the floor. He puts it back, it falls again: so his hand winds it up with his curl, click by click, and one click too many. */
   machoire: { nom: 'Mâchoire', groupe: 'gags', temps: [
-    [0, 'yeux:normaux', 'bouche:sourire', { bow: -0.06, y: 0.6, flow: -8 }], [0.14, { yeux: { w: 2.8, h: 4.8 } }], [0.26, 'bouche:serree', { yeux: { w: 3.4, h: 5.6 } }],      // what have you just done?
-    [0.42, { squash: 0.09, y: 1 }, 'yeux:mefiants', 'bouche:bisou'],
-    [0.6, '~clac', { jaw: 0.76, waist: 0.32, shake: 0.4, coupe: { 'bouche.down': 7, 'bouche.w': 4 } }, 'yeux:enormes', 'bouche:gouffre', { bouche: { down: 13, y: -0.4 } }, 'fx:eclats:8'],      // his jaw is on the floor, the rest of him has not moved
-    [0.74, '~normal', { shake: 0 }], [0.8, both({ de: [0.6, -1.5, 1] })],
-    [0.95, 'fx:tapis:1.2'], [1.24, 'fx:vedette:0.95'], [1.5, { oeilg: { dx: 1.5, dy: 1 }, oeild: { dx: -1.5, dy: 1 } }],      // his tongue is a red carpet: here comes the star
-    [1.72, { oeilg: { dx: 2.2, dy: -0.4 }, oeild: { dx: -2.2, dy: -0.4 } }],      // he follows it with his eyes
-    [2.05, '~vif', { yeux: { dx: 0, dy: 1.6 } }, both({ at: [11.5, -11, 3], vers: 'bas', palm: 'dedans', doigts: 'ouverte', size: 1.2 })],
-    [2.28, '~sec', { jaw: 0, waist: 0, squash: -0.1, y: 0 }, 'bouche:dents', 'yeux:grands', both({ at: [10.6, -8, 3], vers: [-1, 0.4, 0] })],      // he puts it back: clac
-    [2.38, '~normal', { squash: 0, raide: 1 }, 'bouche:serree'],
-    [2.52, both({ at: [15, -5, 3], vers: 'haut', palm: 'avant' }), regard(-1.3)], [2.76, regard(1.3)],      // it holds...
-    [3, '~clac', { jaw: 0.72, waist: 0.32, shake: 0.3, coupe: { 'bouche.down': 7, 'bouche.w': 4 } }, 'yeux:mefiants', 'bouche:gouffre', { bouche: { down: 13, y: -0.8 } }, both({ out: 19 }), 'fx:eclats:4'], [3.12, { shake: 0 }],      // ... no
-    [3.42, '~sec', { g: { at: [7.6, 11, 3.4], vers: [-0.6, 1, 0], palm: 'arriere' }, d: { at: [9, 18, 2], vers: 'dedans', palm: 'avant', doigts: 'poing', size: 1.2 } }],
-    [3.6, { tient: 'd', d: { at: [[9, 3, 4], [16, 3, 4, 1.57], 2] } }],
-    ...[2, 1, 0].map((k, i) => [3.66 + i * 0.25, '~clac', { jaw: 0.24 * k, waist: 0.1 * k, bouche: { down: 0.4 + 4.2 * k }, pousse: { tip: 2, squash: 1.5 } }, 'fx:etincelles:3:5.4:13']),      // he winds it up, notch by notch
-    [4.4, { jaw: -0.35, squash: -0.18, tient: 0, curl: 1.4 }, 'yeux:serres', 'bouche:bouh', { d: { at: [12, 17, 2], doigts: 'ecartee' } }],      // one notch too many
-    [4.8, '~normal', { jaw: 0, squash: 0.04, curl: 0, raide: 0 }, 'yeux:heureux', 'bouche:sourire', both({ at: [14.6, 1, 4], vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.2 }), { d: { out: 16.8 } }],      // there: as good as new
-    [5.24, 'mains:repos', { squash: 0, flow: 1 }],
-    [5.5, null]] },
+    [0, 'yeux:normaux', 'bouche:sourire', { bow: -0.06, y: 0.6, flow: -8 }], [0.45, { squash: 0.07, y: 1, bow: -0.1 }],      // what have you just done?
+    [0.7, '~sec', { jaw: 0.76, waist: 0.32, shake: 0.2 }, 'yeux:grands', 'bouche:gouffre', { yeux: { dy: 1.1 }, bouche: { down: 12, y: -0.8 } }, 'fx:eclats:8'],      // his jaw is on the floor, the rest of him has not moved
+    [0.88, '~normal', { shake: 0 }], [0.94, both({ de: [0.6, -1.5, 1] })],
+    [1.2, 'fx:tapis:1.25'], [1.5, 'fx:vedette:0.95'], [1.72, { lookX: -1.6, lookY: 1, tip: -0.1 }],      // his tongue is a red carpet: here comes the star, and he follows it with his eyes
+    [2.42, '~vif', { lookX: 0, lookY: 0, tip: 0 }, both({ at: [11.5, -11, 3], vers: 'bas', palm: 'dedans', doigts: 'ouverte', size: 1.2 })],
+    [2.72, '~sec', { jaw: 0, waist: 0, squash: -0.08, y: 0 }, 'yeux:grands', 'bouche:serree', both({ at: [10.6, -8, 3], vers: [-1, 0.4, 0] })],      // he puts it back: clac
+    [2.86, '~normal', { squash: 0, raide: 1 }], [3.04, both({ at: [15, -5, 3], vers: 'haut', palm: 'avant' }), { lookX: -1.6 }], [3.34, { lookX: 1.6 }],      // it holds...
+    [3.6, '~sec', { jaw: 0.4, waist: 0.18, lookX: 0 }, 'yeux:mefiants', 'bouche:gouffre', { bouche: { w: 3.8, down: 7, y: -0.8 } }, both({ out: 17 })],      // ... no
+    [4.02, '~vif', { g: { at: [7.6, 11, 3.4], vers: [-0.6, 1, 0], palm: 'arriere' }, d: { at: [9.5, 14, 2], vers: 'dedans', palm: 'avant', doigts: 'poing', size: 1.2 } }],
+    [4.2, { tient: 'd', d: { at: [[9, 2.2, 2.2], [15, 2.2, 2.2, 1.57], 2] } }],      // he takes his curl, and winds it up:
+    [4.4, '~sec', { jaw: 0.18, waist: 0.08, bouche: { down: 3.6 }, pousse: { tip: 1.5, squash: 1 } }, 'fx:etincelles:3:5.4:13'],      // click...
+    [5, { jaw: 0, waist: 0, pousse: { tip: 1.5, squash: 1 } }, 'yeux:mefiants', 'bouche:serree', 'fx:etincelles:3:5.4:13'],      // ... click...
+    [5.34, { jaw: -0.3, squash: -0.18, tient: 0, curl: 1.2 }, { d: { at: [12, 17, 2], doigts: 'ecartee' } }],      // ... and one click too many
+    [5.8, '~normal', { jaw: 0, squash: 0.03, curl: 0, raide: 0 }, 'yeux:heureux', 'bouche:sourire', both({ at: [14.6, 1, 4], vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.2 })],      // there: as good as new
+    [6.2, 'mains:repos', { squash: 0, flow: 1 }],
+    [6.5, null]] },
 });
 })(window.P3);

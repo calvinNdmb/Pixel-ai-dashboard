@@ -11,8 +11,8 @@
   const paume = (at, plus) => ({ at, vers: 'haut', palm: 'avant', doigts: 'ecartee', ...plus });
   T.animations({
     'lumieres-baille': { nom: 'Lumières : il bâille', temps: [
-      [0, '~mou', { nod: 0.2, bow: 0.1, curl: -0.5 }, 'yeux:mefiants', 'bouche:serree'],
-      [0.3, { nod: -0.22, bow: -0.14, chest: 0.35, squash: 0.08, curl: 0.2 }, 'yeux:serres', 'bouche:baille', { d: { at: [3, -1.5, 8], vers: [-0.5, 1, 0], palm: 'arriere', doigts: 'ouverte', size: 1.35 }, g: paume([13.5, 9, 2], { doigts: 'poing', size: 1.25 }) }],
+      [0, '~mou', { nod: 0.2, bow: 0.1, curl: -0.5 }, 'yeux:serres', 'bouche:baille'],
+      [0.3, { nod: -0.22, bow: -0.14, chest: 0.35, squash: 0.08, curl: 0.2 }, { d: { at: [3, -1.5, 8], vers: [-0.5, 1, 0], palm: 'arriere', doigts: 'ouverte', size: 1.35 }, g: paume([13.5, 9, 2], { doigts: 'poing', size: 1.25 }) }],
       [1.35, '~mou', { nod: 0.26, bow: 0.16, chest: -0.2, squash: -0.07, curl: -0.4 }, 'yeux:fermes', 'bouche:sourire', 'mains:repos'],
       [2.1, null]] },
     'lumieres-sursaut': { nom: 'Lumières : réveil en sursaut', temps: [
@@ -22,8 +22,8 @@
       [1.45, 'visage:joie', 'mains:repos', { jolt: [0, 25] }],
       [2.1, null]] },
     'lumieres-hop': { nom: 'Lumières : une de plus', temps: [
-      [0, '~vif', { squash: -0.12, lookX: 0.9 }, 'visage:doux'],
-      [0.14, '~sec', { squash: 0.1, y: 1.8, jolt: [0, 30] }, 'visage:joie'],
+      [0, '~vif', { squash: -0.12, lookX: 0.9 }, 'visage:joie'],
+      [0.14, '~sec', { squash: 0.1, y: 1.8, jolt: [0, 30] }],
       [0.4, '~vif', { y: 0, squash: 0 }],
       [0.95, null]] },
     'lumieres-tiens': { nom: 'Lumières : une de moins', temps: [
@@ -32,8 +32,8 @@
       [1.1, null]] },
     'lumieres-grogne': { nom: 'Lumières : il remue en dormant', temps: [
       [0, '~mou', { lean: 0.13, tip: 0.22, jolt: [0, 20] }, 'yeux:fermes', 'bouche:coin'],
-      [0.45, { lean: -0.07, tip: -0.08 }, 'bouche:ronde'],
-      [0.9, 'bouche:sourire', { lean: 0, tip: 0 }],
+      [0.45, { lean: -0.07, tip: -0.08 }],
+      [0.65, 'bouche:sourire', { lean: 0, tip: 0 }],
       [1.3, null]] },
   });
   T.humeurs({ 'lumieres-somnole': { nom: 'Somnole', yeux: 'rect', bouche: 'smile', joues: 0.8, vie: 0.6, eh: 0.42, ew: 1.15, tenue: [{ bow: 0.1, nod: 0.14, curl: -0.4 }, ] } });

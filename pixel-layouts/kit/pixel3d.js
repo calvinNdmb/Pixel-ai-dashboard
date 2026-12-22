@@ -16,15 +16,15 @@ window.Kit.pixel3d = (o = {}) => {
   };
   const GAGS = ['fourire', 'fierte', 'danse', 'ballon', 'atchoum', 'tourne', 'pouce', 'machoire', 'saute'];      // touched: never the same twice in a row
 
-  /* ---------- short reactions, written in his language (pixel-3d: README of the original) ---------- */
+  /* ---------- short reactions, written in his language (pixel-3d: README of the original). His rule too: a face lasts at least 0.6 second, so it comes with the first move (tools/visages.js) ---------- */
   const courtes = () => ({
     'k-salut': { nom: 'Petit salut', temps: [
-      [0, '~vif', { squash: -0.14, lean: -0.12, lookX: 0.6 }, 'bouche:sourire', { d: { la: [13.6, -8, 4], vers: 'haut', palm: 'avant', doigts: 'poing', size: 1.2 } }],
-      [0.2, '~sec', { squash: 0.12, lean: 0.06, lookX: 0, jolt: [0, 40] }, 'visage:joie', { d: { la: [14.6, 10.8, 4], doigts: 'ecartee', size: 1.5 } }],
+      [0, '~vif', { squash: -0.14, lean: -0.12, lookX: 0.6 }, 'visage:joie', { d: { la: [13.6, -8, 4], vers: 'haut', palm: 'avant', doigts: 'poing', size: 1.2 } }],
+      [0.2, '~sec', { squash: 0.12, lean: 0.06, lookX: 0, jolt: [0, 40] }, { d: { la: [14.6, 10.8, 4], doigts: 'ecartee', size: 1.5 } }],
       [0.4, '~vif', { squash: 0, d: { turn: [0, 0.42, 2.4] } }], [1.6, null]] },
     'k-oui': { nom: 'Oui !', temps: [
-      [0, '~vif', 'tasse', 'yeux:serres', 'bouche:serree', { mains: { de: [-1.5, -1, 2] } }],
-      [0.18, '~sec', 'droit', { squash: 0.2, y: 3, jolt: [0, 50] }, 'yeux:etoiles', 'bouche:rire', { mains: { at: [13.4, 5.5, 4], vers: 'dehors', palm: 'avant', doigts: 'pouce', size: 1.5 } }],
+      [0, '~vif', 'tasse', 'yeux:etoiles', 'bouche:rire', { mains: { de: [-1.5, -1, 2] } }],
+      [0.18, '~sec', 'droit', { squash: 0.2, y: 3, jolt: [0, 50] }, { mains: { at: [13.4, 5.5, 4], vers: 'dehors', palm: 'avant', doigts: 'pouce', size: 1.5 } }],
       [0.42, '~elastique', { squash: 0, y: 0 }], [1.5, null]] },
     'k-presque': { nom: 'Presque', temps: [
       [0, '~vif', { squash: -0.08, tip: -0.18, lean: -0.08, lookX: 0.7, lookY: -1 }, 'yeux:grands', 'bouche:coin', { d: { at: [3.2, -4.2, 4.4], vers: [-0.7, 0.8, 0], palm: 'arriere', doigts: 'index', size: 1.2 } }],
@@ -32,43 +32,43 @@ window.Kit.pixel3d = (o = {}) => {
       [1.25, '~vif', { squash: 0 }], [2.3, null]] },
     'k-oh': { nom: 'Oh', temps: [
       [0, '~sec', { y: 3.5, squash: 0.16, jolt: [0, 40] }, 'visage:choc', { mains: { at: [14, 6, 2], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.3 } }],
-      [0.3, '~vif', { y: 0, squash: 0 }], [0.95, 'visage:joie'], [1.5, null]] },
+      [0.3, '~vif', { y: 0, squash: 0 }], [0.88, 'visage:joie'], [1.5, null]] },
     'k-idee': { nom: 'Regarde l’heure', temps: [
-      [0, '~vif', { squash: -0.1, lean: 0.08 }, 'yeux:normaux', 'bouche:sourire'],
-      [0.18, '~sec', { squash: 0.06, lean: -0.08, lookX: -0.9, lookY: -0.9 }, 'yeux:grands', 'bouche:sourire', { g: { la: [-15, 11, 4], vers: [0.5, 1, 0], palm: 'avant', doigts: 'index', size: 1.45 } }],
+      [0, '~vif', { squash: -0.1, lean: 0.08 }, 'yeux:grands', 'bouche:sourire'],
+      [0.18, '~sec', { squash: 0.06, lean: -0.08, lookX: -0.9, lookY: -0.9 }, { g: { la: [-15, 11, 4], vers: [0.5, 1, 0], palm: 'avant', doigts: 'index', size: 1.45 } }],
       [0.4, '~vif', { squash: 0 }], [1.8, null]] },
     'k-faim': { nom: 'Petit creux', temps: [
       [0, '~mou', { belly: -0.9, waist: 0.35, bow: 0.12, lookY: 0.9 }, 'yeux:doux', 'bouche:bouh', { mains: { at: [6, -7.6, 5.5], vers: 'dedans', palm: 'arriere', doigts: 'ouverte', size: 1.1 } }],
       [0.6, { jelly: 0.45, belly: [-0.8, 0.2, 5] }, 'bouche:tremble'], [1.5, '~vif', { jelly: 0, belly: -0.8 }],
       [1.7, { bow: 0, lookY: 1, waist: 0.2 }, 'yeux:grands', 'bouche:langue'], [2.9, null]] },
     'k-mange': { nom: 'Mange', temps: [      // the dish leaves the finger at 0 and is in his mouth at 0.6
-      [0, '~vif', { squash: -0.08, lookY: 1 }, 'yeux:grands', 'bouche:ronde'],
-      [0.22, { squash: 0.14, jaw: 0.35, bow: -0.08, lookY: 0.4 }, 'yeux:enormes', 'bouche:gouffre', { mains: { de: [1.4, 5, 1] } }],
-      [0.62, '~sec', { squash: -0.24, jaw: 0, bow: 0, cheeks: 0.9, lookY: 0, shake: 0.2 }, 'yeux:serres', 'bouche:serree', { mains: { at: [8.4, -1, 4], vers: [-0.3, 1, 0], palm: 'arriere', doigts: 'ouverte' } }],
-      [0.75, '~vif', { squash: 0, shake: 0, cheeks: [0.6, 0.35, 4] }, 'yeux:heureux'],
-      [1.5, '~sec', { cheeks: 0, neck: -1.5, belly: 0.4, squash: -0.05 }, 'bouche:serree'], [1.72, '~elastique', { neck: 0, belly: 0.2, squash: 0 }, 'visage:joie', 'mains:repos'],
+      [0, '~vif', { squash: -0.08, lookY: 1 }, 'yeux:grands', 'bouche:gouffre'],
+      [0.22, { squash: 0.14, jaw: 0.35, bow: -0.08, lookY: 0.4 }, { mains: { de: [1.4, 5, 1] } }],
+      [0.62, '~sec', { squash: -0.24, jaw: 0, bow: 0, cheeks: 0.9, lookY: 0, shake: 0.2 }, 'yeux:heureux', 'bouche:serree', { mains: { at: [8.4, -1, 4], vers: [-0.3, 1, 0], palm: 'arriere', doigts: 'ouverte' } }],
+      [0.75, '~vif', { squash: 0, shake: 0, cheeks: [0.6, 0.35, 4] }],
+      [1.5, '~sec', { cheeks: 0, neck: -1.5, belly: 0.4, squash: -0.05 }], [1.72, '~elastique', { neck: 0, belly: 0.2, squash: 0 }, 'visage:joie', 'mains:repos'],
       [2.5, null]] },
     'k-repu': { nom: 'Plus faim', temps: [
       [0, '~vif', { belly: 0.6, round: 0.35, squash: -0.05 }, 'visage:doux', { mains: { at: [7.4, -8, 6.5], vers: 'dedans', palm: 'arriere', doigts: 'ouverte', size: 1.1 } }],
       [0.35, { yaw: [0.436, 0.4, 1.6], belly: [0.6, 0.1, 2.6] }], [1.7, { yaw: 0 }], [2.1, null]] },
     'k-merci': { nom: 'Merci', temps: [
-      [0, '~vif', { squash: -0.12, bow: 0.1 }, 'yeux:fermes', 'bouche:sourire', { mains: { at: [2.6, -5.4, 4.4], vers: [-0.5, 1, 0], palm: 'arriere', doigts: 'ouverte', size: 1.15 } }],
-      [0.35, '~elastique', { squash: 0.06, bow: 0, tip: 0.14, lean: 0.06, rougir: 1 }, 'visage:amour', 'fx:coeurs:3'], [2.2, null]] },
+      [0, '~vif', { squash: -0.12, bow: 0.1 }, 'visage:amour', { mains: { at: [2.6, -5.4, 4.4], vers: [-0.5, 1, 0], palm: 'arriere', doigts: 'ouverte', size: 1.15 } }],
+      [0.35, '~elastique', { squash: 0.06, bow: 0, tip: 0.14, lean: 0.06, rougir: 1 }, 'fx:coeurs:3'], [2.2, null]] },
     'k-lire': { nom: 'Lit', temps: [      // his two hands are an open book
       [0, '~vif', { bow: 0.1, lookY: 0.9, lookX: -0.8, mains: { at: [5, -7.5, 7], vers: [0.35, 0.8, 0.4], palm: 'arriere', doigts: 'ouverte', size: 1.5 } }, 'yeux:grands', 'bouche:serree'],
       [0.5, { lookX: 0.8 }], [1.0, '~sec', { lookX: -0.8 }], [1.15, '~vif', { lookX: 0.8 }], [1.75, '~sec', { lookX: 0, lookY: 0, bow: -0.06, squash: 0.08, jolt: [0, 30] }, 'visage:joie', { mains: { at: [13.4, 4, 4], vers: 'dehors', palm: 'avant', doigts: 'pouce', size: 1.4 } }],
       [2.0, { squash: 0 }], [3.0, null]] },
     'k-parle': { nom: 'Parle', temps: [
-      [0, '~vif', { squash: -0.08, lookX: -0.4 }, 'yeux:normaux', 'bouche:ronde', { d: { at: [13, 3, 4], vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.35, turn: [0, 0.3, 2.2] } }],
-      [0.2, 'bouche:rire', 'fx:dit:SALUT:0.16', { lean: [0, 0.06, 2.2] }], [0.45, 'bouche:ronde'], [0.65, 'bouche:rire'], [0.9, 'bouche:ronde'], [1.1, 'visage:joie'], [2.4, null]] },
+      [0, '~vif', { squash: -0.08, lookX: -0.4 }, 'yeux:normaux', 'bouche:rire', { bouche: { down: [2, 0.9, 3] } }, { d: { at: [13, 3, 4], vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.35, turn: [0, 0.3, 2.2] } }],
+      [0.2, 'fx:dit:SALUT:0.16', { lean: [0, 0.06, 2.2] }], [1.3, 'visage:joie'], [2.4, null]] },
     'k-skin': { nom: 'Nouveau skin', temps: [
-      [0, '~vif', { squash: -0.16, teinte: 'skin', coupe: { flood: 0 } }, 'yeux:fermes', 'bouche:serree', { mains: { de: [-1, -1, 1] } }],
-      [0.2, '~normal', { flood: 1, squash: 0.06 }, 'yeux:grands', 'bouche:ronde', { mains: { at: [13.5, 2, 3], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.3 } }],
+      [0, '~vif', { squash: -0.16, teinte: 'skin', coupe: { flood: 0 } }, 'yeux:grands', 'bouche:ronde', { mains: { de: [-1, -1, 1] } }],
+      [0.2, '~normal', { flood: 1, squash: 0.06 }, { mains: { at: [13.5, 2, 3], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.3 } }],
       [1.05, '~vif', { fx: () => peindre(), coupe: { flood: 0 }, flood: 0, tour: 1, y: 2, jolt: [0, 40] }, 'visage:joie', 'mains:repos'], [1.4, { y: 0 }], [2.1, null]] },
     'k-bus': { nom: 'Le bus !', temps: [
       [0, '~sec', { y: 1.5, squash: 0.12, jolt: [0, 30] }, 'visage:choc', { mains: { at: [14, 5, 3], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.5 } }],
       [0.6, '~vif', { y: 0, squash: 0, lookX: -1 }, 'bouche:rire', 'yeux:grands', { g: { la: [-13, 4, 6], vers: 'dehors', palm: 'avant', doigts: 'index', size: 1.6, turn: [0, 0.12, 3] }, d: { at: [14.5, 6, 3], turn: [0, 0.4, 2.6], doigts: 'ecartee', size: 1.4 } }],
-      [2.4, '~vif', 'visage:joie', { lookX: 0 }], [2.8, null]] },
+      [2.15, '~vif', 'visage:joie', { lookX: 0 }], [2.8, null]] },
   });
 
   /* ---------- his skins: his body and the light of his edges. His eyes and his cubes stay lime: that is how one knows it is him ---------- */
@@ -117,6 +117,8 @@ window.Kit.pixel3d = (o = {}) => {
   const boite = document.createElement('div'); boite.className = 'p3'; boite.setAttribute('aria-hidden', 'true');
   boite.innerHTML = '<canvas class="p3-ecran"></canvas><canvas class="p3-scene"></canvas>';
   const [ecran, scene] = boite.children;
+  /* two paces. The engine plays his animations slower than they are written (tempo), it is calmer; those of this file and of the screens go with something on the page (a dish that arrives, a card that turns): they keep their exact time */
+  const miennes = new Set(); let calme = 1; const dure = (nom, d) => miennes.has(nom) ? d : d / calme;
   const plus = [], humeurs = [];      // what the screens add to him: animations, and moods he keeps
   let px = null, hote = null, attente = null, parti = false, large = 0, depart = 0, dernierGag = '';
   /* turned with the finger: that is not a touch */
@@ -126,10 +128,10 @@ window.Kit.pixel3d = (o = {}) => {
   const charge = FICHIERS.reduce((p, f) => { const s = document.createElement('script'); s.src = base + f + '.js'; s.async = false; const q = new Promise((ok, non) => { s.onload = ok; s.onerror = () => non(new Error('Pixel 3D : ' + f + '.js manque')); }); document.head.append(s); return p.then(() => q); }, Promise.resolve());
   function naitre() {
     if (px || !boite.isConnected || !boite.offsetWidth || !window.P3 || !window.P3.Pixel) return;
-    if (!window.P3.ANIMATIONS['k-oui']) { window.P3.TINTS.skin = [[0, 0, 0], [0, 0, 0]]; window.P3.animations(courtes());
+    if (!window.P3.ANIMATIONS['k-oui']) { window.P3.TINTS.skin = [[0, 0, 0], [0, 0, 0]]; window.P3.animations(courtes()); const siennes = new Set(Object.keys(window.P3.ANIMATIONS).filter(n => !n.startsWith('k-')));
       window.P3.HUMEURS.tient = { ...window.P3.HUMEURS.content, nom: 'Tient ses cartes', tenue: [{ mains: { at: [12.6, -11.4, 5], vers: [0.15, 1, 0], palm: 'dedans', doigts: 'poing', size: 1.15 } }] };
-      plus.forEach(a => window.P3.animations(a)); humeurs.forEach(h => { for (const n in h) window.P3.HUMEURS[n] = { ...window.P3.HUMEURS.content, ...h[n] }; }); }
-    px = new window.P3.Pixel(scene, { ecran, veille: 0, onplay: nom => { if (aPeindre && nom !== 'k-skin') peindre(); } });      // (another animation took the place of the new skin: he has it all the same)
+      plus.forEach(a => window.P3.animations(a)); for (const n in window.P3.ANIMATIONS) if (!siennes.has(n)) miennes.add(n); humeurs.forEach(h => { for (const n in h) window.P3.HUMEURS[n] = { ...window.P3.HUMEURS.content, ...h[n] }; }); }
+    px = new window.P3.Pixel(scene, { ecran, veille: 0, onplay: nom => { if (px && nom) px.tempo = miennes.has(nom) ? 1 : calme; if (aPeindre && nom !== 'k-skin') peindre(); } }); calme = px.tempo;      // (another animation took the place of the new skin: he has it all the same)
     const vrai = px.frame.bind(px); large = boite.offsetWidth;
     peindre();
     /* flat, he is measured without the scale of the box he is in, no code falls behind him, and he is painted in his inks */
@@ -145,8 +147,8 @@ window.Kit.pixel3d = (o = {}) => {
   function lancer(id) {
     const r = id in ROLES ? ROLES[id] : id;
     if (r === null) { px.stop(); return 0; }
-    if (r === 'rire') { let g; do g = GAGS[Math.random() * GAGS.length | 0]; while (g === dernierGag); dernierGag = g; return px.play(g); }
-    return px.play(r);
+    if (r === 'rire') { let g; do g = GAGS[Math.random() * GAGS.length | 0]; while (g === dernierGag); dernierGag = g; return dure(g, px.play(g)); }
+    return dure(r, px.play(r));
   }
   function venir(v) {
     clearTimeout(depart); const neuf = parti || boite.parentElement !== v.el; parti = false; hote = v; if (boite.parentElement !== v.el) v.el.append(boite);

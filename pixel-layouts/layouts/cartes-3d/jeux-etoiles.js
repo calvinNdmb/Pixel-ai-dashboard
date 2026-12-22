@@ -12,8 +12,8 @@
   T.animations({
     'etoiles-g': regard('À gauche', -1, -1.1), 'etoiles-c': regard('En haut', 0, -1.4), 'etoiles-d': regard('À droite', 1, -1.1),
     'etoiles-saut': { nom: 'Saute', temps: [
-      [0, '~sec', 'tasse', 'yeux:serres'],
-      [0.1, '~sec', { squash: 0.2, y: 5, jolt: [0, 60] }, 'visage:joie', { mains: { at: [13.5, 8, 3], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.35 } }],
+      [0, '~sec', 'tasse', 'visage:joie'],
+      [0.1, '~sec', { squash: 0.2, y: 5, jolt: [0, 60] }, { mains: { at: [13.5, 8, 3], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.35 } }],
       [0.42, '~vif', { y: 0, squash: -0.1 }], [0.6, { squash: 0 }], [1, null]] },
   });
   let chutes = [], barre = null;
