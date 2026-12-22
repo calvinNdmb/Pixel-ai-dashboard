@@ -5,8 +5,8 @@ const F = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, E = ['accu
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split(/[?#]/)[0])); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);
-  const base = `http://127.0.0.1:${srv.address().port}/layouts/${id}.html`, b = await chromium.launch(), faults = [];
-  for (const [f, [w, h]] of Object.entries(F)) {
+  const base = `http://127.0.0.1:${srv.address().port}/layouts/${id}.html`, b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), faults = [];
+  await Promise.all(Object.entries(F).map(async ([f, [w, h]]) => {      // the three screens at once
     const p = await b.newPage({ viewport: { width: w, height: h } });
     p.on('pageerror', e => faults.push(`${f}: ERREUR JS ${e.message}`)); p.on('console', m => m.type() === 'error' && !/favicon/.test(m.text()) && faults.push(`${f}: console ${m.text().slice(0, 160)}`));
     await p.goto(base, { waitUntil: 'load' }); await p.waitForTimeout(700);
@@ -17,6 +17,7 @@ const F = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, E = ['accu
         const min = f === 'pi' ? 17 : 14, W = innerWidth, H = innerHeight, r = [], T = [];
         const vu = el => { for (let n = el; n && n.nodeType === 1; n = n.parentElement) { const s = getComputedStyle(n); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < .15) return false; } return true; };
         if (document.scrollingElement.scrollWidth > W + 1) r.push('la page déborde en largeur');
+        if (!document.body.innerText.trim()) r.push('ÉCRAN VIDE');
         const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
         while ((n = tw.nextNode())) {
           const t = n.textContent.trim(), el = n.parentElement; if (!t || /^(SCRIPT|STYLE)$/.test(el.tagName) || !vu(el)) continue;
@@ -39,7 +40,7 @@ const F = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, E = ['accu
     const cols = f === 'debout' ? 6 : 2, z = f === 'debout' ? .72 : .95, s = await b.newPage({ viewport: { width: Math.ceil(cols * (w * z + 12) + 12), height: 400 } });
     await s.setContent(`<body style="margin:12px;background:#777;display:grid;grid-template-columns:repeat(${cols},${w * z}px);gap:12px;font:700 16px sans-serif;color:#fff">${E.map(e => `<div>${e}<br><img width="${w * z}" src="data:image/png;base64,${fs.readFileSync(`${out}/${f}-${e}.png`, 'base64')}"></div>`).join('')}</body>`);
     await s.waitForTimeout(200); await s.screenshot({ path: `${out}/planche-${f}.png`, fullPage: true }); await s.close();
-  }
+  }));
   await b.close(); srv.close();
   console.log(faults.length ? faults.join('\n') : 'Aucun défaut mesuré.'); console.log(`Planches : ${out}/planche-pi.png, planche-couche.png, planche-debout.png`);
 })();

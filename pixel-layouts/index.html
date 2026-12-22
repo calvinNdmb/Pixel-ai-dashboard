@@ -80,12 +80,13 @@ body.plein #fermer { display: block; }
 <nav id="bande" aria-label="Les layouts"></nav>
 <script>
 {
-  const DOSES = ['Pixels modernes', 'Tout en pixel art', 'Un clin d’œil de pixels', 'Cartes, en plus calme', 'Cartes, l’original'];
+  const DOSES = ['Pixels modernes', 'Tout en pixel art', 'Un clin d’œil de pixels', 'Cartes, premier essai plus calme', 'Cartes, l’original', 'Nouveau : Cartes allégé, avec Pixel en 3D'];
   const LAYOUTS = [
+    { id: 'cartes-3d', nom: 'Cartes 3D', dose: 5, fond: '#6a35e0', encre: '#fff7e6', geste: 'Pixel tient ton paquet. On le touche, les cartes s’ouvrent, et Pixel sort de celle du devant pour la mimer. Ses skins sont dans Mon Pixel.' },
+    { id: 'cartes', nom: 'Cartes, l’original', dose: 4, fond: '#ff4f5e', encre: '#22092d', geste: 'Chaque appli est une carte à collectionner. On ouvre l’éventail, on touche une carte, elle se retourne et devient l’écran.' },
     { id: 'cartes-couleur', nom: 'Une couleur', dose: 3, fond: '#2b1038', encre: '#fff7e6', geste: 'Toutes les cartes dorment dans l’ombre. Seule celle du milieu prend sa couleur, et c’est elle qui devient l’écran.' },
     { id: 'cartes-duo', nom: 'Deux couleurs', dose: 3, fond: '#ff5a5f', encre: '#22092d', geste: 'Des cartes blanches sur du corail, et rien d’autre. Les icônes sont les seules à avoir leurs couleurs.' },
     { id: 'cartes-pile', nom: 'Une seule carte', dose: 3, fond: '#ffcb2b', encre: '#22092d', geste: 'Une pile de cartes presque plein écran. On en voit une à la fois, et on la fait glisser pour voir la suivante.' },
-    { id: 'cartes', nom: 'Cartes', dose: 4, fond: '#ff4f5e', encre: '#22092d', geste: 'Chaque appli est une carte à collectionner. On ouvre l’éventail, on touche une carte, elle se retourne et devient l’écran.' },
     { id: 'orbite', nom: 'Orbite', dose: 0, fond: '#2b4bff', encre: '#ffffff', geste: 'Tout tourne autour de Pixel. On fait tourner les jetons comme une molette, et le jeton choisi devient l’écran.' },
     { id: 'mosaique', nom: 'Mosaïque', dose: 0, fond: '#ffc800', encre: '#14110f', geste: 'Pas de menu : des blocs, et le plus grand est le plus important maintenant. Pixel saute de l’un à l’autre.' },
     { id: 'village', nom: 'Village', dose: 1, fond: '#7fd1c7', encre: '#1f2a44', geste: 'Les applis sont des maisons. On touche un lieu, Pixel y court et passe la porte.' },
