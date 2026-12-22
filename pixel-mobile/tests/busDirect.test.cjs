@@ -94,6 +94,21 @@ test('the key goes in the header, only to PRIM, and the stop is the only thing s
   assert.equal(none.asked.length, 0);
 });
 
+test('a refused pair of stop and line: the stop alone is asked for, and only the line is kept', async () => {
+  const refused = { status: 400, body: { Siri: { ServiceDelivery: { StopMonitoringDelivery: [{ Status: 'false',
+    ErrorCondition: { ErrorInformation: { ErrorText: 'Le couple MonitoringRef/LineRef n\'existe pas' } } }] } } } };
+  const p = prim(url => (url.includes('LineRef') ? refused : { body: answer(visit('07:29'), visit('07:31', {}, 'STIF:Line::C9:')) }));
+  assert.deepEqual((await p.nextDepartures(STOP)).map(b => direct.clock(b.at)), ['07:29']);
+  await p.nextDepartures(STOP);
+  assert.deepEqual(p.asked.map(a => a.url.includes('LineRef')), [true, false, false]);
+  const gone = prim(() => refused);
+  await assert.rejects(gone.nextDepartures(STOP), e => e.problem === 'unknown');
+  assert.equal(gone.asked.length, 2);
+  const quota = prim(() => ({ status: 429, body: {} }));
+  await assert.rejects(quota.nextDepartures(STOP), e => e.problem === 'quota');
+  assert.equal(quota.asked.length, 1);
+});
+
 test('each refusal has its own words, and none passes for « no bus »', async () => {
   const cases = [[{ status: 401, body: {} }, 'key'], [{ status: 403, body: { message: 'no' } }, 'key'], [{ status: 403, body: '<!DOCTYPE html><title>Just a moment...' }, 'blocked'],
     [{ status: 429, body: {} }, 'quota'], [{ status: 404, body: {} }, 'unknown'], [{ status: 500, body: {} }, 'format'], [{ body: 'x' }, 'format'], [{ body: {} }, 'format']];

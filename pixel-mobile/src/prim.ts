@@ -55,9 +55,20 @@ export async function findStops(word: string): Promise<Place[]> {
 export async function findLines(place: Place, line = ''): Promise<LiveStop[]> {
   return readChoices(await ask(`/v2/navitia/stop_areas/${encodeURIComponent(place.id)}/stop_schedules?items_per_schedule=1&count=100`, await readPrimKey()), line);
 }
+/* PRIM refuses some pairs of a stop and a line (« Le couple MonitoringRef/LineRef n'existe pas ») though the bus stops there.
+   The stop alone is asked for then, and from then on: readDepartures keeps the buses of the line. */
+const alone = new Set<string>();
 export async function nextDepartures(at: LiveStop): Promise<Departure[]> {
-  const query = `MonitoringRef=${encodeURIComponent(at.stop)}&LineRef=${encodeURIComponent(at.line)}`;
-  const buses = readDepartures(await ask('/stop-monitoring?' + query, await readPrimKey()), at.line);
+  const key = await readPrimKey(), pair = at.stop + at.line;
+  const stop = '/stop-monitoring?MonitoringRef=' + encodeURIComponent(at.stop), both = stop + '&LineRef=' + encodeURIComponent(at.line);
+  let answer: unknown;
+  try { answer = await ask(alone.has(pair) ? stop : both, key); }
+  catch (e) {
+    if (alone.has(pair) || !(e instanceof PrimError) || e.problem !== 'unknown') throw e;
+    answer = await ask(stop, key);
+    alone.add(pair);
+  }
+  const buses = readDepartures(answer, at.line);
   if (!buses) throw new PrimError('format', 200);
   return buses;
 }

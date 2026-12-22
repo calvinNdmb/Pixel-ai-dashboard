@@ -24,6 +24,15 @@ function Field({ value, change, label, hint, action, ready, submit, secret }: {
   );
 }
 
+function Choice({ title, note = '', busy, press }: { title: string; note?: string; busy: boolean; press(): void }) {
+  return (
+    <Pressable onPress={press} disabled={busy} accessibilityRole="button" style={({ pressed }) => [s.item, (pressed || busy) && s.dim]}>
+      <Text style={s.title}>{title}</Text>
+      {note ? <Text style={s.note}>{note}</Text> : null}
+    </Pressable>
+  );
+}
+
 export function BusLive({ plan, stop, choose, compact }: {
   plan: BusSchedule; stop: LiveStop | null; choose(v: LiveStop | null): void; compact: boolean;
 }) {
@@ -64,12 +73,6 @@ export function BusLive({ plan, stop, choose, compact }: {
     { text: 'Supprimer', style: 'destructive', onPress: () => run(async () => { await forgetPrimKey(); setHasKey(false); choose(null); }) },
   ]);
 
-  const item = (key: string, title: string, note: string, press: () => void) => (
-    <Pressable key={key} onPress={press} disabled={busy} accessibilityRole="button" style={({ pressed }) => [s.item, (pressed || busy) && s.dim]}>
-      <Text style={s.title}>{title}</Text>
-      {note ? <Text style={s.note}>{note}</Text> : null}
-    </Pressable>
-  );
   const nothing = (lines ?? places)?.length === 0;
 
   if (hasKey === undefined) return <ActivityIndicator color={C.green} />;
@@ -88,8 +91,8 @@ export function BusLive({ plan, stop, choose, compact }: {
       {busy ? <ActivityIndicator color={C.green} /> : null}
       {problem ? <Text style={s.warning} accessibilityLiveRegion="polite">{problem}</Text> : null}
       {nothing && !busy ? <Text style={s.note}>{lines ? 'Aucune ligne trouvée à cet arrêt.' : 'Aucun arrêt trouvé. Essaie avec la ville.'}</Text> : null}
-      {lines ? lines.map(l => item(l.stop + l.line + l.toward, l.code + ' → ' + l.toward, l.name, () => choose(l)))
-        : places?.map(p => item(p.id, p.name, '', () => enter(p)))}
+      {lines ? lines.map(l => <Choice key={l.stop + l.line + l.toward} title={l.code + ' → ' + l.toward} note={l.name} busy={busy} press={() => choose(l)} />)
+        : places?.map(p => <Choice key={p.id} title={p.name} busy={busy} press={() => enter(p)} />)}
       {hasKey ? <View style={s.foot}>
         {lines ? <Pressable onPress={() => { setLines(undefined); setProblem(''); }} accessibilityRole="button" style={s.button}><Text style={s.buttonText}>Autre arrêt</Text></Pressable> : null}
         {stop ? <Pressable onPress={() => choose(null)} accessibilityRole="button" style={s.button}><Text style={s.buttonText}>Arrêter le direct</Text></Pressable> : null}
