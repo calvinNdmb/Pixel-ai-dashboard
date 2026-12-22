@@ -9,6 +9,8 @@ echo "1/5 Paquets système"
 sudo apt-get update
 sudo apt-get install -y python3-venv libhidapi-libusb0 curl alsa-utils dnsmasq-base     # dnsmasq-base : le Wi-Fi que Pixel crée (pixel/borne.py) donne une adresse au téléphone
 command -v chromium-browser >/dev/null || command -v chromium >/dev/null || sudo apt-get install -y chromium-browser
+# La flèche de la souris, que le bureau laisse sur Pixel au démarrage (deploy/kiosk.sh)
+sudo apt-get install -y wlrctl || echo "   (wlrctl ne s'installe pas : la flèche partira au premier toucher)"
 
 echo "2/5 Environnement Python"
 python3 -m venv .venv

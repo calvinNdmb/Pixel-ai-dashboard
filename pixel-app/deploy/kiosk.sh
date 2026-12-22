@@ -31,6 +31,11 @@ BROWSER=$(command -v chromium-browser || command -v chromium)
 #   nothing of Chromium's own runs or downloads behind Pixel
 # --disable-features: no translation bubble, no looking for Chromecasts on the network. Only one such flag (see above).
 # No --renderer-process-limit: a cast video's player keeps its own process, and a crash there must not take Pixel with it.
+# The desktop's arrow stays drawn over Pixel until the pointer moves: only then does the page hide it. So it moves by a pixel
+# every second of the first minute, while the page opens (wlrctl, Wayland only; without it, the first touch hides the arrow).
+if command -v wlrctl >/dev/null; then
+  (n=0; while [ "$n" -lt 60 ]; do sleep 1; wlrctl pointer move 1 1; n=$((n + 1)); done) >/dev/null 2>&1 </dev/null &
+fi
 exec "$BROWSER" --kiosk --password-store=basic --autoplay-policy=no-user-gesture-required --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
   --check-for-update-interval=31536000 --overscroll-history-navigation=0 \
   --ignore-gpu-blocklist --enable-gpu-rasterization --enable-zero-copy --disk-cache-size=52428800 \
