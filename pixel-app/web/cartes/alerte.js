@@ -1,9 +1,10 @@
 /* ---------- alerte : le bus prend tout l'écran ---------- */
 const alerte = $('#alerte'), PREVENIR = 10;      // dix minutes avant : le temps de mettre son manteau
-let prevenu = '', encoreA = 0;      // le départ déjà annoncé ; « Dans 5 min » : à combien de minutes on le redit
+let prevenu = '', encoreA = 0, supprimeDit = '';      // le départ déjà annoncé ; « Dans 5 min » : à combien de minutes on le redit
 function ecrireAlerte() { const B = C.bus; if (!B) return; $('.qui').textContent = `${B.ligne ? 'Bus ' + B.ligne : 'Bus'} · ${B.heure}`; $('.quand13 b').textContent = B.dans; }
 /** Chaque minute : est-ce le moment de partir ? Une seule fois par bus, jamais pendant que le réveil sonne. */
 function guetterBus() {
+  const X = C.busSupprime; if (X && X.cle !== supprimeDit && etat === 'accueil' && table.classList.contains('on') && !enVol && !window.Ancien?.ouvert) { supprimeDit = X.cle; cacherMatin(); bulleTable(`Bus de ${X.heure} supprimé`, 8000); visages.table.joue('surpris'); }
   const B = C.bus; if (alerte.classList.contains('on')) { if (!B || !B.dans) { stop(); alerte.classList.remove('on'); Kit.ici('accueil'); } else ecrireAlerte(); return; }
   if (!B || B.dans < 1 || B.dans > PREVENIR || $('#reveil').classList.contains('on') || window.Ancien?.ouvert) return;
   if (prevenu !== B.cle) { prevenu = B.cle; encoreA = 0; } else if (!encoreA || B.dans > encoreA) return; encoreA = 0; vols++; enVol = false; $$('.vol').forEach(v => v.remove()); Kit.aller('alerte');

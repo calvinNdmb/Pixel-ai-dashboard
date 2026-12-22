@@ -53,12 +53,18 @@ function texte(v, n, vide = false) {                // a plain line of at most n
 const heure = v => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null);
 const date = v => { if (typeof v !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(v)) return null; const d = new Date(v + 'T12:00:00Z'); return !Number.isNaN(+d) && d.toISOString().slice(0, 10) === v ? v : null; };
 const jour = v => Number.isInteger(v) && v >= 1 && v <= 7;
+function directDe(v, times) {                       // when today's buses really pass (busDirect.ts), or null
+  if (!isObj(v) || !date(v.date) || !Number.isFinite(v.vu) || !isObj(v.heures)) return null;
+  const heures = {}; for (const t of times) if (has(v.heures, t) && (v.heures[t] === null || heure(v.heures[t]))) heures[t] = v.heures[t];
+  return { date: v.date, vu: Math.trunc(v.vu), heures };
+}
 function busDe(v) {                                 // the whole of it, or null
   if (!isObj(v)) return null;
   const origin = texte(v.origin, 96), destination = texte(v.destination, 96), line = texte(v.line === undefined ? '' : v.line, 96, true), { days, times } = v;
   if (origin === null || destination === null || line === null || !Array.isArray(days) || !Array.isArray(times)) return null;
   if (days.length > 7 || times.length > 24 || !days.every(jour) || !times.every(heure) || !days.length !== !times.length) return null;
-  return { origin, destination, line, days: [...new Set(days)].sort(), times: [...new Set(times)].sort() };
+  const direct = directDe(v.direct, times);
+  return { origin, destination, line, days: [...new Set(days)].sort(), times: [...new Set(times)].sort(), ...(direct ? { direct } : {}) };
 }
 function lecon(v) {
   if (!isObj(v)) return null;

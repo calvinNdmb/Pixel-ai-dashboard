@@ -1,5 +1,9 @@
 # Pixel pour Android
 
+## Android 1.7.0
+
+**Mon bus** peut suivre les bus en direct en Île-de-France. Avec une clé gratuite d’Île-de-France Mobilités, l’appli montre les prochains passages à ton arrêt. Sur l’accueil, la carte Bus et son alerte suivent l’heure réelle : elles attendent un bus en retard, et Pixel prévient quand un bus est supprimé. Sans réseau ou sans clé, tes horaires tapés à la main restent.
+
 ## Android 1.6.1
 
 L’interface s’adapte à l’écran de ton téléphone : rien n’est coupé en bas, et la couleur va jusqu’aux bords, sous la caméra aussi. L’appli suit le téléphone, debout ou couché, même quand la rotation d’Android est bloquée. Les menus et les écrans de l’appli tiennent debout eux aussi. **Appuie longtemps sur Pixel** pour le passer en 2D, et encore une fois pour revenir en 3D : le téléphone s’en souvient.
@@ -46,6 +50,13 @@ La zone de vacances se choisit séparément. Les [vacances scolaires](https://da
 Dans **Menu → Ma journée → Mon bus**, indique le départ et l’arrivée. Pour chaque arrêt, le nom et la ville suffisent. Touche **Enregistrer le trajet**. Le trajet reste sur le téléphone. **Voir dans Google Maps** transmet les deux arrêts à Google à l’ouverture pour rechercher les transports en commun. Pixel n’utilise pas ta position.
 
 Avec **Ajouter les horaires du matin**, saisis les départs habituels séparés par des espaces, par exemple `7h05 7h25 7h50`, et les jours de passage. La ligne est facultative. Pixel affiche le prochain départ et le temps restant hors ligne. Ces horaires sont manuels et ne tiennent pas compte des retards ni des vacances.
+
+**Bus en direct (Île-de-France)** :
+
+1. Crée un compte sur [prim.iledefrance-mobilites.fr](https://prim.iledefrance-mobilites.fr) et génère ta clé (« jeton »). Elle est gratuite.
+2. Dans **Mon bus**, touche **Bus en direct**, colle la clé, cherche ton arrêt, puis choisis ta ligne et sa direction.
+
+La clé reste dans le stockage sécurisé du téléphone. Ni la page de Pixel ni le Pi ne la reçoivent. Île-de-France Mobilités reçoit l’arrêt et la ligne, jamais ta position. L’appli demande les passages quand l’écran **Mon bus** est ouvert, ou quand Pixel est affiché et qu’un de tes bus passe dans l’heure. Une fois l’appli fermée, l’écran du Pi revient aux horaires tapés au bout de dix minutes.
 
 ### Le menu
 
@@ -310,6 +321,7 @@ Côté Pixel (dossier `pixel-app`) : `node tests/test_local.js` pour le Pixel du
 | `src/webBridge.ts` | Ce que les deux vues web partagent : leurs réglages, les messages de la page, les fonctions natives branchées. |
 | `src/plugs.ts` | Les fonctions natives des deux pages : l'écran allumé, Pixel de poche, les notifications pour le Pixel du téléphone, l'image du Pi, ses panneaux (Caractère, Nourrir, Exos) pour le menu. |
 | `src/landscape.ts` | Le bouton Menu et la navigation de l’ancienne page, sur le téléphone et sur un Pi pas encore mis à jour. Pour tester, lance `node tests/landscape.web.cjs` avec Chromium et Playwright. |
+| `src/BusLive.tsx`, `src/prim.ts`, `src/busDirect.ts` | Le bus en direct : la clé, l'arrêt et la ligne ; les demandes à Île-de-France Mobilités ; la lecture des réponses, et quel vrai bus est « celui de 7 h 25 ». |
 | `src/plein.ts` | La page qui va jusqu'aux bords de l'écran : l'appli lui dit ce que prennent la caméra et les coins (`Cadre.bords`, `src/webBridge.ts`). |
 | `src/poche.ts` | Pixel de poche : l'accéléromètre et la batterie pour la page, le plein écran. |
 | `src/back.ts` | Le bouton retour : ce qui est au-dessus le prend. |

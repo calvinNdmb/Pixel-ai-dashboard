@@ -36,9 +36,10 @@ const PANNEAUX = { exos: 'exo', jeux: 'jeux', reveil: 'nuit', minuteur: 'minuteu
 window.PixelPanel = id => { if (PANNEAUX[id]) { vols++; enVol = false; $$('.vol').forEach(v => v.remove()); Kit.aller(PANNEAUX[id]); return true; } return !!window.Ancien?.ouvrir?.(id); };
 if (window.Cadre) Pont.app({ plein: true });      // la page va jusqu'aux bords de l'écran, sous la caméra (cadre.js) : l'appli ne la rétrécit pas (pixel-mobile, src/plein.ts)
 Pont.app({ panels: [...Object.keys(PANNEAUX).filter(id => id !== 'reveil' || reveil.possible), ...(Pont.ici === 'local' ? [] : ANCIENS)] });
-window.PixelApp = { agenda(d) { if (d && typeof d === 'object') { agendaRecu = JSON.stringify(d); envoyerAgenda(); } } };
-let agendaRecu = '', agendaEnvoye = ''; const envoyerAgenda = () => { if (agendaRecu && agendaRecu !== agendaEnvoye && Pont.agir('cartes.agenda', JSON.parse(agendaRecu))) agendaEnvoye = agendaRecu; };
-Pont.liaison(la => { html.toggleAttribute('data-seul', !la); if (la) envoyerAgenda(); else agendaEnvoye = ''; if (Pont.refus) annoncer('Scanne le code dans Réglages, sur l’écran de Pixel.', 9000); });
+window.PixelApp = { agenda(d) { if (d && typeof d === 'object') { for (const k of ['bus', 'ecole']) if (k in d) agendaRecu[k] = JSON.stringify(d[k]); envoyerAgenda(); } } };
+/* seul ce qui a changé repart : le bus en direct change chaque minute, pas l'école */
+const agendaRecu = {}; let agendaEnvoye = {}; const envoyerAgenda = () => { const neuf = Object.keys(agendaRecu).filter(k => agendaRecu[k] !== agendaEnvoye[k]); if (neuf.length && Pont.agir('cartes.agenda', Object.fromEntries(neuf.map(k => [k, JSON.parse(agendaRecu[k])])))) for (const k of neuf) agendaEnvoye[k] = agendaRecu[k]; };
+Pont.liaison(la => { html.toggleAttribute('data-seul', !la); if (la) envoyerAgenda(); else agendaEnvoye = {}; if (Pont.refus) annoncer('Scanne le code dans Réglages, sur l’écran de Pixel.', 9000); });
 
 /* un devoir coché sur l'écran de Pixel : le téléphone le range dans son agenda, et le lui redit (pixel/cartes.py, coches) */
 let rapportes = new Set();

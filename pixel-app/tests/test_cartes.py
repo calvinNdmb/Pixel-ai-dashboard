@@ -100,6 +100,18 @@ async def units():
         await hub.dispatch("cartes.agenda", {"bus": BUS})
         check("a week later, a phone that has only a bus: the week A or B still counts from the diary's day", s()["maj"] == int((clock.t - 7 * 86400) * 1000))
         clock.t -= 7 * 86400
+        vrai = {"date": "2026-11-10", "vu": 1.7e12, "heures": {"07:25": "07:29"}}
+        ecrit = C.file.read_text(encoding="utf-8")
+        await hub.dispatch("cartes.agenda", {"bus": dict(BUS, direct=dict(vrai, heures={"07:25": "07:29", "09:00": "09:01"}, evil=1))})
+        check("the real time is shown, checked, and never written on the card", s()["bus"] == dict(BUS, direct=vrai) and C.file.read_text(encoding="utf-8") == ecrit)
+        await hub.dispatch("cartes.agenda", {"bus": dict(BUS, direct=dict(vrai, heures={"07:25": None}))})
+        check("a cancelled bus", s()["bus"]["direct"]["heures"] == {"07:25": None})
+        for bad in (dict(vrai, date="x"), dict(vrai, vu=float("nan")), dict(vrai, vu=True), dict(vrai, heures=[]), "x"):
+            await hub.dispatch("cartes.agenda", {"bus": dict(BUS, direct=bad)})
+            check("a wrong real time is dropped, the bus stays", s()["bus"] == BUS)
+        await hub.dispatch("cartes.agenda", {"bus": dict(BUS, direct=dict(vrai, heures={"07:25": "7h29"}))})
+        check("a wrong hour is dropped", s()["bus"]["direct"]["heures"] == {})
+        await hub.dispatch("cartes.agenda", {"bus": BUS})
         for bad in (dict(BUS, times=["7:25"]), dict(BUS, days=[8]), dict(BUS, origin="o" * 97), dict(BUS, days=[]), "x", 3):
             await hub.dispatch("cartes.agenda", {"bus": bad})
         await hub.dispatch("cartes.agenda", {"ecole": {"lessons": 1}})

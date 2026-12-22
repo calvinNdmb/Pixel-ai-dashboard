@@ -48,9 +48,12 @@ window.Donnees = (() => {
 
   /* ---------- le bus : le prochain de la journée, s'il passe dans moins d'une heure et demie ---------- */
   function bus(c) {
-    const B = c && c.bus, d = maintenant(), m = d.getHours() * 60 + d.getMinutes(); C.bus = null; if (!B || !B.times || !B.days.includes(jourDe(d)) || (c.ecole && conge(c.ecole, date(d)))) return;
-    const t = B.times.find(x => enMin(x) >= m); if (!t || enMin(t) - m > 90) return;
-    C.bus = { ligne: B.line || '', heure: court(t), dans: enMin(t) - m, arret: B.origin, cle: date(d) + ' ' + t };
+    const B = c && c.bus, d = maintenant(), m = d.getHours() * 60 + d.getMinutes(); C.bus = C.busSupprime = null; if (!B || !B.times || !B.days.includes(jourDe(d)) || (c.ecole && conge(c.ecole, date(d)))) return;
+    /* le téléphone a demandé les vrais passages (bus.direct, busDirect.ts) : ils comptent dix minutes, puis on revient aux horaires tapés. null : ce bus est supprimé */
+    const D = B.direct, vrai = D && D.date === date(d) && Math.abs(Date.now() - D.vu) < 6e5 ? D.heures : {}, reel = x => (vrai[x] === undefined ? x : vrai[x]);
+    const saute = B.times.find(x => reel(x) === null && enMin(x) >= m && enMin(x) - m <= 60); C.busSupprime = saute ? { heure: court(saute), cle: date(d) + ' ' + saute } : null;
+    const t = B.times.find(x => reel(x) !== null && enMin(reel(x)) >= m); if (!t || enMin(reel(t)) - m > 90) return;
+    C.bus = { ligne: B.line || '', heure: court(reel(t)), dans: enMin(reel(t)) - m, arret: B.origin, cle: date(d) + ' ' + t, direct: vrai[t] !== undefined };
   }
 
   function lumieres(L) { C.lumieres = (L.rooms || []).map(r => ({ id: r.id, nom: r.name, niveau: r.on ? r.bri : 0, avant: r.bri || 60 })); C.scenes = L.scenes || []; C.lampes = L.status || ''; }

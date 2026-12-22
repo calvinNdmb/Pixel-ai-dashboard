@@ -61,6 +61,17 @@ def jour(v):
     return isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 7
 
 
+def direct(v, times):
+    """When today's buses really pass, as the phone just learned it (busDirect.ts); None when it is not that."""
+    if not isinstance(v, dict) or date(v.get("date")) is None or not isinstance(v.get("heures"), dict):
+        return None
+    vu = v.get("vu")
+    if not isinstance(vu, (int, float)) or isinstance(vu, bool) or not math.isfinite(vu) or not 0 <= vu < 1e14:
+        return None
+    h = v["heures"]
+    return {"date": v["date"], "vu": int(vu), "heures": {t: h[t] for t in sorted(set(times)) if t in h and (h[t] is None or heure(h[t]))}}
+
+
 def bus(v):
     """BusSchedule, or None when anything in it is wrong."""
     if not isinstance(v, dict):
@@ -71,7 +82,12 @@ def bus(v):
         return None
     if len(days) > 7 or len(times) > HEURES or not all(map(jour, days)) or not all(map(heure, times)) or bool(days) != bool(times):
         return None
-    return {"origin": o, "destination": d, "line": line, "days": sorted(set(days)), "times": sorted(set(times))}
+    out, vrai = {"origin": o, "destination": d, "line": line, "days": sorted(set(days)), "times": sorted(set(times))}, direct(v.get("direct"), times)
+    return {**out, "direct": vrai} if vrai else out
+
+
+def sans_direct(b):
+    return {k: x for k, x in b.items() if k != "direct"} if b else b
 
 
 def lecon(v):
@@ -195,7 +211,7 @@ class Cartes:
     def save(self):
         d = {"theme": self.theme, "skin": self.skin, "habit": self.habit, "acquis": self.acquis, "son": self.son,
              "jour": self.jour, "gagne": self.gagne, "maj": self.maj,
-             "bus": None if self.demo_bus else self.bus, "ecole": None if self.demo_ecole else self.ecole, "coches": self.coches}
+             "bus": None if self.demo_bus else sans_direct(self.bus), "ecole": None if self.demo_ecole else self.ecole, "coches": self.coches}
         try:
             tmp = self.file.with_suffix(".tmp")
             tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -275,13 +291,15 @@ class Cartes:
 
     def agenda(self, b=_RIEN, e=_RIEN):
         """What the phone sends. A key left out: unchanged; null: erased; a value that is wrong: unchanged."""
-        recu = False
+        recu, avant = False, (self.bus, self.demo_bus)
         if b is None or (b is not _RIEN and bus(b)):
             self.bus, self.demo_bus, recu = bus(b), False, True
         if e is None or (e is not _RIEN and ecole(e)):
             self.ecole, self.demo_ecole, recu = self._recocher(ecole(e)), False, True
             self.maj = int(self.now() * 1000)       # the week A, B or C is the one of this day: a bus alone does not move it
-        if recu:
+        if recu and e is _RIEN and not avant[1] and sans_direct(avant[0]) == sans_direct(self.bus):
+            self.publish()                          # only the real time, every minute: shown, never written on the card
+        elif recu:
             self._change()
 
     def _recocher(self, e):

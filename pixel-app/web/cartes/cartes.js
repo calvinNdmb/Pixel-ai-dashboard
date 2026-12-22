@@ -120,7 +120,7 @@ function changerMoment(m) {
 /** Le haut de l'accueil et la carte du bus : l'heure, le temps qu'il fait, la date et une chose utile. Ne redessine que ce qui a changé. */
 let ecritHaut = '';
 function ecrireHaut() {
-  const t = C.meteo && C.meteo.heures[0], soir = moment === 'soir', B = C.bus, signature = [C.heure, t && t.ciel + t.t, C.jour, B && [B.ligne, B.dans, B.heure, B.arret], soir && [reveil.actif, reveil.heure], C.cours[0]?.nom, C.coursJour, INFO.ecole, fmt(), Themes.actuel].join('|');
+  const t = C.meteo && C.meteo.heures[0], soir = moment === 'soir', B = C.bus, signature = [C.heure, t && t.ciel + t.t, C.jour, B && [B.ligne, B.dans, B.heure, B.arret, B.direct], soir && [reveil.actif, reveil.heure], C.cours[0]?.nom, C.coursJour, INFO.ecole, fmt(), Themes.actuel].join('|');
   if (signature === ecritHaut) return; ecritHaut = signature;
   $('.heure').textContent = C.heure; $('.temps').hidden = !t;
   if (t) { $('.temps').replaceChildren(dessin(modules.meteo.dessins[t.ciel] || modules.meteo.dessins.nuage, fmt() === 'pi' ? 46 : 42, 'currentColor'), Object.assign(document.createElement('b'), { textContent: t.t + '°' })); $('.temps').setAttribute('aria-label', `Météo : ${t.t} degrés`); $('.dessin', ciel).replaceChildren(dessin(modules.meteo.dessins[t.ciel] || modules.meteo.dessins.nuage, 96)); }
@@ -128,7 +128,7 @@ function ecrireHaut() {
   /* le soir, le réveil ; sinon les devoirs (l'après-midi) ou le prochain cours. Rien à dire : juste la date */
   const c = C.cours[0], mot = soir && reveil.possible ? (reveil.actif ? 'Réveil ' + reveil.heure : 'Pas de réveil') : !C.ecole ? '' : moment === 'apres' && C.devoirs.length ? INFO.ecole : c ? `${c.nom} ${C.coursJour === 'Aujourd’hui' ? '' : C.coursJour.toLowerCase() + ' '}à ${c.h}` : '';
   $('.matin button').textContent = mot; $('.matin button').hidden = !mot;
-  if (B) { $('.devant .nom', bus).textContent = B.ligne ? 'Bus ' + B.ligne : 'Bus'; $('.devant .gros', bus).textContent = B.dans; $('.detail .gros', bus).textContent = B.heure; $('.detail .quand', bus).textContent = B.arret.length > 15 ? B.arret.slice(0, 14) + '…' : B.arret; bus.setAttribute('aria-label', `Bus ${B.ligne} dans ${B.dans} minutes`); }
+  if (B) { $('.devant .nom', bus).textContent = B.ligne ? 'Bus ' + B.ligne : 'Bus'; $('.devant .gros', bus).textContent = B.dans; $('.detail .nom', bus).textContent = B.direct ? 'En direct' : 'Passe à'; $('.detail .gros', bus).textContent = B.heure; $('.detail .quand', bus).textContent = B.arret.length > 15 ? B.arret.slice(0, 14) + '…' : B.arret; bus.setAttribute('aria-label', `Bus ${B.ligne} dans ${B.dans} minutes${B.direct ? ', en direct' : ''}`); }
 }
 function montrerMatin(ms = 3500) { $('.matin').classList.remove('non'); apres(ms, cacherMatin); }
 /* les vraies données arrivent, ou la minute tourne : l'accueil suit, sans rien interrompre */

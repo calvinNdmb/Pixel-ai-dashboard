@@ -19,7 +19,10 @@ const lesson = { day: 1, date: '', week: 'B', start: '08:00', end: '09:00', subj
 const work = { subject: 'Anglais', date: '2026-12-18', task: 'Apprendre les verbes.' };
 const calendar = { cycle: 2, anchor: '2026-09-07', pause: false, zone: 'C', breaks: [{ start: '2027-03-01', end: '2027-03-02', label: 'Stage' }] };
 
-function fixture(stored = {}) {
+const every = global.setInterval;                       // the plug's timer must not keep this test alive
+global.setInterval = (...a) => { const t = every(...a); t.unref(); return t; };
+
+function fixture(stored = {}, departures = async () => []) {
   const data = new Map(Object.entries(stored)), states = [];
   const store = {
     async getItemAsync(k) { return data.get(k) ?? null; },
@@ -27,9 +30,9 @@ function fixture(stored = {}) {
   };
   const appData = load('appData'), timetable = load('timetable'), holidays = load('schoolHolidays');
   const plug = load('cartesPlug', {
-    'react-native': { AppState: { addEventListener(_, f) { states.push(f); return { remove() { states.splice(states.indexOf(f), 1); } }; } } },
+    'react-native': { AppState: { currentState: 'active', addEventListener(_, f) { states.push(f); return { remove() { states.splice(states.indexOf(f), 1); } }; } } },
     'expo-secure-store': store, './appData': appData, './timetable': timetable, './schoolHolidays': holidays,
-    './busTimes': load('busTimes'), './homework': load('homework', { './timetable': timetable }),
+    './busTimes': load('busTimes'), './busDirect': load('busDirect'), './prim': { nextDepartures: departures, PrimError }, './homework': load('homework', { './timetable': timetable }),
     './schoolCalendar': load('schoolCalendar', { './schoolHolidays': holidays, './timetable': timetable }),
   });
   const sent = [];
@@ -40,6 +43,7 @@ function fixture(stored = {}) {
   } });
   return { data, states, appData, plug, sent, page };
 }
+class PrimError extends Error { constructor(problem) { super(problem); this.problem = problem; } }
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve)); };
 const full = { pixel_bus_v1: JSON.stringify(route), pixel_timetable_v1: JSON.stringify({ lessons: [lesson], homework: [work] }),
   pixel_school_calendar_v1: JSON.stringify(calendar) };
@@ -105,4 +109,21 @@ test('a ticked homework is kept in the diary, and the page can open the app scre
   plug.cartesPlug.message({ ouvre: 'autre' }, phone);
   await settle();
   assert.deepEqual(opened, ['bus']);
+});
+
+test('the real time goes with the bus, only while one is due, and a refusal leaves the typed times', async () => {
+  const stop = { stop: 'STIF:StopPoint:Q:22113:', line: 'STIF:Line::C01234:', code: '12', name: 'Mairie', toward: 'Collège' };
+  const stored = { ...full, pixel_bus_live_v1: JSON.stringify(stop) }, at = t => new Date('2026-12-22T' + t + ':00');
+  let asked = 0, reply = async () => [{ at: +at('07:29'), aimed: null, toward: 'Collège', cancelled: false, here: false }];
+  const { plug, page, sent } = fixture(stored, async s => { asked++; assert.deepEqual(s, stop); return reply(); });
+  plug.cartesPlug.ready(page('phone')); await settle();
+  const before = asked;
+  await plug.askLive(at('07:10')); await settle();
+  assert.equal(asked, before + 1);
+  assert.deepEqual(sent.at(-1).bus, { ...route, direct: { date: '2026-12-22', vu: +at('07:10'), heures: { '07:25': '07:29' } } });
+  await plug.askLive(new Date(+at('07:10') + 20000)); assert.equal(asked, before + 1);      // too soon
+  reply = async () => { throw new PrimError('quota'); };
+  await plug.askLive(at('07:14')); await plug.askLive(at('07:20')); assert.equal(asked, before + 2);      // refused: a rest
+  await plug.askLive(at('12:00')); assert.equal(asked, before + 2);                       // no bus: nothing asked
+  assert.deepEqual((await plug.appData()).bus, route);
 });

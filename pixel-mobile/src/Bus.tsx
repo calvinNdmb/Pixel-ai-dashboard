@@ -1,9 +1,13 @@
 import * as SecureStore from 'expo-secure-store';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Image, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { BUS_KEY, saved } from './appData';
+import { BUS_KEY, LIVE_KEY, saved } from './appData';
 import { LAYER, useBack } from './back';
+import { clock, decodeStop, type Departure, type LiveStop } from './busDirect';
+import { BusLive } from './BusLive';
 import { type BusSchedule, decodeBus, mapsTransitUrl, nextBus, parseBusTimes, ROUTE_LIMIT, SCHOOL_DAYS, TIME_LIMIT, withoutTimes } from './busTimes';
+import { askAgain } from './cartesPlug';
+import { nextDepartures, primMessage } from './prim';
 import { ScreenHeader } from './ScreenHeader';
 import { C, control, inputFrame, panel, pixelText, primary } from './theme';
 import { DAYS } from './timetable';
@@ -150,8 +154,53 @@ async function openMaps(plan: BusSchedule) {
   catch { Alert.alert('Ouverture impossible', 'Vérifie que Google Maps ou un navigateur est disponible.'); }
 }
 
-function Board({ plan, edit, hours, compact, stack }: {
-  plan: BusSchedule; edit(): void; hours(): void; compact: boolean; stack: boolean;
+/* the next real buses at the chosen stop, asked for again every 45 seconds while this screen is open */
+function Live({ stop, open, compact }: { stop: LiveStop; open(): void; compact: boolean }) {
+  const [buses, setBuses] = useState<Departure[]>();
+  const [problem, setProblem] = useState('');
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    let alive = true, busy = false, asked = 0;
+    const tick = async () => {
+      if (!alive || AppState.currentState !== 'active') return;
+      setNow(Date.now());
+      if (busy || Date.now() - asked < 45000) return;
+      busy = true; asked = Date.now();
+      try { const found = await nextDepartures(stop); if (alive) { setBuses(found); setProblem(''); } }
+      catch (e) { if (alive) { setBuses(undefined); setProblem(primMessage(e)); } }
+      finally { busy = false; if (alive) setNow(Date.now()); }
+    };
+    tick();
+    const timer = setInterval(tick, 5000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [stop]);
+  const next = buses?.filter(b => b.at > now - 30000).slice(0, 3);
+  return (
+    <Pressable onPress={open} accessibilityRole="button" accessibilityHint="Changer d’arrêt ou de ligne"
+      style={({ pressed }) => [s.card, s.vertical, compact && s.small, pressed && s.dim]}>
+      <View style={[s.row, s.center, s.wrap]}>
+        <Text style={[s.label, s.shrink]}>En direct · {stop.code}</Text><Text style={s.change}>Modifier</Text>
+      </View>
+      <Text style={s.muted}>{stop.name ? stop.name + ' → ' : ''}{stop.toward}</Text>
+      {problem ? <Text style={s.warning} accessibilityLiveRegion="polite">{problem}</Text>
+        : !next ? <ActivityIndicator color={C.green} />
+        : !next.length ? <Text style={s.note}>Pas de bus annoncé pour l’instant.</Text>
+        : <View style={s.times}>
+          {next.map((b, i) => {
+            const left = Math.max(0, Math.floor((b.at - now) / 60000));
+            return (
+              <Text key={b.at + '|' + i} style={[s.chip, !i && !b.cancelled && s.active, b.cancelled && s.gone]}>
+                {b.cancelled ? clock(b.aimed ?? b.at) + ' supprimé' : b.here || !left ? 'Maintenant' : left < 60 ? left + ' min' : clock(b.at)}
+              </Text>
+            );
+          })}
+        </View>}
+    </Pressable>
+  );
+}
+
+function Board({ plan, stop, edit, hours, direct, compact, stack }: {
+  plan: BusSchedule; stop: LiveStop | null; edit(): void; hours(): void; direct(): void; compact: boolean; stack: boolean;
 }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -180,6 +229,7 @@ function Board({ plan, edit, hours, compact, stack }: {
         <Text style={[s.route, compact && s.label]} accessibilityRole="header">{plan.origin} → {plan.destination}</Text>
         <Action label="Modifier" press={edit} />
       </View>
+      {stop ? <Live key={stop.stop + stop.line} stop={stop} open={direct} compact={compact} /> : null}
       {next ? <View style={[s.row, s.grow, compact && s.tight, stack && s.stack]}>
         <View style={[s.card, compact && s.small, stack && s.vertical]} accessibilityLiveRegion="polite">
           <Text style={s.label}>{plan.line ? 'Prochain · ' + plan.line : 'Prochain départ'}</Text>
@@ -212,6 +262,7 @@ function Board({ plan, edit, hours, compact, stack }: {
           </View>
         </Pressable>
       )}
+      {!stop ? <View style={s.row}><Action label="Bus en direct (Île-de-France)" press={direct} /></View> : null}
       <View style={[s.row, s.center, stack && s.stack]}>
         <Text style={[s.muted, !stack && s.notice]}>Google reçoit les arrêts à l’ouverture de Maps.</Text>
         <View style={!stack && s.notice}><Action label="Voir dans Google Maps" main press={() => openMaps(plan)} /></View>
@@ -228,15 +279,16 @@ export function Bus({ onClose }: { onClose(): void }) {
   const short = height < 280;
   const layout = { compact, short, minimal: height < 200, stack: width < 510 };
   const [plan, setPlan] = useState<BusSchedule | null>();
-  const [editing, setEditing] = useState<'route' | 'hours'>();
+  const [stop, setStop] = useState<LiveStop | null>(null);
+  const [editing, setEditing] = useState<'route' | 'hours' | 'live'>();
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const writing = useRef(false);
 
   useEffect(() => {
     let alive = true;
-    SecureStore.getItemAsync(BUS_KEY).then(raw => {
-      if (alive) setPlan(decodeBus(raw));
+    Promise.all([BUS_KEY, LIVE_KEY].map(k => SecureStore.getItemAsync(k))).then(([raw, chosen]) => {
+      if (alive) { setPlan(decodeBus(raw)); setStop(decodeStop(chosen)); }
     }).catch(() => { if (alive) setError(true); });
     return () => { alive = false; };
   }, []);
@@ -255,11 +307,26 @@ export function Bus({ onClose }: { onClose(): void }) {
     try {
       if (value) await SecureStore.setItemAsync(BUS_KEY, JSON.stringify(value));
       else await SecureStore.deleteItemAsync(BUS_KEY);
+      if (stop && value?.origin !== plan?.origin) {        // another departure: the stop of the old one would mislead
+        await SecureStore.deleteItemAsync(LIVE_KEY);
+        setStop(null);
+      }
       saved();
+      askAgain();
       setPlan(value);
       setEditing(undefined);
     } catch { Alert.alert('Modification impossible', 'Réessaie avant de quitter cet écran.'); }
     finally { writing.current = false; setBusy(false); }
+  };
+
+  const choose = async (value: LiveStop | null) => {
+    try {
+      if (value) await SecureStore.setItemAsync(LIVE_KEY, JSON.stringify(value));
+      else await SecureStore.deleteItemAsync(LIVE_KEY);
+      setStop(value);
+      setEditing(undefined);
+      askAgain();
+    } catch { Alert.alert('Modification impossible', 'Réessaie avant de quitter cet écran.'); }
   };
 
   return (
@@ -268,7 +335,7 @@ export function Bus({ onClose }: { onClose(): void }) {
       // while the keyboard opens, even if the window dimensions do not change.
       if (box.height && box.width) setSize({ height: box.height, width: box.width });
     }}>
-      {height >= 250 || (plan && !editing) ? <ScreenHeader title={editing === 'hours' ? 'Horaires du matin' : editing ? 'Modifier le trajet' : 'Bus du matin'} onBack={back} /> : null}
+      {height >= 250 || (plan && !editing) ? <ScreenHeader title={editing === 'hours' ? 'Horaires du matin' : editing === 'live' ? 'Bus en direct' : editing ? 'Modifier le trajet' : 'Bus du matin'} onBack={back} /> : null}
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         contentContainerStyle={[s.pad, compact && s.padSmall, short && s.padKeyboard]}>
         {error ? <Text style={s.muted}>Lecture impossible. Ferme cet écran et réessaie.</Text>
@@ -276,7 +343,8 @@ export function Bus({ onClose }: { onClose(): void }) {
           : <View pointerEvents={busy ? 'none' : 'auto'} style={[s.grow, busy && s.dim]}>
             {!plan || editing === 'route' ? <RouteEditor key={plan ? 'edit' : 'new'} plan={plan} save={save} layout={layout} />
               : editing === 'hours' ? <HoursEditor plan={plan} save={save} layout={layout} />
-              : <Board plan={plan} compact={compact} stack={layout.stack} edit={() => setEditing('route')} hours={() => setEditing('hours')} />}
+              : editing === 'live' ? <BusLive plan={plan} stop={stop} choose={choose} compact={compact} />
+              : <Board plan={plan} stop={stop} direct={() => setEditing('live')} compact={compact} stack={layout.stack} edit={() => setEditing('route')} hours={() => setEditing('hours')} />}
           </View>}
       </ScrollView>
     </View>
@@ -293,6 +361,9 @@ const s = StyleSheet.create({
   stack: { flexDirection: 'column' },
   flex: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
   vertical: { flexGrow: 0, flexBasis: 'auto' },
+  shrink: { flexShrink: 1 },
+  warning: { ...pixelText, color: C.amber, fontSize: 19, lineHeight: 20 },
+  gone: { color: C.rose },
   center: { alignItems: 'center' },
   centerText: { textAlign: 'center' },
   wrap: { flexWrap: 'wrap', justifyContent: 'space-between', gap: 4 },

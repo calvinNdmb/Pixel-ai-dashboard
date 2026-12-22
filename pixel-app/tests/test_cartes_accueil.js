@@ -32,6 +32,15 @@ const libre = () => new Promise(r => { const s = net.createServer().listen(0, '1
     await p.a('2026-11-10T15:30:00'); v = await vue(p); dit('le bus du retour', v.bus === 'Bus 4 65 min', JSON.stringify(v));
     await p.a('2026-11-10T20:00:00'); v = await vue(p); dit('le soir : les lumières au-dessus', v.moment === 'soir' && v.dessus === 'lumieres', JSON.stringify(v)); await p.close();
 
+    /* le téléphone a demandé les vrais passages : quatre minutes de retard, puis plus de nouvelles, puis un bus supprimé */
+    const BUS = { origin: 'Les Tilleuls', destination: 'Collège', line: '4', days: [1, 2, 3, 4, 5], times: ['07:25', '07:45'] }, reel = heures => p.evaluate(([B, h]) => PixelApp.agenda({ bus: { ...B, direct: { date: '2026-11-10', vu: Date.now(), heures: h } } }), [BUS, heures]);
+    p = await ouvrir('2026-11-10T07:12:00'); await reel({ '07:25': '07:29' }); await dodo(700); v = await vue(p); dit('en direct : le bus a du retard, la carte le sait', v.bus === 'Bus 4 17 min' && !v.alerte, JSON.stringify(v));
+    dit('son dos dit que c’est en direct', await p.evaluate(() => document.querySelector('.bus .detail').textContent.startsWith('En direct7:29')), await p.evaluate(() => document.querySelector('.bus .detail').textContent));
+    await p.a('2026-11-10T07:16:00'); v = await vue(p); dit('l’alerte attend le vrai bus', !v.alerte && v.bus === 'Bus 4 13 min', JSON.stringify(v));
+    await p.a('2026-11-10T07:23:30'); v = await vue(p); dit('dix minutes sans nouvelles : retour aux horaires tapés', v.alerte && await p.evaluate(() => document.querySelector('.qui').textContent) === 'Bus 4 · 7:25', JSON.stringify(v));
+    await p.click('.choix.go'); await dodo(1200); await reel({ '07:25': null }); await dodo(700); v = await vue(p); dit('un bus supprimé : Pixel le dit, la carte montre le suivant', v.bus === 'Bus 4 22 min' && await p.evaluate(() => document.querySelector('#table').innerText.includes('Bus de 7:25 supprimé')), JSON.stringify(v));
+    await p.screenshot({ path: process.env.IMAGE_BUS || dossier + '/bus.png' }); await p.evaluate(B => PixelApp.agenda({ bus: B }), BUS); await dodo(400); await p.close();
+
     p = await ouvrir('2026-11-14T10:00:00'); v = await vue(p); dit('un samedi : pas de bus', v.bus === null && !v.alerte && v.moment === 'matin', JSON.stringify(v)); await p.close();
     p = await ouvrir('2026-11-10T03:00:00'); v = await vue(p); dit('en pleine nuit : le soir, pas le matin', v.moment === 'soir', JSON.stringify(v)); await p.close();
     p = await ouvrir('2026-11-10T10:00:00', 'x=1'); await p.evaluate(() => Pont.agir('screen.show', { screen: 'meteo' })); await dodo(700); v = await vue(p); dit('un téléphone ne suit pas l’écran du Pi', v.ecran === 'table', JSON.stringify(v)); await p.close();

@@ -104,7 +104,7 @@ test('saving both stops stays local and only the Maps button opens an external U
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   const calls = [], hooks = new Map();
-  let stored = null, slots, index;
+  let stored = null, chosen = null, slots, index;
   // Render the function components without a device or external apps.
   const node = (type, props) => {
     if (typeof type !== 'function') return { type, ...props };
@@ -134,9 +134,9 @@ test('saving both stops stays local and only the Maps button opens an external U
       useWindowDimensions: () => ({ width: 568, height: 300 }), StyleSheet: { create: value => value },
       Keyboard: { dismiss() {} }, Linking: { async openURL(url) { calls.push(url); } },
     },
-    'expo-secure-store': { async getItemAsync() { return stored; }, async setItemAsync(_, value) { stored = value; } },
+    'expo-secure-store': { async getItemAsync(k) { return k === 'pixel_bus_v1' ? stored : chosen; }, async setItemAsync(k, value) { assert.equal(k, 'pixel_bus_v1'); stored = value; } },
     './back': { LAYER: {}, useBack() {} }, './theme': { C: {} }, './busTimes': bus, './timetable': { DAYS: [] },
-    './appData': { BUS_KEY: 'pixel_bus_v1', saved() {} },
+    './appData': { BUS_KEY: 'pixel_bus_v1', LIVE_KEY: 'pixel_bus_live_v1', saved() {} }, './busDirect': { decodeStop: () => null }, './cartesPlug': { askAgain() {} },
   };
   const app = {};
   vm.compileFunction(js, ['exports', 'require'])(app, id => deps[id] ?? {});
@@ -144,7 +144,7 @@ test('saving both stops stays local and only the Maps button opens an external U
   const render = () => children(node(app.Bus, { onClose() {} }));
   const tap = label => render().find(n => n.onPress && children(n).some(t => t.children === label)).onPress();
   render();
-  await Promise.resolve();
+  await new Promise(resolve => setImmediate(resolve));
   const inputs = render().filter(n => n.onChangeText);
   inputs[0].onChangeText('Gare, Orléans');
   inputs[1].onChangeText('Pont, Orléans');
