@@ -1165,7 +1165,7 @@ function exResolve(ok, value, first, passe = false) {
   EX.last = { id: c.id, ok: !!ok, answer: c.answer, explication: c.explication, value, kind: c.kind, q: c.q, passe, t: Date.now(), monte: up };
   if (ev) exEvent(...ev); else if (c.mode !== 'chrono' && !passe) exEvent(ok ? 'juste' : 'faux', { essai: first ? 1 : 2, serie: EXS.serie });
   exSay([...says, ...exTrophies()]);
-  let wait = (c.mode === 'serie' || c.mode === 'table') && c.n > 1 ? (ok ? 2000 : 5000) : (ok ? 6000 : 11000);
+  let wait = (c.mode === 'serie' || c.mode === 'table') && c.n > 1 ? (ok ? 2000 : 12000) : (ok ? 6000 : 11000);
   if ((c.mode === 'serie' || c.mode === 'table') && c.i >= c.n) wait = Math.max(wait, 3000);   // the last one: his cheer ends before the summary
   if (ev) wait = Math.max(wait, 5000);                                                           // a milestone: his celebration is not cut
   if (c.mode === 'chrono') exAdvance(); else c.next_at = Date.now() + wait;

@@ -974,6 +974,16 @@ Le script fait 5 choses :
 4. **Hue :** sur Pixel, ouvre **Réglages**, touche **Associer Hue**, puis appuie sur le bouton du pont dans les 30 secondes.
 5. Redémarre : `sudo reboot`.
 
+### Mettre à jour un Pi déjà installé
+
+```bash
+cd ~/Pixel-ai-dashboard
+git pull
+sudo systemctl restart "pixel@$USER" && sudo reboot
+```
+
+Tes réglages, tes pièces et ses souvenirs restent : ils sont dans `~/.config/pixel`, pas dans le dépôt. Le téléphone relié n'a rien à installer pour voir la nouvelle interface, elle vient du Pi. L'appli Android 1.6 ajoute la carte École (ton agenda et ton bus) et la nouvelle interface sans Pi.
+
 ## Démarrage discret et écran noir
 
 **Au quotidien**, fais glisser ton doigt du haut vers le bas de l'écran du Pi et touche **Écran noir**. Un toucher ou une touche du clavier réveille l'affichage sans relancer le Pi ni l'écran Freenove. Cette option couvre l'image en noir. Le rétroéclairage peut rester allumé et le Pi continue à fonctionner, y compris le son, le minuteur et les connexions. Le bouton physique conserve sa fonction d'alimentation.

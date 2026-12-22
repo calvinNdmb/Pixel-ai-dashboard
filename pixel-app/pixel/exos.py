@@ -1241,8 +1241,8 @@ class Exos:
         self.save()
         if chrono:
             self._advance()
-        else:
-            wait = (2000 if ok else 5000) if c["mode"] in ("serie", "table") and c["n"] > 1 else (6000 if ok else 11000)
+        else:                                   # wrong: the time to read the explanation (« Suite » goes on at once)
+            wait = (2000 if ok else 12000) if c["mode"] in ("serie", "table") and c["n"] > 1 else (6000 if ok else 11000)
             if c["mode"] in ("serie", "table") and c["i"] >= c["n"]:
                 wait = max(wait, 3000)              # the last one: his cheer plays to its end before the summary
             if events:
