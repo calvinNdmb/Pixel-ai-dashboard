@@ -19,7 +19,7 @@ const FX = {
   /** One big drop that slides down his temple. */
   goutte: (P, seconds = 1.6) => { const n = +seconds; P.cubes.spawn(null, null, { life: n, colour: 'eau', sign: '', path: (age, t) => { const p = P.onBody(J.axis + 6.2, 10.2 - 5.4 * Math.pow(t, 1.7), F + 0.7); return [p.x, p.y, p.z, 1.75 * back(age / 0.22), [PITCH, YAW, Math.PI / 4]]; } }); },
   /** Two fountains of tears. */
-  larmes: (P, seconds = 1.8) => { for (const s of [-1, 1]) P.cubes.stream({ seconds: +seconds, rate: 26, from: () => eye(P, s, -0.6), speed: [s * 15, 17, 9], spread: 2.4, size: [0.6, 1.15], o: { sign: '', colour: 'eau', life: 1.25, g: 62 } }); },
+  larmes: (P, seconds = 1.8) => { for (const s of [-1, 1]) P.cubes.stream({ seconds: +seconds, rate: 22, from: () => eye(P, s, -0.6), speed: [s * 15, 17, 9], spread: 2.4, size: [0.6, 1.15], o: { sign: '', colour: 'eau', life: 1.25, g: 62 } }); },
   /** Steam that whistles out of both sides of his head. */
   vapeur: (P, seconds = 1) => { for (const s of [-1, 1]) P.cubes.stream({ seconds: +seconds, rate: 30, from: () => P.onBody(J.axis + s * 9.4, 7, 0).clone(), speed: [s * 30, 9, 2], spread: 3, size: [0.7, 1.2], o: { sign: '', colour: 'vapeur', life: 0.62, g: -20, drag: 3, grow: 1.7, floor: false, keep: 0.8 } }); },
   /** Steam from the top of his head. */
@@ -78,5 +78,7 @@ const FX = {
   /** The cubes that follow a path (a word, stars, a sign...) let go and fall. */
   lache: (P) => P.cubes.drop(),
 };
-Object.assign(P3, { FX });
+/** Adds effects to the table. A name can only be taken once: the second one would replace the first without a word. */
+const effets = (more) => { for (const n in more) { if (FX[n]) throw new Error(`L’effet « ${n} » existe déjà.`); FX[n] = more[n]; } };
+Object.assign(P3, { FX, effets });
 })(window.P3, window.THREE);

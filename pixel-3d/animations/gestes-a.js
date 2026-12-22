@@ -18,10 +18,10 @@ const jambes = (t, d, x, dx, f) => {
 /** The same step, with him on top. */
 const pas = (t, x, dx, f, ...more) => { const [a, b] = jambes(t, 0.24, x, dx, f); return [[...a, { x, y: 2.2, squash: -0.08, lean: 0.08 * f, g: { de: [dx < 0 ? 2.6 * f : -1.6 - 1.2 * f, 1, 0] } }, ...more], [...b, { x: x + dx / 2, y: 4, squash: 0.06, lean: 0 }]]; };
 /** A small cross of white cubes that shines for a moment on a point of him: a tooth, for instance. */
-P3.FX.brille = (P, x = 0, y = 0, size = 1.5) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([u, v]) => P.cubes.spawn(null, null, {
+P3.effets({ brille: (P, x = 0, y = 0, size = 1.5) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([u, v]) => P.cubes.spawn(null, null, {
   life: 0.45, sign: '', colour: 'vapeur', path: (age, t) => { const c = P.onBody(+x, +y, 3), k = +size * Math.sin(t * Math.PI); return [c.x + u * k, c.y + v * k, c.z + 1, u || v ? k * 0.7 : k, [0, 0, 0]]; },
-}));
-Object.assign(P3.ANIMATIONS, {
+})) });
+P3.animations({
   /** He waves so hard that the wave changes owner: the big hand stops dead in the air, and it is he who swings under it. */
   coucou: { nom: 'Coucou', groupe: 'gestes', temps: [
     [0, { squash: -0.16, lean: -0.2, x: -1, curl: -0.5, lookX: 1, lookY: 1, zoom: 0.93 }, 'bouche:sourire', { d: { la: [13.6, -10, 4], vers: 'haut', palm: 'avant', doigts: 'poing', size: 1.2 } }],

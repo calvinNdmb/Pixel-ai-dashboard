@@ -65,7 +65,7 @@ class Cubes {
       after ('tombe': it falls when its path is over; or a function that receives the cube, to throw it somewhere). */
   spawn(p, v, o = {}) {
     let b = null; for (let k = 0; k < LOOSE && !b; k++) { const c = this.loose[(this.next + k) % LOOSE]; if (!c.on) { b = c; this.next = (this.next + k + 1) % LOOSE; } } if (!b) return null;
-    b.on = true; b.age = -(o.late || 0); b.max = o.life || rnd(0.8, 1.3); b.size = o.size || 1; b.g = o.g === undefined ? 70 : o.g; b.drag = o.drag || 0; b.path = o.path || null; b.after = o.after; b.grow = o.grow || 0; b.floor = o.floor !== false; b.keep = o.keep || 0.5; b.id = o.id; b.sign = typeof o.sign === 'function' ? o.sign : null; b.colour = typeof o.colour === 'function' ? o.colour : null; b.shown = '';
+    b.on = true; b.age = -(o.late || 0); b.max = o.life || rnd(0.8, 1.3); b.size = o.size || 1; b.g = o.g === undefined ? 70 : o.g; b.drag = o.drag || 0; b.path = o.path || null; b.after = o.after; b.grow = o.grow || 0; b.floor = o.floor !== false; b.keep = o.keep || 0.5; b.id = o.id; b.last = 0; b.sign = typeof o.sign === 'function' ? o.sign : null; b.colour = typeof o.colour === 'function' ? o.colour : null; b.shown = '';
     if (p) b.p.copy(p); if (v) b.v.copy(v); else b.v.set(0, 0, 0); if (o.still) b.w.set(0, 0, 0); else b.w.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)); b.rot.set(0, 0, 0); if (o.facing) b.rot.set(P3.PITCH, P3.YAW * 0.7, 0);
     this.write(b.i, b.sign ? b.sign(0) : o.sign === undefined ? this.code() : o.sign, b.colour ? b.colour(0) : o.colour || 'lime');
     return b;
@@ -85,20 +85,22 @@ class Cubes {
   }
   /** Cubes thrown from a point of his body, one after the other: tears, sweat, steam, dust. from: a point of him, or a function; speed: [out, up, front] with a spread. */
   stream(o) { this.streams.push({ rate: 14, seconds: 1, size: [0.5, 0.9], spread: 3, ...o, left: o.seconds || 1, due: 0 }); }
+  /** A cube leaves its path and falls, as big as it was. */
+  free(b) { b.path = b.sign = b.colour = null; b.age = 0; b.max = rnd(0.8, 1.2); b.g = 70; b.size = b.last || b.size; b.w.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)); }
   /** Takes back every cube that was sent under a name (or all those that follow a path). */
-  drop(id) { for (const b of this.loose) if (b.on && b.path && (id === undefined || b.id === id)) { b.path = null; b.age = 0; b.max = rnd(0.7, 1.1); b.g = 70; b.w.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)); } if (id === undefined) this.streams.length = 0; }
+  drop(id) { for (const b of this.loose) if (b.on && b.path && (id === undefined || b.id === id)) { if (b.age < 0) b.on = false; else this.free(b); } if (id === undefined) this.streams.length = 0; }
   /** All the cubes that hang under him fall at once. */
   release() {
-    this.trail.forEach((c, i) => { if (c.age < 0) return; this.mesh.getMatrixAt(i, M); M.decompose(V, Q, SC); const [sign, colour] = this.what[i], b = this.spawn(V, new T.Vector3(0, 0, 0), { size: SC.x, sign, colour, life: 1.5 }); if (b) { b.rot.setFromQuaternion(Q); b.w.multiplyScalar(0.3); } });
+    this.trail.forEach((c, i) => { if (c.age <= 0) return; this.mesh.getMatrixAt(i, M); M.decompose(V, Q, SC); const [sign, colour] = this.what[i], b = this.spawn(V, new T.Vector3(0, 0, 0), { size: SC.x, sign, colour, life: 1.5 }); if (b) { b.rot.setFromQuaternion(Q); b.w.multiplyScalar(0.3); } });
     this.trail.forEach((c, i) => { c.age = -(i % PER) * GAP; c.free = false; });
   }
   step(dt, flow, wheel, vx, vy) {
-    const P = this.P, mesh = this.mesh, zc = DEPTH / 2 - 0.5; let i = 0;
+    const P = this.P, mesh = this.mesh, zc = DEPTH / 2 - 0.5, big = clamp(P.now('size'), 0.1, 1.4); let i = 0;      // big: they are as big as he is
     for (const em of this.emitters) { em.go = dt * flow; if (flow < 0) { let old = -9; for (const c of this.trail) if (c.em === em) old = Math.max(old, c.age); em.go = -Math.min(-em.go, Math.max(0, old)); } }      // backwards, they climb back into him, and wait inside in the same order
     for (const c of this.trail) {
       const em = c.em, half = em.size / 2, was = c.age; c.age += em.go;
-      if (c.age < 0) { c.free = false; mesh.setMatrixAt(i++, HIDE); continue; }
-      if (was < 0) this.write(i, this.code(), this.dye);
+      if (c.age <= 0) { c.free = false; mesh.setMatrixAt(i++, HIDE); continue; }
+      if (was <= 0) this.write(i, this.code(), this.dye);
       if (c.age >= LIFE) { c.age -= LIFE; c.free = false; this.write(i, this.code(), this.dye); if (em.edge) { em.edge.v += 2.2 * P.border().jolt; P.body.stale = true; } }      // a new cube: the edge above it is pushed down
       const top = em.edge ? em.edge.c0 + em.edge.out * em.edge.o : em.y, speed = em.size / GAP;
       if (wheel > 0.01) {                                             // he runs: the cubes under him turn like the legs of a cartoon runner
@@ -108,10 +110,10 @@ class Cubes {
       }
       if (c.free && flow < 0) { c.p.lerp(P.onBody(em.x, top + half - speed * HOLD, zc - half), Math.min(1, dt * 14)); if (c.age < HOLD) c.free = false; }
       if (!c.free && c.age < HOLD) {                                  // still held: it slides out of him like out of a printer
-        mesh.setMatrixAt(i++, M.compose(P.onBody(em.x, top + half - speed * c.age, zc - half), P.group.quaternion, SC.setScalar(em.size))); continue;
+        mesh.setMatrixAt(i++, M.compose(P.onBody(em.x, top + half - speed * c.age, zc - half), P.group.quaternion, SC.setScalar(em.size * big))); continue;
       }
-      if (!c.free) { c.free = true; c.p.copy(P.onBody(em.x, top + half - speed * HOLD, zc - half)); c.q.copy(P.group.quaternion); c.vx = vx * 0.3 + em.drift; c.vy = Math.min(0, vy * 0.3) - speed; }
-      const a = c.age - HOLD, left = 1 - a / (LIFE - HOLD), k = em.size * (0.3 + 0.7 * Math.pow(left, 0.8)) * Math.min(1, left * 9);
+      if (!c.free) { c.free = true; c.big = big; c.p.copy(P.onBody(em.x, top + half - speed * HOLD, zc - half)); c.q.copy(P.group.quaternion); c.vx = vx * 0.3 + em.drift; c.vy = Math.min(0, vy * 0.3) - speed; }
+      const a = c.age - HOLD, left = 1 - a / (LIFE - HOLD), k = em.size * (c.big || 1) * (0.3 + 0.7 * Math.pow(left, 0.8)) * Math.min(1, left * 9);
       V.set(c.p.x + c.vx * a, c.p.y + c.vy * a - 0.55 * a * a, c.p.z); EU.set(c.spin * a * 0.2, c.spin * a * 0.3, c.spin * a * 0.26); Q.copy(c.q).multiply(Q2.setFromEuler(EU));
       mesh.setMatrixAt(i++, M.compose(V, Q, SC.setScalar(k)));
     }
@@ -127,7 +129,7 @@ class Cubes {
       if (!b.on) { mesh.setMatrixAt(i++, HIDE); continue; }
       b.age += dt; if (b.age < 0) { mesh.setMatrixAt(i++, HIDE); continue; }
       if (b.sign || b.colour) { const a = b.sign ? b.sign(b.age) : this.what[b.i][0], c = b.colour ? b.colour(b.age) : this.what[b.i][1], k = a + '|' + c; if (k !== b.shown) { b.shown = k; this.write(b.i, a, c); } }
-      if (b.age >= b.max) { if (b.path && b.after) { b.path = null; b.age = 0; b.max = rnd(0.8, 1.2); b.g = 70; b.w.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)); if (typeof b.after === 'function') { b.size = b.last || b.size; b.after(b); } } else { b.on = false; mesh.setMatrixAt(i++, HIDE); continue; } }
+      if (b.age >= b.max) { if (b.path && b.after) { const r = b.path(b.max, 1); b.p.set(r[0], r[1], r[2]); if (r[3] !== undefined) b.last = r[3]; this.free(b); if (typeof b.after === 'function') b.after(b); } else { b.on = false; mesh.setMatrixAt(i++, HIDE); continue; } }
       const left = b.max - b.age; let size = b.size * (1 + b.grow * b.age) * Math.min(1, left / (b.max * b.keep));
       if (b.path) {                                                   // it follows a path: a word, a ring of stars, a medal
         const r = b.path(b.age, b.age / b.max); b.v.set((r[0] - b.p.x) / Math.max(dt, 1e-3), (r[1] - b.p.y) / Math.max(dt, 1e-3), (r[2] - b.p.z) / Math.max(dt, 1e-3)).clampLength(0, 60); b.p.set(r[0], r[1], r[2]); size = b.last = (r[3] === undefined ? b.size : r[3]); if (!b.after) size *= Math.min(1, left / 0.18);

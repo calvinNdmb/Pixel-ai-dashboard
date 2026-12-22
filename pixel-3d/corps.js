@@ -61,7 +61,10 @@ const ROUND = [                                                       // the sam
   'float lit = max(max(smoothstep(0.1, 0.75, -n.x), smoothstep(0.05, 0.7, n.y)), max(0.75 * smoothstep(0.2, 0.8, -n.y), 0.22 + 0.2 * smoothstep(0.0, 0.8, n.x)));',
   'glow = shine * (0.045 + (0.07 * turn + 0.62 * pow(turn, 2.4)) * lit) * vShade;'].join('\n  ');
 const HALO = 'float h = texture2D(halo, vAt2).r; glow += shine * h * h; dull = 1.0 - 0.92 * smoothstep(0.0, 0.28, -n.y) * (1.0 - smoothstep(0.0, 0.25, vRim.x));';      // the light of his edges runs into his front; and when his belly swells, the lime light from below must not leave a stain on it
-const MUTE = (more) => `dull *= 1.0 - 0.92 * mute${more} * (1.0 - smoothstep(0.0, 0.25, vRim.x));`;      // turned far to the left, his flat front is a mirror for the tall lamp: it would turn white and hide his face. mute: how far he is turned that way
+const PLAIN = [                                                       // something flat is a mirror: turned towards a lamp, the whole of his front would become a grey or a white sheet. So where it is flat it does not reflect the lamps; where it swells it does, and shines like a balloon
+  'float swell = length(fwidth(n)) / max(length(fwidth(vRest)), 0.0001), lamps3 = max(max(smoothstep(0.5, 0.72, -n.x), smoothstep(0.16, 0.24, n.x)), smoothstep(0.16, 0.3, n.y));',
+  'dull *= 1.0 - 0.95 * lamps3 * (1.0 - smoothstep(0.03, 0.09, swell)) * (1.0 - smoothstep(0.0, 0.25, vRim.x));'].join('\n  ');
+const MUTE = 'dull *= 1.0 - 0.92 * mute * smoothstep(0.5, 0.75, -n.x) * (1.0 - smoothstep(0.0, 0.25, vRim.x));';      // the same for his hands and his sides, when he is turned far to the left (mute: how far)
 const FACE_F = 'uniform sampler2D halo, face;\nuniform vec4 spot[5], tile[5], gleam[5];\nuniform vec3 lamps[3], lampTint;\nvarying vec2 vAt2, vRest;\nvarying vec3 vWorld;';
 const FACE_V = 'uniform vec4 sheet;\nvarying vec2 vAt2, vRest;\nvarying vec3 vWorld;', FACE_P = 'vAt2 = uv; vRest = sheet.xy + uv * sheet.zw; vWorld = (modelMatrix * vec4(pos, 1.0)).xyz;';
 const FACE_P5 = [                                                     // his cheeks, his mouth, his eyes: five small drawings laid on his front (visage.js), sharp at any size, each with a soft glow around what is lit
@@ -70,7 +73,7 @@ const FACE_P5 = [                                                     // his che
   '  vec2 p = (vRest - spot[k].xy) * spot[k].zw, size = tile[k].zw;',
   '  if (p.x > -1.5 && p.y > -1.5 && p.x < size.x + 1.5 && p.y < size.y + 1.5) {',
   '    vec2 s = p - 0.5, i = floor(s); vec4 ink = textureLod(face, (tile[k].xy + i + 0.5 + clamp((s - i - 0.5) / (wide * spot[k].zw) + 0.5, 0.0, 1.0)) * vec2(0.015625, 0.0078125), 0.0);',
-  '    if (gleam[k].w > 0.0) { vec2 d = (abs(p - size * 0.5) - size * 0.5) / spot[k].zw + gleam[k].w; ink *= clamp(0.5 - (length(max(d, 0.0)) - gleam[k].w) / wide.x, 0.0, 1.0); }',
+  '    if (gleam[k].w > 0.0) { vec2 d = (abs(p - size * 0.5) - size * 0.5) / spot[k].zw + gleam[k].w; ink *= clamp(0.5 - (length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - gleam[k].w) / wide.x, 0.0, 1.0); }',
   '    float g = textureLod(face, (tile[k].xy + p) * vec2(0.015625, 0.0078125) + vec2(0.0, 0.5), 0.0).r, full = min(1.0, max(ink.a, max(ink.r, ink.g) * 1.03));',
   '    glow = mix(glow + gleam[k].rgb * g * g, ink.rgb, full); colour *= 1.0 - ink.a; dull *= 1.0 - 0.75 * ink.a;',
   '  }',
@@ -86,8 +89,8 @@ function makeSkins(face) {
   const own = { skin: { value: lin(GREEN) }, rimTint: v3(0.06, 1, 0.18), floodSkin: flood.skin, floodRim: flood.rim, floodAt: flood.at, mute };
   return {
     flood, lamps, lampTint, mute,
-    front: P3.matter('front', { vertex: SKIN_V + '\n' + FACE_V, place: SKIN_P + FACE_P, fragment: SKIN_F + '\n' + FACE_F, paint: [SKIN, EDGES, HALO, MUTE(''), FACE_P5, LAMPS].join('\n  '), uniforms: { ...own, ...face, lamps, lampTint, sheet: { value: new T.Vector4(BOX.x0, BOX.y0, BOX.w, BOX.h) } } }),
-    skin: P3.matter('peau', { vertex: SKIN_V, place: SKIN_P, fragment: SKIN_F, paint: [SKIN, EDGES, MUTE(' * smoothstep(0.5, 0.75, -n.x)')].join('\n  '), uniforms: own }),
+    front: P3.matter('front', { vertex: SKIN_V + '\n' + FACE_V, place: SKIN_P + FACE_P, fragment: SKIN_F + '\n' + FACE_F, paint: [SKIN, EDGES, HALO, PLAIN, FACE_P5, LAMPS].join('\n  '), uniforms: { ...own, ...face, lamps, lampTint, sheet: { value: new T.Vector4(BOX.x0, BOX.y0, BOX.w, BOX.h) } } }),
+    skin: P3.matter('peau', { vertex: SKIN_V, place: SKIN_P, fragment: SKIN_F, paint: [SKIN, EDGES, MUTE].join('\n  '), uniforms: own }),
     glove: P3.matter('peau', { vertex: SKIN_V.replace('attribute vec2 rim;', '').replace('varying vec2 vRim;', ''), place: SKIN_P.replace('vRim = rim;', ''), fragment: SKIN_F.replace('varying vec2 vRim;', ''), paint: SKIN + '\n  ' + ROUND, uniforms: own }),
   };
 }

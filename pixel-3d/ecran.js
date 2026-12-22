@@ -24,7 +24,7 @@ const RAIN = { 0: '111101101101111', 1: '010110010010111', '>': '100010001010100
 const LETTERS = {}; for (const ch in P3.FONT) { const f = P3.FONT[ch]; if (typeof f === 'string') LETTERS[ch] = { w: f.length / 5, h: 5, bits: f }; else LETTERS[ch] = { w: f[0].length, h: f.length, bits: f.join('').replace(/#/g, '1').replace(/\./g, '0') }; }
 const TINY = { '★': '0010011111011100111010001', '♥': '0101011111111110111000100', '♪': '0111101001010011101111011', '✓': '0000100011101100111000100', '✗': '1000101010001000101010001' };      // the wide signs, smaller, for the cubes that are not big
 for (const ch in TINY) TINY[ch] = { w: 5, h: 5, bits: TINY[ch] };
-const GLOVE = new Uint8Array(20 * 20);
+const GLOVE = new Uint8Array(20 * 34);
 
 class Ecran {
   constructor(canvas) { this.canvas = canvas; this.ctx = canvas.getContext('2d', { alpha: true }); this.fit = 1; this.W = this.H = 0; this.rainAt = 0; this.columns = []; this.map = new Float64Array(9); }
@@ -69,16 +69,17 @@ class Ecran {
   /** Everything about the way he is bent, worked out once per picture, in whole pixels. When he turns on himself he is as thin as a sheet of paper; when he
       only looks to one side, he keeps his width and his face slides that way. */
   bend(P) {
-    const R = P.rig.R, g = P.group, yaw = g.rotation.y, c = Math.cos(yaw), q = Math.round, roll = g.rotation.z - q(g.rotation.z / Math.PI / 2) * Math.PI * 2, h = Y1 - J.hip, sheet = Math.abs(P.turns) > 0.01, wide = sheet ? Math.max(0.03, Math.abs(c)) : Math.max(0.8, Math.abs(c));
-    this.gx = q(g.position.x / U); this.gy = q(g.position.y / U); this.sx = g.scale.x * wide; this.sy = g.scale.y; this.flip = c < 0; this.look = q(Math.sin(yaw) * 4.6 * Math.min(1, g.scale.x));
+    const R = P.rig.R, g = P.group, yaw = g.rotation.y, c = Math.cos(yaw), q = Math.round, roll = g.rotation.z - q(g.rotation.z / Math.PI / 2) * Math.PI * 2, h = Y1 - J.hip, sheet = Math.abs(P.turns) > 0.01, far = Math.abs(c), wide = sheet ? Math.max(0.03, far) : far > 0.7 ? Math.max(0.8, far) : Math.max(0.06, far / 0.7 * 0.8), tilt = Math.abs(g.rotation.x), fall = sm(0.4, 0.9, tilt);
+    this.gx = q(g.position.x / U); this.gy = q(g.position.y / U); this.sx = g.scale.x * wide; this.sy = g.scale.y * (1 - fall + fall * Math.max(0.12, Math.cos(tilt))); this.flip = c < 0; this.look = q(Math.sin(yaw) * 4.6 * Math.min(1, g.scale.x));
     this.side = Math.max(1, q((sheet ? 3 * wide : 3 + Math.abs(Math.sin(yaw))) * Math.min(1, g.scale.x))) * (Math.sin(yaw) > 0.1 ? -1 : 1);
     this.lean = q((R.lean + 0.35 * R.twist) * h / 2 / U); this.tip = q(R.tip * (Y1 - J.tip) * 0.65 / U); this.sway = q(R.sway * (J.skirt - Y0) * 0.6 / U); this.roll = Math.abs(roll) > 0.32 ? roll : 0; this.tilt = this.roll || Math.abs(roll) < 0.02 ? 0 : -Math.tan(roll);
+    this.prow = R.chest > 0.3 && !sheet ? Math.sin(yaw) * Math.min(1.6, R.chest) * 7 / U : 0; this.held = null; if (P.pose.tient && !this.roll) { const v = P.inHand(P.hands[P.pose.tient === 'd' ? 1 : 0], 0, 1.7, 0.7); this.held = [q((v.x - AX) / U), q(v.y / U)]; }      // prow: from the side, his swollen chest sticks out; held: the hand that holds his curl
     this.fat = P.rig.swollen(); this.rig = P.rig; this.R = R; this.time = P.time; this.nod = q((R.nod + R.bow) * 2.2); const fl = P.now('flood'); this.flood = fl > 0.004 ? Y0 - 1.5 + fl * (Y1 + 4.5 - Y0) : -99;
   }
   /** How far the row at a height y is shifted sideways. */
   shift(y) {
     const { R } = this; let s = 0; const h = (y - J.hip) / (Y1 - J.hip), t = (y - J.tip) / (Y1 - J.tip), k = (J.skirt - y) / (J.skirt - Y0);
-    if (h > 0) s += this.lean * h * h; if (t > 0) s += this.tip * t * t; if (k > 0) s += this.sway * k * k; s += this.tilt * y / U * this.sy;
+    if (h > 0) s += this.lean * h * h; if (t > 0) s += this.tip * t * t; if (k > 0) s += this.sway * k * k; s += this.tilt * y / U * this.sy; if (this.prow) { const c = (y - J.chest) / 6; s += this.prow * Math.exp(-c * c); }
     if (R.jelly) s += R.jelly / U * Math.sin(0.4 * y - R.wave * 15); if (R.glitch) s += R.glitch / U * this.rig.cut[clamp(Math.floor((y - Y0) / 2.1), 0, 15)]; return Math.round(s);
   }
   /** The row where a height goes. */
@@ -101,10 +102,14 @@ class Ecran {
     this.curl();
     this.paint(this.side, this.flood > -90 ? this.CY - 1 - this.rise(this.flood) : 1e9); for (let k = 0; k < gloss.length; k += 4) for (let a = 0; a < gloss[k + 2]; a++) this.dot(this.CX + gloss[k] + a, this.CY - 1 - gloss[k + 1], gloss[k + 3]);
     if (this.fat && (R.chest > 0.3 || R.belly > 0.3)) this.arc(R.chest > R.belly ? J.chest : J.belly, Math.max(R.chest, R.belly));
+    if (R.bosse > 0.25) this.bump(R.bossex, R.bossey, Math.round(2 + 2 * Math.min(2, R.bosse)));
   }
+  /** A bump in front of him: a ring, lit from its upper left. */
+  bump(u, y, r) { const x = this.CX + this.gx + this.shift(y) + this.col(u, y), j = this.CY - 1 - this.rise(y); for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const d = Math.hypot(a, b); if (d <= r + 0.3) this.dot(x + a, j + b, d > r - 0.7 ? 2 : a + b < -r * 0.6 ? 3 : 1); } }
   /** The curl: it turns on its root, gets longer, or is pulled by its tip. */
   curl() {
     const { R } = this, y = (CURL.row + CURL.tall / 2) * U, s = this.gx + this.shift(y), t = this.rise(CURL.row * U), i = this.col(CURL.col * U, y), way = this.flip ? -1 : 1, angle = R.curl + this.tip * 0.02, long = 1 + Math.max(-0.6, R.meche), wide = this.sx < 0.5 ? 0.4 : 1;
+    if (this.held) { const [hx, hz] = this.held, x1 = hx - s - i, z1 = hz - t, n = Math.max(1, Math.abs(x1), Math.abs(z1)); for (let k = 0; k <= n; k++) { const x = s + i + Math.round(x1 * k / n), z = t + Math.round(z1 * k / n); this.mark(x, x + 2, z); this.mark(x, x + 2, z + 1); } return; }
     if (Math.hypot(R.tirex, R.tirey) > 0.8) { const n = Math.ceil(Math.hypot(R.tirex + 4, R.tirey) / U); for (let k = 0; k <= n; k++) { const x = Math.round(k / n * (R.tirex / U + 5)), z = Math.round(k / n * R.tirey / U) + 1; this.mark(s + i + x * way, s + i + x * way + 2, t + z); this.mark(s + i + x * way, s + i + x * way + 2, t + z + 1); } return; }
     const n = Math.round(CURL.wide * long * wide), c = Math.cos(angle), v = Math.sin(angle);
     if (Math.abs(angle) < 0.95) { for (const [a, r] of TUFT) for (let k = Math.floor(a / CURL.wide * n); k < Math.floor((a + 1) / CURL.wide * n); k++) { const x = s + i + (way > 0 ? k : -k - 1); this.mark(x, x + 1, t + r + Math.round((k + 0.5) * v / Math.max(0.4, c))); } return; }
@@ -117,10 +122,11 @@ class Ecran {
   }
   /** His face: the five drawings of visage.js, each brought to whole pixels. */
   face(P) {
-    if (this.flip || this.sx < 0.3) return; const F = P.face, seen = P.body.group.visible, INKS = [NONE, 3, 0, 3, 2, 2, 1];
+    if (this.flip) return; const thin = this.sx < 0.3, F = P.face, seen = P.body.group.visible, INKS = [NONE, 3, 0, 3, 2, 2, 1];
     const put = (d, hang) => {
-      if (!d.h) return; const keep = d.keep || 0, sx = keep > 0.2 ? 1 : this.sx, sy = keep > 0.2 ? 1 : this.sy; if (this.fat) this.rig.level(d.y, this.map, 0);
-      const own = (n, v) => (Math.abs(v - n) <= Math.max(1, n * 0.2) ? n : Math.max(1, Math.round(v))), pw = own(d.w, d.w * d.cw * sx / U), ph = own(d.h, d.h * d.ch * sy / U), low = this.gy + this.rig.lift(d.y) * this.sy / U - ph / 2 - this.nod, i0 = Math.round(this.gx + this.shift(d.y) + (d.x - AX + (this.fat ? this.rig.pushed(d.x, this.map, 0) * 0.6 : 0)) * this.sx / U - pw / 2), t0 = Math.round(low), on = d.hue === P3.COULEURS.eteint ? 1 : 3, deep = d.out > 0.35 ? Math.min(6, 1 + Math.round(d.out / 1.7)) : 0, w = this.CX + i0 + (seen ? this.look : 0) + Math.round((d.bx || 0) / U), j = this.CY - t0 - Math.round((d.by || 0) / U);
+      if (!d.h || (thin && !(d.keep > 0.2))) return; const keep = d.keep || 0, sx = keep > 0.2 ? 1 : this.sx, sy = keep > 0.2 ? 1 : this.sy; if (this.fat) this.rig.level(d.y, this.map, 0);
+      const own = (n, v) => (Math.abs(v - n) <= Math.max(1, n * 0.2) ? n : Math.max(1, Math.round(v))), pw = own(d.w, d.w * d.cw * sx / U), ph = own(d.h, d.h * d.ch * sy / U), low = this.gy + this.rig.lift(d.y) * this.sy / U - ph / 2 - this.nod, i0 = Math.round(this.gx + this.shift(d.y) + (d.x - AX + (this.fat ? this.rig.pushed(d.x, this.map, 0) * 0.6 : 0)) * this.sx / U - pw / 2), t0 = Math.round(low), on = d.hue === P3.COULEURS.eteint ? 1 : 3, deep = d.out > 0.35 ? Math.min(6, 1 + Math.round(d.out / 1.7)) : 0, w = this.CX + i0 + (seen ? this.look : 0) + Math.round((d.bx || 0) / U), j = this.CY - t0 - Math.round((d.by || 0) / U), bx = Math.round((d.bx || 0) / U), by = Math.round((d.by || 0) / U), away = Math.max(Math.abs(bx), Math.abs(by));
+      if (deep && away > 3) for (const [size, ink] of [[4, 0], [2, 2]]) for (let k = 0; k <= away; k++) this.rect(w - bx + (pw >> 1) + Math.round(bx * k / away) - size / 2, j + by - (ph >> 1) - Math.round(by * k / away) - size / 2, size, size, ink);      // an eye that is far from its place is on a stalk
       for (let k = deep; k >= 0; k--) for (let b = 0; b < ph; b++) for (let a = 0; a < pw; a++) {      // an eye that pops out: its side is seen, like the side of a block
         const ink = d.get(Math.floor((a + 0.5) * d.w / pw), Math.floor((b + 0.5) * d.h / ph)); if (!ink) continue; const x = w + a + (hang && ph > 3 ? Math.round((d.wag || 0) * (1 - b / ph) * 2) : 0), y = j - 1 - b;
         if (k) this.dot(x + k, y + Math.ceil(k / 2), k === deep ? 0 : 2); else this.dot(x, y, ink === INK.OWN ? on : INKS[ink]);
@@ -141,26 +147,27 @@ class Ecran {
       fist. Then it is turned by quarters, and leans when it waves. */
   glove(h, px, py, m) {
     const s = h.side, G = GLOVE, F = h.fingers, big = Math.max(0.4, Math.hypot(m[4], m[5], m[6])), put = (i, j, w, t, ink) => { for (let b = j; b < j + t; b++) for (let a = i; a < i + w; a++) G[(a + 5) + (b + 3) * 20] = ink; }; G.fill(NONE);
-    const flat = Math.hypot(m[4], m[5]) / big, up = [1, 2, 3].map((k) => { const f = F[k]; return flat > 0.45 && f.len.x > 0.3 && f.curl.x < 1.3 ? Math.round([0, 5, 6, 4][k] * Math.min(1.35, f.len.x)) : flat > 0.45 && f.len.x > 0.3 && f.curl.x < 2.6 ? 2 : 0; }), fist = up.every((n) => !n);
+    const flat = Math.hypot(m[4], m[5]) / big, up = [1, 2, 3].map((k) => { const f = F[k]; return flat > 0.45 && f.len.x > 0.3 && f.curl.x < 1.3 ? Math.round([0, 5, 6, 4][k] * Math.min(3.6, f.len.x)) : flat > 0.45 && f.len.x > 0.3 && f.curl.x < 2.6 ? 2 : 0; }), fist = up.every((n) => !n), long = Math.max(5, ...up), edge = Math.hypot(m[0], m[1]) / big, thin = edge < 0.7 ? Math.max(0.4, edge) : 1;      // thin: the hand is seen from its side
     put(3, 0, 6, 1, 2); put(2, 1, 8, 5, 2); if (!fist) put(4, 2, 4, 3, 1); put(3, -1, 6, 1, 1);
     up.forEach((n, k) => { const i = 2 + k * 3; if (n) { put(i, 6, 2, n, 2); return; } put(i, 3, 2, 4, 2); if (k) { put(i - 1, 6, 1, 1, up[k - 1] ? NONE : 2); put(i - 1, 3, 1, 3, 0); } });      // a folded finger: a knuckle, and a dark line beside it
+    if (thin < 1 && !fist) put(2, 6, 8, Math.max(...up), 2);
     if (fist) { put(2, 6, 1, 1, NONE); put(9, 6, 1, 1, NONE); }
-    const t = F[0]; if (t.len.x > 0.3 && t.curl.x < 1.5) { if (t.ang.x > 78) { const n = Math.round(4 * Math.min(1.3, t.len.x)); put(2 - n, 2, n, 3, 2); put(2, 1, 1, 5, 2); } else { put(1, 2, 1, 3, 2); put(0, 3, 1, 3, 2); put(-1, 4, 1, 3, 2); } } else if (!up[1]) { put(3, 2, 5, 1, 0); put(1, 1, 6, 1, 2); put(1, 2, 2, 1, 2); put(2, 0, 5, 1, 2); put(7, 1, 1, 1, 0); }      // the thumb: out, half open, or folded across the fist
-    const angle = Math.atan2(-m[4], m[5]), near = flat > 0.45 ? angle : 0, turn = Math.round(near / (Math.PI / 2)), slope = Math.tan(clamp(near - turn * Math.PI / 2, -0.7, 0.7)), q = ((turn % 4) + 4) % 4, across = m[0] * s * m[5] - m[1] * s * m[4] < 0 ? -1 : 1, n = Math.ceil(11 * big), { idx, W, H, CX, CY } = this;      // across: is the thumb on the left, or on the right?
-    const at = (i, j) => { let x = (i + 0.5) / big, y = (j + 0.5) / big; if (q === 1) [x, y] = [y, -x]; else if (q === 2) [x, y] = [-x, -y]; else if (q === 3) [x, y] = [-y, x]; x += Math.round(slope * y); const a = Math.floor(x * across + 6), b = Math.floor(y + 3); return a < -5 || b < -3 || a > 14 || b > 16 ? NONE : G[(a + 5) + (b + 3) * 20]; };
+    const t = F[0]; if (t.len.x > 0.3 && t.curl.x < 1.5) { if (t.ang.x > 78) { const n = Math.min(7, Math.round(4 * t.len.x)); put(2 - n, 2, n, 3, 2); put(2, 1, 1, 5, 2); } else { put(1, 2, 1, 3, 2); put(0, 3, 1, 3, 2); put(-1, 4, 1, 3, 2); } } else if (!up[1]) { put(3, 2, 5, 1, 0); put(1, 1, 6, 1, 2); put(1, 2, 2, 1, 2); put(2, 0, 5, 1, 2); put(7, 1, 1, 1, 0); }      // the thumb: out, half open, or folded across the fist
+    const angle = Math.atan2(-m[4], m[5]), near = flat > 0.45 ? angle : 0, turn = Math.round(near / (Math.PI / 2)), slope = Math.tan(clamp(near - turn * Math.PI / 2, -0.7, 0.7)), q = ((turn % 4) + 4) % 4, side = (m[0] * m[5] - m[1] * m[4]) * s / big / big, across = h.across = Math.abs(side) > 0.2 || !h.across ? (side < 0 ? -1 : 1) : h.across, n = Math.ceil((6 + long) * big), { idx, W, H, CX, CY } = this;      // across: is the thumb on the left, or on the right?
+    const at = (i, j) => { let x = (i + 0.5) / big, y = (j + 0.5) / big; if (q === 1) [x, y] = [y, -x]; else if (q === 2) [x, y] = [-x, -y]; else if (q === 3) [x, y] = [-y, x]; x = (x + Math.round(slope * y)) / thin; const a = Math.floor(x * across + 6), b = Math.floor(y + 3); return a < -5 || b < -3 || a > 14 || b > 30 ? NONE : G[(a + 5) + (b + 3) * 20]; };
     for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
       const x = CX + px + i, y = CY - 1 - py - j; if (x < 0 || y < 0 || x >= W || y >= H) continue; const ink = at(i, j);
       if (ink !== NONE) idx[x + y * W] = ink; else if (at(i - 1, j) !== NONE || at(i + 1, j) !== NONE || at(i, j - 1) !== NONE || at(i, j + 1) !== NONE) idx[x + y * W] = 0;      // a dark line around it
     }
   }
-  /** His cubes, from one to another: first those that hang under him (they come out from behind his hem), then the loose ones and all the effects. */
-  cubes(P, from, to) {
+  /** His cubes, from one to another: those that hang under him (they come out from behind his hem), or the loose ones and all the effects (front: those that are before him, or those that are behind). */
+  cubes(P, from, to, front) {
     const C = P.cubes, M = C.mesh.instanceMatrix.array;
     for (let k = from; k < to; k++) {
-      const o = k * 16, z = Math.hypot(M[o], M[o + 1], M[o + 2]); if (z < 0.12) continue; const [sign, colour] = C.what[k], x = this.CX + (M[o + 12] - AX) / U, f = sign && ((z < 5 && TINY[sign]) || LETTERS[sign]); let y = this.CY - M[o + 13] / U;
+      const o = k * 16, z = Math.hypot(M[o], M[o + 1], M[o + 2]); if (z < 0.12 || (front !== undefined && front === M[o + 14] < -1.6)) continue; const [sign, colour] = C.what[k], x = this.CX + (M[o + 12] - AX) / U, f = sign && ((z < 5 && TINY[sign]) || LETTERS[sign]); let y = this.CY - M[o + 13] / U;
       if (k < C.trail.length) { const em = C.trail[k].em, top = this.CY - this.rise(em.y); y = top + (y - top) * 1.55; }      // they are drawn bigger than they are, to be read: so they fall further
-      const dim = colour === 'vapeur' || colour === 'fer' ? 1 : colour === 'eau' || colour === 'nuit' ? 2 : 3;
-      if (f && z >= 2.6) {                                            // big enough to be read: a tile with its sign
+      const dim = colour === 'fer' ? 1 : colour === 'vapeur' || colour === 'eau' || colour === 'nuit' ? 2 : 3;
+      if (f && z >= (k < C.trail.length ? 2.6 : 2.2)) {                                            // big enough to be read: a tile with its sign
         const big = z > 6 ? Math.floor(z / U / 8) : 1, w = (f.w + 2) * big, t = (f.h + 2) * big, i = Math.round(x - w / 2), j = Math.round(y - t / 2), ink = dim === 1 ? 2 : 3; this.rect(i + 1, j + 1, w, t, dim === 1 ? 1 : 2); this.rect(i, j, w, t, ink);
         for (let q = 0; q < f.bits.length; q++) if (f.bits[q] === '1') this.rect(i + (1 + q % f.w) * big, j + (1 + Math.floor(q / f.w)) * big, big, big, dim === 1 ? 0 : 0); continue;
       }
@@ -182,7 +189,7 @@ class Ecran {
   /** One picture. level: the height of the surface of the screen, in the room, or null when he is wholly inside. It returns how many pixels of the page there are above the surface. */
   draw(P, level) {
     const { W, H, idx, out } = this; if (!W) return 0; const line = level === null ? 0 : this.surface(level); this.rain(P.time); idx.set(this.back); const { CX, CY } = this, shake = P.calm ? 0 : P.now('shake') / U; this.CX += Math.round(shake * Math.sin(P.time * 71)); this.CY += Math.round(shake * Math.cos(P.time * 57 + 1));
-    this.bend(P); const seen = P.body.group.visible, hands = P.hands, hung = P.cubes.trail.length; this.cubes(P, 0, hung); for (const h of hands) if (h.z.x < -1.5) this.hand(h); if (this.roll) this.rolled(P, seen); else { if (seen) this.body(P); this.face(P); } this.cubes(P, hung, P.cubes.count); for (const h of hands) if (h.z.x >= -1.5) this.hand(h); this.CX = CX; this.CY = CY;
+    this.bend(P); const seen = P.body.group.visible, hands = P.hands, hung = P.cubes.trail.length; this.cubes(P, 0, hung); this.cubes(P, hung, P.cubes.count, false); for (const h of hands) if (h.z.x < -1.5) this.hand(h); if (this.roll) this.rolled(P, seen); else { if (seen) this.body(P); this.face(P); } this.cubes(P, hung, P.cubes.count, true); for (const h of hands) if (h.z.x >= -1.5) this.hand(h); this.CX = CX; this.CY = CY;
     const mess = P.now('brouille'); if (mess > 0.02 && !P.calm) this.scramble(mess, line);
     if (level !== null) { idx.fill(NONE, 0, line * W); if (line < H) for (let i = 0; i < W; i++) { const q = Math.random(); if (q < 0.86) idx[i + line * W] = q < 0.6 ? 3 : 2; if (q > 0.8) this.dot(i, line + 1 + Math.floor((q - 0.8) * 20), q > 0.9 ? 3 : 2); if (q > 0.93 && line > 3) this.dot(i, line - 1 - Math.floor((q - 0.93) * 40), 3); } }
     for (let k = 0; k < out.length; k++) out[k] = DYE[idx[k]]; this.ctx.putImageData(this.image, 0, 0); return line * this.px + this.top;

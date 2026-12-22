@@ -2,7 +2,7 @@
 ((P3) => {
 'use strict';
 const { both, sm, mix, rnd, J, Y1, DEPTH, PITCH, YAW } = P3;
-Object.assign(P3.FX, {
+P3.effets({
   /** An eruption: cubes shoot out of the top of his head, fall back on both sides like an umbrella, and turn from lava to lime as they cool. */
   geyser: (P, seconds = 0.8, rate = 28) => { for (const side of [-1, 1]) P.cubes.stream({ seconds: +seconds, rate: +rate, from: () => P.onBody(J.axis + 1, Y1, 0).clone(), speed: [side * 8, 43, 3], spread: 7, size: [1.3, 2.6], o: { colour: (age) => (age < 0.35 ? 'or' : age < 0.95 ? 'feu' : 'lime'), life: 1.6, g: 72, keep: 0.2 } }); },
   /** A big pixel heart made of 16 cubes, that beats and glides from place to place, then comes apart into small hearts that fly away.
@@ -27,7 +27,7 @@ const BOUCHON = { at: [13.1, 7.6, 1], vers: 'dedans', palm: 'arriere', doigts: '
 const torse = (size, up = 0) => (P) => { const p = P.onBody(J.axis, J.chest, DEPTH / 2 + 2); return [p.x, p.y + up, size, p.z + 3]; };      // for the effect coeur: on his chest, wherever it is
 const VOYAGE = [[0, torse(1.2)], [0.32, torse(2)], [0.44, -8.6, 0, 3.1, 12], [0.58, -8.6, 1, 2.6, 12], [1.14, -9.5, 13.6, 2.6, 12], [1.24, -9.5, 13, 2.6, 12], [1.46, torse(2.8, -2.3)], [2.28, torse(2.8, -2.3)], [2.5, -9, -2.5, 2.7, 12], [3.38, -9, -2.5, 2.7, 12]];      // his heart: out of his chest, up in the air, into his arms, on his hand
 const boum = (t, k) => [[t - 0.12, { chest: -0.5, squash: 0.05 }], [t - 0.04, 'yeux:coeurs'], [t, '~clac', { chest: 0.5 + 0.3 * k, bosse: 0.9 * k, bow: -0.13 * k, x: 6 + k, squash: 0, shake: 0.1 * k, mains: { front: 13 + k } }], [t + 0.11, '~vif', { chest: 0, bosse: 0, bow: 0, x: 6, shake: 0, mains: { front: 13 } }]];
-Object.assign(P3.ANIMATIONS, {
+P3.animations({
   /** Proud as a rooster: three breaths, three sizes of chest; then a hand for the comb, a hand for the tail, and he crows it all out. */
   fierte: { nom: 'Fierté', groupe: 'emotions', temps: [
     [0, '~vif', 'expire', { squash: -0.16, flow: 0, lookY: 0.8 }, 'yeux:doux', 'bouche:serree', both({ de: [-0.6, -2, 1], doigts: 'molle' })],

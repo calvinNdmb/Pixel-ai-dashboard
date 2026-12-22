@@ -11,7 +11,7 @@ function stage(extra) {
 }
 
 /** o: width, height, calm (reduced motion), extra (scripts), page (a file of the folder, instead of the stage), query, dpr, touch.
-    Returns { browser, page, errors, tick(seconds) }: tick lets time go by. */
+    Returns { browser, page, errors, tick(seconds), picture() }: tick lets time go by. */
 async function open(o = {}) {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), extra = o.extra || [], errors = [];
   const context = await browser.newContext({ viewport: { width: o.width || 300, height: o.height || 380 }, deviceScaleFactor: o.dpr || 1, reducedMotion: o.calm ? 'reduce' : 'no-preference', hasTouch: !!o.touch }), page = await context.newPage();
@@ -31,7 +31,15 @@ async function open(o = {}) {
   });
   await page.goto('http://pixel.test/' + (o.query || '')); await page.evaluate(() => document.fonts.ready.then(() => 1));
   if (!(await page.evaluate(() => !!window.pixel))) { await browser.close(); throw new Error('Pixel n’a pas démarré.\n' + errors.join('\n')); }
-  return { browser, page, errors, tick: (seconds, dt) => page.evaluate(([a, b]) => window.__tick(a, b), [seconds, dt || 1 / 60]) };
+  // one more picture, as a PNG in base64. It is read from his two canvases while it is being drawn: a screenshot of the page may still show the one before
+  const picture = () => page.evaluate((dpr) => {
+    window.__draw = true; window.__tick(1 / 60); window.__draw = false; const out = document.createElement('canvas'), c = out.getContext('2d'), W = innerWidth, H = innerHeight; out.width = W * dpr; out.height = H * dpr; c.scale(dpr, dpr);
+    if (document.body.classList.contains('appli')) c.fillStyle = '#08160d'; else { const k = W * 1.15, g = c.createRadialGradient(0, 0, 0, 0, 0, k); g.addColorStop(0, '#e6d5d0'); g.addColorStop(0.46, '#ddc8c4'); g.addColorStop(1, '#bfafa8'); c.fillStyle = g; c.setTransform(dpr, 0, 0, dpr * H * 0.9 / k, W / 2 * dpr, H * 0.4 * dpr); }
+    c.fillRect(-9999, -9999, 99999, 99999); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingEnabled = false;
+    for (const cv of document.querySelectorAll('canvas')) { const s = getComputedStyle(cv), r = cv.getBoundingClientRect(); if (s.display === 'none' || s.opacity === '0' || !cv.width) continue; c.filter = s.filter; c.drawImage(cv, r.left, r.top, r.width, r.height); }
+    return out.toDataURL('image/png').split(',')[1];
+  }, o.dpr || 1);
+  return { browser, page, errors, picture, tick: (seconds, dt) => page.evaluate(([a, b]) => window.__tick(a, b), [seconds, dt || 1 / 60]) };
 }
 
 /** In the page, 2.5 seconds after the end of an animation: what has not come back to rest? */

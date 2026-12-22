@@ -11,7 +11,7 @@ const court = (o) => ({ doigts: 'deux', vers: 'bas', size: 1.35, ...o });      /
 const tape = (t, low, up, face) => [[t, '~sec', { d: { up: 15 } }], [t + 0.07, { squash: low, d: { up: 11 } }], [t + 0.16, { d: { up: 24 } }], [t + 0.2, '~vif', up, { d: { up: 20 } }, face]];      // a pat on his head: the hand comes down and presses, it leaves first, and he springs up higher than before
 const cogne = (t, x, y, look) => [[t, '~clac', { ...look, bossex: x, bossey: y, coupe: { bossex: x, bossey: y }, bosse: 1.9 }], [t + 0.09, '~vif', { bosse: 0 }]];      // something inside him knocks
 
-Object.assign(P3.FX, {
+P3.effets({
   /** A tiny cube with a "?" hops in along the floor, from the left. Much later (reveal) it topples over: it was a heart. */
   intrus: (P, reveal = 4.1, seconds = 5.2) => {
     const from = bout(P, -1) - 2, tops = [[0, 0.15, 2.4], [0.15, 0.15, 2], [0.3, 0.15, 1.5], [0.62, 0.15, 1], [reveal - 0.5, 0.18, 1.8], [+reveal + 0.55, 0.2, 2], [+reveal + 0.75, 0.2, 2]];
@@ -42,7 +42,7 @@ Object.assign(P3.FX, {
   } }),
 });
 
-Object.assign(P3.ANIMATIONS, {
+P3.animations({
   /** A tiny cube frightens him so much that his own hands run away without him. */
   frousse: { nom: 'Frousse', groupe: 'emotions', temps: [
     [0, 'fx:intrus:3.98:5.45', { lean: -0.26, tip: -0.2, lookX: -2, lookY: 1 }, 'yeux:normaux', 'bouche:sourire'],
@@ -119,8 +119,8 @@ Object.assign(P3.ANIMATIONS, {
     [1.62, { lookX: -2 }], [1.74, { lookX: 2 }], [1.88, { lookX: 0, d: { la: [4.4, -5, 17], vers: 'haut', palm: 'avant', doigts: 'poing', size: 1.1 }, g: { la: [-2, -5, 17], vers: 'haut', palm: 'avant', doigts: 'poing', size: 1.1 } }],
     [2.14, '~clac', { yaw: -1.135, x: 1.2, y: -2.6, squash: 0, bow: 0, cheeks: 0, cheek: 1.8, fx: (P) => { if (P.flat()) P.pose.wide = -0.85; } }, { yeux: { pop: 0, w: 2.6, h: 5.4 }, bouche: { on: 0 } }],      // from the side he is as thin as his cubes (the old screen has no side: there he only gets thin)
     [2.44, '~vif', { oeild: { pop: 3 } }], [2.62, { coupe: { open: 0 } }], [2.7, { coupe: { open: 1 } }], [2.8, { oeild: { pop: 0 } }],
-    [2.9, { coupe: { yaw: Math.PI / 2 }, yaw: 2.007 }, { oeilg: { pop: 3 } }], [3.02, { coupe: { open: 0 } }], [3.09, { coupe: { open: 1 } }], [3.16, { oeilg: { pop: 0 } }],
-    [3.24, { coupe: { yaw: -Math.PI / 2 }, yaw: -1.135, x: [1.2, 0.08, 15] }, { oeild: { pop: 2.2, h: 0.6 } }],      // the column falls: he shuts his eye, and does not move
+    [2.9, { coupe: { yaw: 2.007 }, yaw: 2.007 }, { oeilg: { pop: 3 } }], [3.02, { coupe: { open: 0 } }], [3.09, { coupe: { open: 1 } }], [3.16, { oeilg: { pop: 0 } }],
+    [3.24, { coupe: { yaw: -1.135 }, yaw: -1.135, x: [1.2, 0.08, 15] }, { oeild: { pop: 2.2, h: 0.6 } }],      // the column falls: he shuts his eye, and does not move
     [4, '~sec', { oeild: { h: 5.4 } }], [4.12, { coupe: { open: 0 } }], [4.19, { coupe: { open: 1 } }],
     [4.28, { yaw: 0, wide: 0, x: 0, y: 0, raide: 0, flow: 1, squash: -0.08, lookX: -2, lookY: 2 }, 'yeux:grands', 'bouche:serree', { g: { la: [-12.4, -15.2, 9], vers: 'bas', palm: 'arriere', doigts: 'pince', size: 1.25 }, d: { at: [8.4, 13, 4], vers: [-0.7, 0.3, 0], palm: 'bas', doigts: 'griffe', size: 1.2 } }],
     [4.44, '~vif', { g: { up: 3.2 } }], [4.54, { lookX: 0, lookY: 0, squash: 0, lean: 0.12, rougir: 0.4, cheek: 1.4 }, 'yeux:heureux', { bouche: { w: 4, smile: 1.4, down: 2.4, up: 0.4, teeth: 2 }, d: { turn: [0, 0.3, 7] } }],

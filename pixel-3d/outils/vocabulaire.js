@@ -13,7 +13,7 @@ const draw = async (name) => {
   await page.evaluate(([x, y, half]) => { const p = window.pixel, r = p.renderer, draw = r.render.bind(r); p.busy = () => true; r.render = (...a) => { if (!window.__draw) return; const c = p.camera; c.zoom = 25.08 / half * (p.frameBox.y1 - p.frameBox.y0) / 50.16; c.position.x = x; c.position.y = y; c.updateProjectionMatrix(); draw(...a); }; }, view); await k.tick(1);
   for (const [label, things, wait = 1.2] of await page.evaluate(`(${words})(window.P3)`)) {
     await page.evaluate((t) => { const p = window.pixel, c = window.P3.readAnimation('mot', { temps: [[0, ...t], [99, null]] }); p.stop(); p.act(c.list[0]); }, things); await k.tick(wait, 1 / 45);
-    await page.evaluate(() => { window.__draw = true; window.__tick(1 / 60); window.__draw = false; }); shots.push([label, (await page.screenshot()).toString('base64')]);
+    shots.push([label, await k.picture()]);
     await page.evaluate(() => { const p = window.pixel, P3 = window.P3; p.stop(); for (const b of p.cubes.loose) b.on = false; p.act({ clear: true, set: {}, once: {}, fx: [] }); for (const n in p.s) { const q = p.s[n]; q.x = q.t = n === 'yaw' ? P3.YAW : n === 'pitch' ? P3.PITCH : p.rest[n]; q.v = 0; } });
   }
   const sheet = await k.browser.newPage({ viewport: { width: COLS * W, height: 100 } });

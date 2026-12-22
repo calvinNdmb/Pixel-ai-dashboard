@@ -3,7 +3,7 @@
 ((P3) => {
 'use strict';
 const { both, bords, clamp, mix } = P3;
-Object.assign(P3.FX, {
+P3.effets({
   /** He whistles: the notes rise beside him, by turns nearer and further, big enough to be read in the old screen. When he walks and they are behind him, they stay in the air where they were born, by turns lower and higher. */
   siffle: (P, n = 3, side = 1, every = 0.36) => { for (let i = 0; i < +n; i++) {
     const trail = P.pose.pas && side < 0, odd = i % 2; let x, y;
@@ -65,7 +65,7 @@ const RALLYE = [[0.9, -8], [1.6, -15], [2.2, -10], [2.65, -7.5], [3, -14.5], [3.
 const suit = (s) => ({ yaw: 0.436 + s * 0.6, lookX: s, x: 1.2 * s, lean: 0.1 * s, oeilg: { dx: -1.2 * s }, oeild: { dx: 1.2 * s } });      // his eyes on the ball
 const vole = (under) => (P) => { P.pose.y = P.ecran.high - under; };                                                          // how high he goes, from the top of the page
 const SIFFLE = { bouche: { on: 1, w: 0.9, up: 0.9, down: 0.9, n: 2, y: -0.6 } };                                       // his mouth when he whistles, big enough for the old screen
-Object.assign(P3.ANIMATIONS, {
+P3.animations({
   /** He comes right up to the glass, waves with a big glove, and winks. */
   salut: { nom: 'Salut', groupe: 'ecran', monde: 'ecran', souvent: 3, temps: [
     [0, '~vif', { size: 0.88, squash: -0.14 }, 'yeux:grands', 'bouche:ronde'],

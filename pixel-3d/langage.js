@@ -75,7 +75,7 @@ class Moment {
         }
         return;
       }
-      const o = { ...v }; if (o.at) { [o.out, o.up, o.front] = o.at; o.rel = 0; o.fixe = 0; delete o.at; } if (o.de) { [o.out, o.up, o.front] = o.de; o.rel = 1; o.fixe = 0; delete o.de; } if (o.la) { [o.out, o.up, o.front = 2] = o.la; o.out *= k === 'g' ? -1 : 1; o.rel = 0; o.libre = 0; o.fixe = 1; delete o.la; } if (o.vers) { o.dir = o.vers; delete o.vers; } if (o.doigts) { Object.assign(o, { round: 1, ...OPEN, ...pick(DOIGTS, o.doigts, 'doigts') }); delete o.doigts; }
+      const o = { ...v }; if (o.at) { [o.out, o.up, o.front] = o.at; o.rel = 0; o.fixe = 0; delete o.at; } if (o.de) { [o.out, o.up, o.front] = o.de; o.rel = 1; o.fixe = 0; delete o.de; } if (o.la) { [o.out, o.up, o.front = 2] = o.la; if (k === 'g') o.out = Array.isArray(o.out) ? [-o.out[0], -o.out[1], ...o.out.slice(2)] : -o.out; o.rel = 0; o.libre = 0; o.fixe = 1; delete o.la; } if (o.vers) { o.dir = o.vers; delete o.vers; } if (o.doigts) { const w = pick(DOIGTS, o.doigts, 'doigts'); delete o.doigts; for (const [n, d] of Object.entries({ round: 1, ...OPEN, ...w })) if (!(n in o)) o[n] = d; }      // what is written beside "doigts" wins over it
       for (const n in o) if (!(n in HAND1)) throw new Error(`main : « ${n} » n’existe pas. Il existe : at, de, la, vers, doigts, ${Object.keys(HAND1).join(', ')}`);
       put(o); return;
     }

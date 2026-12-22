@@ -22,7 +22,7 @@ const INKS = [[0, 0, 0], null, rgb('#04120a'), rgb('#f4ffe8'), rgb('#cfe9b8'), r
 
 /** A small drawing: its pixels (from the bottom up), where its middle is, how big its pixels are, how far it comes out of him. */
 class Drawing {
-  constructor(k, tx, ty, mw, mh) { this.k = k; this.tx = tx; this.ty = ty; this.mw = mw; this.mh = mh; this.g = new Uint8Array(mw * mh); this.old = new Uint8Array(mw * mh); this.key = -1; this.w = this.h = 0; this.x = this.y = 0; this.cw = this.ch = C; this.out = 0; this.round = 0; this.hue = LIME; this.rgb = rgb(LIME); }
+  constructor(k, tx, ty, mw, mh) { this.k = k; this.tx = tx; this.ty = ty; this.mw = mw; this.mh = mh; this.g = new Uint8Array(mw * mh); this.old = new Uint8Array(mw * mh); this.key = -1; this.w = this.h = 0; this.x = this.y = 0; this.cw = this.ch = C; this.out = this.bx = this.by = this.keep = this.round = 0; this.hue = LIME; this.rgb = rgb(LIME); }
   size(w, h) { this.w = clamp(Math.round(w), 1, this.mw); this.h = clamp(Math.round(h), 1, this.mh); this.g.fill(0); return this; }
   set(i, j, ink) { this.g[i + j * this.mw] = ink; }
   get(i, j) { return i < 0 || j < 0 || i >= this.w || j >= this.h ? 0 : this.g[i + j * this.mw]; }
@@ -58,7 +58,7 @@ class Face {
     this.all = [...this.cheeks, this.lips, ...this.eyes]; const five = () => ({ value: this.all.map(() => new T.Vector4()) });
     this.uniforms = { face: { value: tex }, halo: { value: null }, spot: five(), tile: five(), gleam: five() };
     const geo = new T.BoxGeometry(1, 1, 1), n = geo.attributes.normal, side = new Float32Array(n.count); for (let i = 0; i < n.count; i++) side[i] = n.getZ(i) > 0.5 ? 1 : n.getX(i) > 0.5 ? 0.46 : n.getX(i) < -0.5 ? 0.62 : n.getY(i) > 0.5 ? 0.8 : 0.4; geo.setAttribute('side', new T.BufferAttribute(side, 1));
-    this.mesh = new T.InstancedMesh(geo, P3.matter('cube', { vertex: 'attribute float side;\nvarying vec3 vTint;', place: 'vTint = instanceColor * side;', fragment: 'varying vec3 vTint;', paint: 'colour = vTint * 0.25; glow = vTint * 0.92;' }), MOST);
+    this.mesh = new T.InstancedMesh(geo, P3.matter('cube', { vertex: 'attribute float side;\nvarying vec3 vTint;', place: 'vTint = instanceColor * side;', fragment: 'varying vec3 vTint;', paint: 'colour = vTint * 0.25; glow = vTint * 0.92; dull = 0.2;' }), MOST);
     this.mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3); this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); this.mesh.instanceColor.setUsage(T.DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.count = 0;
   }
   /** The light of his edges runs into his face and fades with the distance from his outline (the two fades were measured on the picture).
@@ -80,7 +80,7 @@ class Face {
 
   /** An eye: the pixel eye of his mood, or the one an animation asks for. */
   eye(d, side, key, P, mood, open, lx, ly) {
-    const N = P3.CHANNELS[key], q = (n) => P.now(N[n]), on = clamp(q('on'), 0, 1); d.round = 0; d.out = 0; d.bx = 0; d.by = 0; d.keep = 0; d.x = FACE.axis + side * FACE.eyeDX + lx; d.y = FACE.eyeY + ly;
+    const N = P3.CHANNELS[key], q = (n) => P.now(N[n]), wanted = (n) => P.s[N[n]].t > 0.5, on = clamp(q('on'), 0, 1); d.round = 0; d.out = 0; d.bx = 0; d.by = 0; d.keep = 0; d.x = FACE.axis + side * FACE.eyeDX + lx; d.y = FACE.eyeY + ly;
     const full = (w, h) => { d.size(w / C, h / C); for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) d.set(i, j, OWN); d.cw = w / d.w; d.ch = h / d.h; };
     if (on < 0.02) {
       const kind = mood.yeux === 'wink' ? (side > 0 ? 'arc' : 'rect') : mood.yeux; d.tint(kind === 'heart' ? ROSE : LIME);
@@ -90,12 +90,12 @@ class Face {
       else { const h = FACE.eyeH * (mood.eh || 1) * open, w = FACE.eyeW * (mood.ew || 1) * (1 + (1 - Math.min(1, open)) * 0.25); full(w, h); d.round = Math.min(0.24, h / 2); }
       return;
     }
-    const w = Math.max(0.3, q('w')), h = Math.max(0.3, q('h')), sign = q('signOn') > 0.4 ? P.ask(N.sign) : null;
+    const w = Math.max(0.3, q('w')), h = Math.max(0.3, q('h')), sign = wanted('signOn') ? P.ask(N.sign) : null;      // what kind of eye it is changes at once, as pixels do; how big it is does not
     d.tint(P3.COULEURS[P.ask(N.colour)] || LIME); d.x += side * q('dx') + lx; d.y += q('dy') + ly; d.out = Math.max(0, q('pop')); d.keep = clamp(q('garde'), 0, 1);
     d.bx = q('bx') * side + clamp(-P.s.x.v * 0.03, -4, 4); d.by = q('by') + clamp(-P.s.y.v * 0.03, -4, 4);
     if (sign) { const s = SIGNS[sign], a = w / Math.max(s.length, s[0].length); d.stamp(s, a, a * h / w, Math.round(q('roll') / (Math.PI / 2))); return; }
-    if (q('arch') > 0.4) { d.stamp(HAPPY, C * w / 4, C * h / 3); return; }
-    if (q('chev') > 0.4) { d.stamp(side < 0 ? TIGHT : mirror(TIGHT), C * w / 2.2, C * h / 3.4); return; }
+    if (wanted('arch')) { d.stamp(HAPPY, C * w / 4, C * h / 3); return; }
+    if (wanted('chev')) { d.stamp(side < 0 ? TIGHT : mirror(TIGHT), C * w / 2.2, C * h / 3.4); return; }
     full(w, open < 0.14 ? C : Math.max(C * 0.6, h * open)); if (on < 0.5) d.round = 0.24 * (1 - on * 2);
     const a = d.w, b = d.h, ang = q('ang'), low = Math.round(clamp(q('squint'), 0, 1) * b * 0.45), cut = b >= 5 && a >= 5 ? 1 : 0;
     for (let r = 0; r < b; r++) for (let i = 0; i < a; i++) {         // r: the row, from the top
@@ -106,7 +106,7 @@ class Face {
   /** His mouth. From one corner (t = -1) to the other (t = 1): a line that bends (smile), opened upwards (up) and downwards (down). n: 2 is round, 6 is square. */
   mouth(P, mood, lx, ly) {
     const d = this.lips, N = P3.CHANNELS.bouche, q = (n) => P.now(N[n]), hang = this.tongue; d.out = 0; d.x = FACE.axis + lx * 0.5; d.y = FACE.mouthY + ly * 0.4; hang.h = 0;
-    if (q('on') < 0.02) { d.stamp(MOUTHS[mood.bouche], 0.58, 0.54); if (mood.bouche === 'o') d.y -= 0.5; return; }
+    if (q('on') < 0.02 || (P.s[N.on].t < 0.5 && q('up') + q('down') < 0.5)) { d.stamp(MOUTHS[mood.bouche], 0.58, 0.54); if (mood.bouche === 'o') d.y -= 0.5; return; }
     const w = Math.max(0.3, q('w')), up = Math.max(0, q('up')), down = Math.max(0, q('down')), n = clamp(q('n'), 1.6, 9), smile = q('smile'), gap = up + down; d.x += q('x'); d.y += q('y') - 0.275;
     const line = gap < 0.5, wide = 2 * w + (line ? 0 : C * Math.min(1, gap)), cols = clamp(Math.round(wide / C), 1, d.mw), lo = LO, hi = HI, wave = q('wave') > 0.05 ? Math.floor(P.time * 9) : -1; let min = 1e9, max = -1e9;
     for (let i = 0; i < cols; i++) {

@@ -6,7 +6,7 @@ const back = (t) => { const k = clamp(t, 0, 1) - 1; return 1 + 2.7 * k * k * k +
 const vide = (P) => P.cubes.trail.forEach((c, i) => { c.age = -0.3 - (i % 4) * 0.95; c.free = false; });      // nothing hangs under him any more: new cubes come when "flow" is back
 const FACING = [PITCH, YAW * 0.6, 0], BAR = 2.3, FEET = [-10.6, -4.6, 1.4, 7.4];      // the bars of the stereo: how their cubes are turned, how big they are, and where the bars stand
 
-Object.assign(P3.FX, {
+P3.effets({
   /** His cubes fall and pile up in four bars, like the lights of a stereo. The first call says how high the bars are and how long they stay, the next ones only
       how high ("5421"). side: 1 or -1: the cube on top of a bar that gets lower is shot away to that side. */
   barres: (P, heights, seconds = 0, side = 0) => {
@@ -70,7 +70,7 @@ const temps = (t, s) => [t, '~sec', 'droit', `fx:barres:${s < 0 ? 5421 : 1245}`,
 /** Half a beat of the twist, lower each time: his hands go to one side, his hem to the other. */
 const twist = (t, k) => { const s = k % 2 ? 1 : -1, poing = (h) => ({ [G(h)]: { la: [13.3 * h + 1.7 * s, -4 - k * 1.3, 4], vers: 'haut', palm: 'avant', doigts: 'poing' } });
   return [t, k ? '~sec' : 'droit', `fx:barres:${k % 2 ? 1111 : 3333}`, { yaw: 0.2 + 0.4 * s, twist: 0.6 * s, sway: -0.5 * s, y: -1 - k * 1.3, squash: -0.06 - k * 0.08, lobed: 0 }, 'yeux:serres', poing(-1), poing(1)]; };
-Object.assign(P3.ANIMATIONS, {
+P3.animations({
   /** He dances on the bars of a stereo; at the end he is so cool that he does not see his foot knock one down. */
   danse: { nom: 'Danse', groupe: 'gestes', temps: [
     [0, '~vif', 'face', { flow: 0, y: -1.5, squash: -0.2, nod: 0.2, flare: 0.2 }, 'fx:barres:2332:4.95', 'visage:joie', { bouche: { w: 3.3 } }, { mains: { at: [12.5, -8, 2], doigts: 'poing' } }],

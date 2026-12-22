@@ -3,7 +3,7 @@
 'use strict';
 const { both, bords, clamp, mix, YAW, PITCH, GROUND } = P3;
 const regard = (x, y = 0) => ({ oeilg: { dx: -x, dy: y }, oeild: { dx: x, dy: y }, bouche: { y: y * 0.7 } });      // his whole face slides one way (to the right, upwards)
-Object.assign(P3.FX, {
+P3.effets({
   /** A cube leaves his hem and falls out of the picture; it comes back in through the top, right above: onto his head (touche = 1), or past him (0). wait: how long it is away. */
   boucle: (P, sign, touche = 1, wait = 0.04, size = 3.4) => {
     const { y0, y1 } = P.frameBox, h = P.onBody(-1.8, P3.Y0, 0).clone(), low = y0 - size / 2, back = 0.44 + +wait, hit = +touche;
@@ -34,7 +34,7 @@ Object.assign(P3.FX, {
     return [mix(X[i], X[i + 1], q), GROUND + 4.5 + 3.6 * Math.sin(Math.PI * q), 9, 3.4, [PITCH, YAW * 0.4 + (i === 2 ? q * 2 * Math.PI : 0), i === 2 ? 0 : 0.25 * Math.cos(Math.PI * q)]];
   } }),
 });
-Object.assign(P3.ANIMATIONS, {
+P3.animations({
   /** He sees it, smiles at us, and only then understands: everything he owns leaves him. His hands screw his eyes back in, like light bulbs. */
   choc: { nom: 'Choc', groupe: 'gags', temps: [
     [0, 'yeux:normaux', 'bouche:sourire', regard(-1.5), { yaw: -0.2, tip: -0.08 }],      // something, over there
@@ -63,9 +63,9 @@ Object.assign(P3.ANIMATIONS, {
     [1.1, '~vif', { neck: 1.2, lookY: -1 }, 'yeux:grands', 'bouche:serree', regard(0, 1.8), { d: { at: [[4, 1.3, 5], 12.4, 4], vers: 'dedans', palm: 'arriere', doigts: 'ouverte', size: 1.2 } }],      // nobody up there
     [1.36, 'fx:boucle:2:0:0.3'], [1.5, { neck: 0, nod: 0.12, lookY: 1 }, regard(0, -1.4), { d: { out: 4 } }],      // but down there...
     [1.86, regard(0, 2), { nod: -0.1, lookY: -1, curl: 0.9 }, 'bouche:ronde', 'd:leve+index', { d: { size: 1.3 } }],      // he has understood
-    [2.06, '~clac', { yaw: -1.13, x: 3.8, wide: -0.5, squash: 0.06, curl: 0, nod: 0, lookY: 0, ombre: 0.4, coupe: { yaw: -0.85 } }, 'bouche:serree', { yeux: { pop: 1.6, w: 2.4 } }, both({ at: [1.5, -6, 0], vers: 'bas', palm: 'avant', doigts: 'ouverte', size: 1 })],      // as thin as a ruler: the second one goes past his nose
+    [2.06, '~clac', { yaw: -1.13, x: 3.8, wide: -0.5, squash: 0.06, curl: 0, nod: 0, lookY: 0, ombre: 0.4, coupe: { yaw: -0.414 } }, 'bouche:serree', { yeux: { pop: 1.6, w: 2.4 } }, both({ at: [1.5, -6, 0], vers: 'bas', palm: 'avant', doigts: 'ouverte', size: 1 })],      // as thin as a ruler: the second one goes past his nose
     [2.18, '~sec', regard(0, -1.6), { yeux: { pop: 1.6 } }],
-    [2.52, '~clac', { yaw: 0.1, x: 0, wide: 0, ombre: 1, coupe: { yaw: -0.4 } }, 'yeux:mefiants', 'bouche:sourire', { bouche: { w: 2.6, smile: 1.4, x: 1 } }, bords(11, -7.4, { doigts: 'poing', vers: [-1, -0.25, 0.1], palm: 'arriere', size: 1.2 }), both({ front: 11 })],
+    [2.52, '~clac', { yaw: 0.1, x: 0, wide: 0, ombre: 1, coupe: { yaw: 0.036 } }, 'yeux:mefiants', 'bouche:sourire', { bouche: { w: 2.6, smile: 1.4, x: 1 } }, bords(11, -7.4, { doigts: 'poing', vers: [-1, -0.25, 0.1], palm: 'arriere', size: 1.2 }), both({ front: 11 })],
     [2.66, '~normal', 'bombe', { chest: 0.65, pousse: { chest: 4 } }], [2.9, { ombre: 1.5 }],      // so clever
     [3.14, { chest: 0.2 }, 'oeilg:grands', { oeilg: { dy: 2 } }, 'fx:goutte:0.4'], [3.3, 'fx:geant'],
     [3.31, '~clac', 'droit', 'crepe', { yaw: 0.436, pitch: 0.2, wide: -0.2, curl: 0, ombre: 1.2, raide: 1 }, 'yeux:grands', 'bouche:serree', { yeux: { garde: 0.7, dx: 5.6, pop: 1.4, w: 4, h: 4.6 } }],
@@ -89,7 +89,7 @@ Object.assign(P3.ANIMATIONS, {
     [1.68, { jolt: [0, 70], g: { doigts: 'ouverte' }, d: { doigts: 'index', turn: [0, 0.6, 5] } }, 'yeux:enormes', { yeux: { w: 4, h: 5.6, dy: -1 } }, 'fx:souffle:0.05:60'],
     [1.9, '~vif', 'droit', { x: -7, y: 6, roll: 1.2, size: 0.85, round: 0.6, lobeg: 0, lobed: 0, lobec: 0, squash: 0.3, yaw: 0, ecrit: 'PFFT' }, 'yeux:serres', 'bouche:langue', { g: { doigts: 'ecartee' }, d: { la: [15, -9, 3], doigts: 'index', vers: 'haut', turn: 0 } }, 'fx:souffle:0.55'],      // gone!
     [2.02, { x: 6, y: 8, roll: -1.4, size: 0.8, round: 0.3 }], [2.14, { x: 8, y: -5, roll: -3.1, size: 0.75, round: 0 }], [2.26, { x: -7, y: -6, roll: -4.6, size: 0.7 }], [2.37, { x: -4, y: 4, roll: -6 }],
-    [2.47, '~clac', { roule: -1, roll: 0, x: 1, y: 2, size: 1.3, yaw: 0.436, squash: -0.1, wide: 0.12, raide: 1, shake: 0.5, coupe: { x: 1, y: 2, roll: -6.28, yaw: 0.436, lean: 0, sway: 0 } }, 'yeux:enormes', { yeux: { w: 6, h: 4.6, pop: 0 }, bouche: { w: 4.4, tongue: 5 } }, bords(15, -20, { doigts: 'ecartee' })],      // smack, on the glass
+    [2.47, '~clac', { roule: -1, roll: 0, x: 1, y: 2, size: 1.3, yaw: 0.436, squash: -0.1, wide: 0.12, raide: 1, shake: 0.5, coupe: { x: 1, y: 2, roll: 0, yaw: 0.872, lean: 0, sway: 0 } }, 'yeux:enormes', { yeux: { w: 6, h: 4.6, pop: 0 }, bouche: { w: 4.4, tongue: 5 } }, bords(15, -20, { doigts: 'ecartee' })],      // smack, on the glass
     [2.62, { shake: 0 }], [2.68, '~lourd', { y: -1 }],
     [2.86, '~vif', { x: -7, y: 8, roll: 0.9, size: 0.66, wide: 0, squash: 0.3, yaw: 0, raide: 0 }, { yeux: { sign: 'spirale', w: 5, h: 5 } }, { g: { doigts: 'molle' }, d: { doigts: 'index' } }, 'fx:souffle:0.4:18'],      // off again, dizzy
     [2.98, { x: 8, y: 5, roll: -1.8, size: 0.65 }], [3.09, { x: -4, y: -4, roll: -4, size: 0.63 }], [3.2, { x: 1, y: 9, roll: -6.28, size: 0.62 }],

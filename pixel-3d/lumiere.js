@@ -101,7 +101,7 @@ function matter(name, { vertex = '', place = '', fragment = '', paint = '', unif
   vec3 n = normalize(vFace), colour = vec3(1.0), glow = vec3(0.0), more = vec3(0.0); float veil = ${(MATTERS[name].clearcoat * COAT[0]).toFixed(4)} + ${(MATTERS[name].clearcoat * COAT[1]).toFixed(4)} * pow(1.0 - clamp(n.z, 0.0, 1.0), 5.0), dull = 1.0;
   ${paint}
   vec2 at = 0.5 + n.xy * ${(0.5 / SPAN).toFixed(5)} / (1.0 + max(n.z, -0.15));
-  gl_FragColor = vec4(mix(texture2D(black, at).rgb * dull, texture2D(white, at).rgb, colour) + glow * (1.0 - veil) + more, 1.0);
+  vec3 dark = texture2D(black, at).rgb; gl_FragColor = vec4(mix(dark * dull, texture2D(white, at).rgb - dark * (1.0 - dull), colour) + glow * (1.0 - veil) + more, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,

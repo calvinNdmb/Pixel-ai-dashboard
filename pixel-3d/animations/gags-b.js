@@ -3,15 +3,15 @@
 'use strict';
 const { bords, clamp, rnd, J, Y1, GROUND } = P3, FACING = [P3.PITCH, P3.YAW * 0.6, 0];
 const pops = (age) => { const k = clamp(age / 0.1, 0, 1); return [k, k + Math.sin(k * Math.PI) * 0.35]; };      // how far out it is, and how big: a little too big on the way
-Object.assign(P3.FX, {
+P3.effets({
   /** A flowerpot around his hem. When it is over, it flies to pieces. */
   pot: (P, seconds = 2) => [[2.6, 1.3, 3], [2.6, 3.9, 3], [2.8, 6.6, 4]].forEach(([size, y, n]) => { for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * size; P.cubes.spawn(null, null, { life: +seconds, sign: '', colour: 'feu', path: (age) => { const [k, s] = pops(age); return [P.group.position.x + x * k, GROUND + y * k, 2.4, size * s, FACING]; }, after: (b) => b.v.set(x * 3 + rnd(-4, 4), rnd(12, 26), 6) }); } }),
   /** A flower that opens on his head. When it is over, it loses its petals. */
   fleur: (P, seconds = 2) => [[0, 0], [0, 1.9], [1.9, 0], [0, -1.9], [-1.9, 0]].forEach(([x, y], i) => P.cubes.spawn(null, null, { life: +seconds + i * 0.04, late: i * 0.03, sign: '', colour: i ? 'rose' : 'or', path: (age) => { const [k, s] = pops(age), c = P.onBody(J.axis, Y1, 0); return [c.x + x * k, c.y + 2.5 + y * k, c.z, 2 * s, FACING]; }, after: (b) => { b.v.set(x * 3 + rnd(-4, 4), 8, 6); b.max = 0.75; } })),
   /** The cubes that hang under him all show the same sign. */
-  chiffre: (P, sign = '0', colour = 'lime') => P.cubes.trail.forEach((c, i) => P.cubes.write(i, sign, colour)),
+  grave: (P, sign = '0', colour = 'lime') => P.cubes.trail.forEach((c, i) => P.cubes.write(i, sign, colour)),
 });
-Object.assign(P3.ANIMATIONS, {
+P3.animations({
   /** He floats without a care, until he looks down: goodbye! His skirt falls first, then his head, from as high as... that. His hands have stayed up there. */
   vertige: { nom: 'Vertige', groupe: 'gags', temps: [
     [0, '~mou', { y: 4.5, lean: -0.08, tip: 0.2 }, 'yeux:heureux', 'bouche:siffle', 'fx:notes:2'],
@@ -68,7 +68,7 @@ Object.assign(P3.ANIMATIONS, {
     [1.84, { g: { out: [3.2, 2.4, 6] }, d: { out: [3.2, 2.4, 6, 3.14] }, x: [0, 0.9, 6] }],
     [2.2, { x: 0, g: { la: [-5, -6, 4], size: 1.55 } }], [2.25, { d: { la: [5, -0.5, 4], size: 1.55 } }, 'fx:pot:1.88', 'fx:fleur:2.42'],      // a cactus
     [2.4, '~normal', { bow: [0, 0.06, 0.8], d: { curl: [0, [0.3, 0.3, 7], 0, 0] } }],
-    [3, '~sec', { coupe: { yaw: 0.25 }, yaw: 0.25, bow: 0, bouche: { w: 0.1 }, yeux: { w: 2.8, h: 4.4, garde: 1, dy: 7, pop: 3 } }, { oeilg: { dx: 28 } }], [3.1, { oeild: { dx: 28 } }],      // did it work?
+    [3, '~sec', { coupe: { yaw: 0.686 }, yaw: 0.25, bow: 0, bouche: { w: 0.1 }, yeux: { w: 2.8, h: 4.4, garde: 1, dy: 7, pop: 3 } }, { oeilg: { dx: 28 } }], [3.1, { oeild: { dx: 28 } }],      // did it work?
     [3.28, { oeilg: { dx: 40 }, oeild: { dx: 15 } }], [3.46, { oeilg: { dx: 15 }, oeild: { dx: 40 } }], [3.64, { yeux: { dx: 28 } }],
     [3.76, { yeux: { h: 0.5 } }], [3.89, { yeux: { h: 4.4 } }],
     [4.02, { squash: -0.14, yeux: { dx: 0, w: 0.1 } }],
@@ -79,10 +79,10 @@ Object.assign(P3.ANIMATIONS, {
     [5.3, null]] },
   /** He pulls the curl on his head like the cord of a lamp: click, he goes off like an old television. His hands, alone in the dark, look for each other and hug, until one of them remembers the cord. */
   clic: { nom: 'Clic', groupe: 'gags', temps: [
-    [0, { lookX: 1, lookY: -1, nod: -0.15, g: { la: [-13, -5.5, 0] } }, 'yeux:grands', 'bouche:coin', 'fx:chiffre:1'],      // what is that, up there?
+    [0, { lookX: 1, lookY: -1, nod: -0.15, g: { la: [-13, -5.5, 0] } }, 'yeux:grands', 'bouche:coin', 'fx:grave:1'],      // what is that, up there?
     [0.18, '~vif', { d: { la: [10, 12.5, 4], vers: 'haut', palm: 'avant', doigts: 'poing', size: 1.35 } }], [0.36, { tient: 'd' }],
     [0.5, '~sec', { tip: 0.25, lean: 0.14, squash: -0.06, lookX: 0, lookY: 0, d: { la: [15, 3, 5] } }, 'yeux:serres'], [0.74, { d: { up: 0 } }],
-    [0.78, '~clac', 'droit', { tient: 0, raide: 1, flow: 0, coupe: { flow: 0 }, squash: -0.93, yaw: 0.436, ombre: 0, cheek: 0 }, { yeux: { w: 14, h: 0.8, dx: -0.1, garde: 1, chev: 0 }, bouche: { w: 0 } }, 'fx:chiffre:0:fer'], [0.83, { corps: 0 }],      // click: only a line is left of him
+    [0.78, '~clac', 'droit', { tient: 0, raide: 1, flow: 0, coupe: { flow: 0 }, squash: -0.93, yaw: 0.436, ombre: 0, cheek: 0 }, { yeux: { w: 14, h: 0.8, dx: -0.1, garde: 1, chev: 0 }, bouche: { w: 0 } }, 'fx:grave:0:fer'], [0.83, { corps: 0 }],      // click: only a line is left of him
     [1.02, { coupe: { 'oeilg.dx': -4.81, 'oeild.dx': -4.81 }, yeux: { w: 1.8, h: 2.4, dx: -4.81 } }], [1.16, { yeux: { h: 0 } }], [1.24, { yeux: { h: 2.4 } }], [1.34, { yeux: { h: 0 } }], [1.42, { yeux: { h: 2.4 } }], [1.52, { yeux: { w: 0, h: 0 } }],      // then a dot, then nothing
     [1.58, { coupe: { x: 90 }, x: 90 }, 'fx:chute'],
     [1.92, '~vif', { d: { doigts: 'ouverte', palm: 'arriere' } }], [1.98, { g: { vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.5 } }],      // where is he?
@@ -94,7 +94,7 @@ Object.assign(P3.ANIMATIONS, {
     [3.5, { d: { la: [6, 1, 5], vers: 'haut', palm: 'avant', doigts: 'index', size: 1.6 }, g: { la: [-3, -3, 1] }, mains: { turn: 0 } }],      // the cord!
     [3.76, { d: { la: [10, 13, 4], doigts: 'ouverte', size: 1.35 } }], [3.92, { d: { doigts: 'poing' } }],
     [4.02, { d: { la: [11, 6, 4] } }], [4.08, { coupe: { x: 0 }, x: 0, yeux: { w: 14, h: 0.8, dx: -0.1 } }],
-    [4.2, '~vif', { corps: 1, squash: 0.14, yaw: 0, raide: 0, flow: 1, ombre: 1, cheek: 1, ecrit: '1', yeux: { garde: 0, dx: 0 } }, 'yeux:grands', 'bouche:sourire', 'fx:chiffre:1', 'fx:eclats:12', { g: { at: [12.5, 2, 4], vers: [-1, 0.2, 0.2], palm: 'arriere', doigts: 'ouverte', size: 1.6 } }, 'd:repos'],
+    [4.2, '~vif', { corps: 1, squash: 0.14, yaw: 0, raide: 0, flow: 1, ombre: 1, cheek: 1, ecrit: '1', yeux: { garde: 0, dx: 0 } }, 'yeux:grands', 'bouche:sourire', 'fx:grave:1', 'fx:eclats:12', { g: { at: [12.5, 2, 4], vers: [-1, 0.2, 0.2], palm: 'arriere', doigts: 'ouverte', size: 1.6 } }, 'd:repos'],
     [4.32, '~normal', { squash: 0 }], [4.46, { lookX: -1, lean: -0.1, tip: -0.1, rougir: 1, cheeks: 0.2 }, 'yeux:doux'],
     [5, 'droit', { lookX: 0, rougir: 0 }, 'yeux:normaux', 'g:repos'],
     [5.45, null]] },

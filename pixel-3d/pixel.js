@@ -142,10 +142,10 @@ class Pixel {
   /** What is asked for, in this order: by the animation, by his mood, else his rest. */
   ask(name) { const p = this.pose, m = this.moods[this.name].pose, part = name.indexOf('.'); if (part > 0 && p[name.slice(0, part)] === null) return this.rest[name]; return p[name] !== undefined ? p[name] : m[name] !== undefined && !(part > 0 && name.endsWith('.on')) ? m[name] : this.rest[name]; }
   /** Where a spring is, with its shaking. */
-  now(name) { const o = this.osc[name]; return this.s[name].x + (o && o.amp > 1e-4 ? o.amp * Math.sin(o.a + o.p) : 0); }
+  now(name) { const o = this.osc[name]; return this.s[name].x + (o && Math.abs(o.amp) > 1e-4 ? o.amp * Math.sin(o.a + o.p) : 0); }
   aimAt(name, v, dt, live = 0) {
     const s = this.s[name]; let o = this.osc[name];
-    if (Array.isArray(v)) { if (!o) o = this.osc[name] = { amp: 0, a: 0, p: 0 }; o.want = v[1] * (this.calm && v[2] > 2 ? 0.2 : 1); o.a += TAU * v[2] * dt; o.p = v[3] || 0; o.hz = v[2]; v = v[0]; } else if (o) { o.want = 0; o.a += TAU * o.hz * dt; }
+    if (Array.isArray(v)) { if (!o) o = this.osc[name] = { amp: 0, a: 0, p: 0 }; if (!o.want && Math.abs(o.amp) < 0.2 * Math.abs(v[1])) o.a = 0; o.want = v[1] * (this.calm && v[2] > 2 ? 0.2 : 1); o.a += TAU * v[2] * dt; o.p = v[3] || 0; o.hz = v[2]; v = v[0]; } else if (o) { o.want = 0; o.a += TAU * o.hz * dt; }
     if (o) o.amp += (o.want - o.amp) * Math.min(1, dt * 14);
     s.t = v + live;
   }
@@ -157,7 +157,7 @@ class Pixel {
     for (const k in m.set) { this.pose[k] = m.set[k]; const at = k.indexOf('.'); if (at > 0 && this.pose[k.slice(0, at)] === null) delete this.pose[k.slice(0, at)]; if (m.set[k] === null) for (const n in this.pose) if (n.startsWith(k + '.')) delete this.pose[n]; }
     if (m.feel) { this.clipFeel = m.feel; this.tune(); }
     const o = m.once; if (o.jolt) this.jolt(o.jolt[0], o.jolt[1]); if (o.air) this.air = true; if (o.tour && !this.calm) this.turns += o.tour; if (o.roule) this.rolls += o.roule;
-    if (o.coupe) for (const k in o.coupe) { if (k === 'mains') { this.snap = true; continue; } const q = this.s[k]; q.x = q.t = o.coupe[k]; q.v = 0; if (k === 'x' || k === 'y') this.was[k] = q.x; }
+    if (o.coupe) for (const k in o.coupe) { if (k === 'mains') { this.snap = true; continue; } const q = this.s[k]; q.x = q.t = o.coupe[k] + (k === 'yaw' ? YAW + this.turns * TAU : k === 'pitch' ? PITCH : k === 'roll' ? this.rolls * TAU : 0); q.v = 0; if (k === 'x' || k === 'y') this.was[k] = q.x; }
     if (o.pousse) for (const k in o.pousse) this.s[k].v += o.pousse[k]; if (o.minois && this.name !== 'dodo') { this.minois = o.minois[0]; this.minoisEnd = this.time + o.minois[1]; }
     if (o.monde) this.live2d(o.monde === '2d' ? 1 : 0); for (const [fx, args] of m.fx) fx(this, ...args);
   }
@@ -185,8 +185,8 @@ class Pixel {
     }
     const stop = !!this.pose.gel, still = stop || !!this.pose.raide, dt = stop ? 0 : real; if (!still) this.life += real; const l = this.life;      // two clocks: the one of the animation never stops; the one of what he does without thinking (he breathes, he bobs) does when he holds his breath
     // what he does by himself: he blinks, looks around, lets a cube go
-    if (still) this.blinkAt = Math.max(this.blinkAt, t + 0.4);
-    if (t > this.blinkAt) { s.open.t = 0; if (t > this.blinkAt + 0.09) { s.open.t = 1; this.blinkAt = t + rnd(2.2, 5.5); } }
+    if (still || this.pose['oeilg.on'] || this.pose['oeild.on']) { this.blinkAt = Math.max(this.blinkAt, t + 0.8); if (this.shut) { this.shut = false; s.open.t = 1; } }      // never while an animation is using his eyes
+    if (t > this.blinkAt) { s.open.t = 0; this.shut = true; if (t > this.blinkAt + 0.09) { s.open.t = 1; this.shut = false; this.blinkAt = t + rnd(2.2, 5.5); } }
     if (!this.drag && t > this.glanceAt && live && !still) { this.glance = [rnd(-0.8, 0.8), rnd(-0.3, 0.3), t + 0.9]; this.glanceAt = t + rnd(2.5, 6); }
     if (this.glance && t > this.glance[2]) this.glance = null;
     if (B.spit[1] && live && !still && !flat && t > this.spitAt) { const pick = this.body.E[Math.floor(rnd(0, this.body.E.length))]; if (pick.len > 0.9) this.cubes.spit(pick); this.spitAt = t + rnd(B.spit[0], B.spit[1]); }
@@ -252,7 +252,8 @@ class Pixel {
   handGoal(h, t, live, going, vx, bob, dt) {
     const p = this.pose, m = this.moods[this.name].pose, off = p[h.key] === null, N = CHANNELS[h.key], osc = this.osc, slow = this.calm;
     const get = (n) => { const k = N[n]; let v = off ? undefined : p[k]; if (v === undefined) v = m[k]; return v === undefined ? HAND1[n] : v; };
-    const wave = (n, v, i = '') => { if (!Array.isArray(v)) return v; const key = N[n] + i, o = osc[key] || (osc[key] = { a: 0 }); o.a += TAU * v[2] * dt; return v[0] + v[1] * (slow && v[2] > 2 ? 0.2 : 1) * Math.sin(o.a + (v[3] || 0)); };
+    const wave = (n, v, i = '') => { if (!Array.isArray(v)) return v; const key = N[n] + i, o = osc[key] || (osc[key] = { a: 0, at: 0 }); if (this.time - o.at > 0.3) o.a = 0; o.at = this.time; o.a += TAU * v[2] * dt;      // a wave always starts from the middle, so that an animation is the same each time
+      return v[0] + v[1] * (slow && v[2] > 2 ? 0.2 : 1) * Math.sin(o.a + (v[3] || 0)); };
     const out = get('out'), away = out !== null, rel = get('rel'), x = away ? (rel ? h.home[0] : J.axis) + h.side * wave('out', out) : h.home[0]; let y = away ? wave('up', get('up')) + (rel ? h.home[1] : 0) : h.home[1], z = (away ? wave('front', get('front')) : 0) + h.home[2];
     const fixe = get('fixe'); h.fix += ((fixe ? 1 : 0) - h.fix) * Math.min(1, dt * 24);
     if (!away) y += live * Math.sin(t * 2.1 * bob + (h.side > 0 ? 2.2 : 0.6)) * 0.55;
@@ -278,7 +279,8 @@ class Pixel {
     const small = (1 - 0.35 * flat) * Math.min(1.25, size); for (const h of this.hands) h.place(g.quaternion, mix((1 - clamp(sq, -0.3, 0.4) * 0.2) * small, 1, h.fix), mix((1 + clamp(sq, -0.3, 0.4) * 0.4) * small, 1, h.fix), this.calm, still); if (inside) return;
     const e = g.matrixWorld.elements; this.skins.mute.value = sm(0.5, 0.78, -e[8] / g.scale.z);
     const f = this.skins.flood, tint = TINTS[this.ask('teinte')]; if (tint) { f.skin.value.set(...tint[0]); f.rim.value.set(...tint[1]); } const fl = this.now('flood'); f.at.value.set(fl > 0.004 ? mix(Y0 - 1.5, Y1 + 3, fl) : -60, this.time * 5 % TAU);
-    const high = clamp((g.position.y + 2) / 30, -0.1, 1), dark = this.now('ombre'), w = 34 * (1 - high * 0.4) * (0.4 + 0.6 * size) * (1 + flat * 0.5) * Math.max(0.05, dark), sh = this.shadow; sh.position.x = g.position.x + VIEW.cx; sh.scale.set(w, w * 0.13, 1); sh.material.opacity = Math.min(1, (sh.material.userData.alpha || 0.4) * (1 - high * 0.6) * sm(0.03, 0.25, size) * (this.body.group.visible ? 1 : 0.4) * clamp(0.4 + 0.6 * dark, 0, 1.6));
+    const turn = g.rotation.y, thin = Math.min(1.1, (Math.abs(Math.cos(turn)) * wide + 0.13 * Math.abs(Math.sin(turn))) / 0.961);      // seen from the side, or squeezed, he makes less shadow
+    const high = clamp((g.position.y + 2) / 30, -0.1, 1), dark = this.now('ombre'), w = 34 * thin * (1 - high * 0.4) * (0.4 + 0.6 * size) * (1 + flat * 0.5) * Math.max(0.05, dark), sh = this.shadow; sh.visible = dark > 0.02; sh.position.x = g.position.x + VIEW.cx; sh.scale.set(w, w * 0.13, 1); sh.material.opacity = Math.min(1, (sh.material.userData.alpha || 0.4) * (1 - high * 0.6) * sm(0.03, 0.25, size) * (this.body.group.visible ? 1 : 0.4) * clamp(0.4 + 0.6 * dark, 0, 1.6));
     const zoom = Math.max(0.3, this.now('zoom')) * (this.ecran ? mix(1, this.ecran.fit, sm(0, 0.3, s.ecran.x)) : 1), shake = calmShake(this), c = this.camera, q = this.time; if (Math.abs(c.zoom - zoom) > 1e-4) { c.zoom = zoom; c.updateProjectionMatrix(); } c.position.x = VIEW.cx + this.now('camx') + shake * Math.sin(q * 71); c.position.y = VIEW.cy + this.now('camy') + shake * Math.cos(q * 57 + 1);
   }
   /** A hand holds the tip of his curl: how far must it be pulled to follow the hand? Let go, it springs back by itself. */

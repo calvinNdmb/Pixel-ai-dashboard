@@ -16,7 +16,7 @@ const compter = (...l) => ({ len: l.map((v) => 1.12 * v || 1), curl: l.map((v, k
 /** A finger springs out of the fist: he bends, hops, and its number flies. */
 const nombre = (t, bouche, turn, cube, long, court) => [[t - 0.12, '~vif', { squash: -0.12 }, { g: { up: -0.6 } }], [t, '~sec', { squash: 0.1, y: 1.2 }, bouche, cube, { g: { up: 2.6, turn, ...compter(...long) } }], [t + 0.1, '~elastique', { squash: 0, y: 0 }, { g: { up: 1, ...compter(...court) } }]];
 const tire = (l) => ({ g: compter(1, 1, l, 0), d: { la: [-10.6, 5.12 * l + 6.4, 5] } });      // his other hand pulls the third finger like chewing gum: how long it is
-Object.assign(P3.FX, {
+P3.effets({
   /** Air that leaks out of the wrist of a glove: "g" or "d". */
   fuite: (P, main = 'd', seconds = 1) => {
     const h = gant(P, main), speed = [0, 0, 0], from = () => { const a = P.inHand(h, 0, 0, 0).clone(), b = P.inHand(h, 0, -2.6, 0).clone(); b.clone().sub(a).setLength(22).toArray(speed); return b; };
@@ -42,11 +42,11 @@ Object.assign(P3.FX, {
     } });
   },
 });
-Object.assign(P3.ANIMATIONS, {
+P3.animations({
   /** He blows into his thumb like into a balloon: the glove grows, he shrinks. A giant thumb up, until it lets go of its air. */
   pouce: { nom: 'Pouce', groupe: 'gestes', temps: [
     [0, '~vif', { yaw: 1.3, x: -4, lookX: 1, tip: 0.12 }, 'yeux:mefiants', 'bouche:coin', { d: { la: [9, 1, 5], vers: 'dehors', palm: 'avant', doigts: 'pouce', size: 1.15 } }],
-    [0.06, { coupe: { yaw: YAW + 0.95 } }],      // a cut, here and on the way back: between 0.68 and 0.86, his front shines like a mirror
+    [0.06, { coupe: { yaw: 0.95 } }],      // a cut, here and on the way back: between 0.68 and 0.86, his front shines like a mirror
     [0.42, 'yeux:serres', 'bouche:bisou', souffle(1, 1.15), { d: { vers: 'haut', len: [1.7, 1, 1, 1] }, tip: 0, lookX: 0 }],
     [0.54, souffle(1, 1.15, 0.8), { flow: -6 }],
     [0.74, '~elastique', souffle(0.88, 1.7), { pousse: { squash: -3 } }], [0.92, '~vif', souffle(0.88, 1.7, 0.8)],
@@ -57,7 +57,7 @@ Object.assign(P3.ANIMATIONS, {
     [2.0, 'oeild:heureux', 'fx:signal:d:0:★:0.9:or:4', { d: { size: [3.3, 0.05, 7], turn: [0, 0.03, 1.6] } }],
     [2.8, 'bouche:ronde', 'yeux:grands', { lookX: 1.6, lean: 0 }, { d: { out: [9.8, 0.35, 13], turn: 0 } }, 'fx:fuite:d:1.1'],
     [2.98, { size: 0.68 }], [3.15, '~sec', { size: 0.78, x: -6, y: -4 }, { d: { la: [13, 17, 4], size: 2.4, vers: [0.2, 1, 0] } }],
-    [3.24, { coupe: { yaw: YAW + 0.5 }, yaw: 0.3 }],
+    [3.24, { coupe: { yaw: 0.5 }, yaw: 0.3 }],
     [3.3, { size: 0.92, x: -3, y: -1, lookX: 0, lookY: -1.4 }, 'g:repos', { d: { la: [-12, 20, 4], size: 1.8, vers: [-1, 0.2, 0] } }],
     [3.45, { size: 1.08, x: 0, y: 0, lookX: -1.6 }, { d: { la: [-15.5, -3, 4], size: 1.5, vers: [-0.3, -1, 0] } }],
     [3.6, { size: 1, lookX: 0, lookY: 1.4 }, { d: { la: [-2, -20, 4], size: 1.3, vers: [1, -0.6, 0] } }, 'fx:aspire:bouche:0.35'],

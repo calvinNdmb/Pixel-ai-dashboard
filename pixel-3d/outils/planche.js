@@ -14,12 +14,12 @@ for (let i = 0; i < args.length; i++) { if (!args[i].startsWith('--')) free.push
   await page.evaluate((o) => {
     const p = window.pixel, r = p.renderer, draw = r.render.bind(r), [x, y, half] = (o.vue || '').split(',').map(Number); p.busy = () => true; p.pastime = () => { p.boredAt = 1e9; };
     r.render = (...a) => { if (!window.__draw) return; if (half) { const c = p.camera; c.zoom = 25.08 / half; c.position.x = x; c.position.y = y; c.updateProjectionMatrix(); } draw(...a); };      // only the pictures that are kept are drawn
-    if (o.ombre) document.body.style.filter = 'brightness(0)'; if (o.decor) { p.decor(o.decor); document.body.classList.toggle('appli', o.decor === 'appli'); } if (o.ressort) p.feel(o.ressort); if (o.humeur) p.mood(o.humeur); if (o.ecran) { p.cut(1); p.only2d = true; }
+    if (o.ombre) for (const c of document.querySelectorAll('canvas')) c.style.filter = 'brightness(0)'; if (o.decor) { p.decor(o.decor); document.body.classList.toggle('appli', o.decor === 'appli'); } if (o.ressort) p.feel(o.ressort); if (o.humeur) p.mood(o.humeur); if (o.ecran) { p.cut(1); p.only2d = true; }
   }, o);
   await k.tick(1.5);
   const length = await page.evaluate(([name, pose]) => { const p = window.pixel; if (pose) { const c = window.P3.readAnimation('pose', { temps: [[0, ...JSON.parse(pose)], [99, null]] }); p.stop(); p.act(c.list[0]); return 1; } return name === 'repos' ? 3 : p.play(name); }, [name, o.pose || '']);
-  const times = o.temps ? o.temps.split(',').map(Number) : o.pose ? [1] : Array.from({ length: 12 }, (_, i) => +((i + 0.5) * (length + 0.4) / 12).toFixed(2)), shots = []; let at = 0;
-  for (const t of times) { await k.tick(Math.max(1 / 60, t - at - 1 / 60)); await page.evaluate(() => { window.__draw = true; window.__tick(1 / 60); window.__draw = false; }); at = t; shots.push([o.pose ? 'pose' : t.toFixed(2), (await page.screenshot()).toString('base64')]); }
+  const times = o.temps ? o.temps.split(',').map(Number) : o.pose ? [1] : Array.from({ length: 12 }, (_, i) => +((i + 0.5) * (length + 0.4) / 12).toFixed(2)), shots = []; let at = 0, done = 0;
+  for (const t of times) { const to = Math.max(done + 1, Math.round(t * 60)); if (to - done > 1) await k.tick((to - done - 1) / 60); done = to; at = t; shots.push([o.pose ? 'pose' : t.toFixed(2), await k.picture()]); }
   let left = []; if (!o.pose && name !== 'repos') { await k.tick(Math.max(0, length - at) + 2.5); left = await page.evaluate(LEFT); }
   const cols = +(o.colonnes || Math.min(6, shots.length)), sheet = await k.browser.newPage({ viewport: { width: cols * w, height: 100 } });
   await sheet.setContent(`<style>body{margin:0;display:grid;grid-template-columns:repeat(${cols},${w}px);font:15px sans-serif}div{position:relative}img{width:100%;display:block}b{position:absolute;left:4px;top:4px;background:#fff;padding:1px 5px}</style>` + shots.map(([label, b]) => `<div><img src="data:image/png;base64,${b}"><b>${label}</b></div>`).join(''));
