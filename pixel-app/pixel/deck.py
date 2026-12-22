@@ -6,6 +6,7 @@ With « Cartes » on Pixel's screen, every card has its key (pixel/touches.py). 
 import asyncio
 import logging
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from . import touches
@@ -85,6 +86,11 @@ class Deck:
 
     async def press(self, key):
         s = self.hub.s
+        if "sys" in s:                              # a key is someone there (his page counts it), and it lights a dark screen
+            s["sys"]["touche"] = int(time.time() * 1000)
+            self.hub.mark()
+            if s["sys"].get("noir"):
+                await self.hub.dispatch("sys.ecran", {"on": True})
         ring = s.get("reveil", {}).get("ring")
         if ring:
             if key in ALARM_KEYS:

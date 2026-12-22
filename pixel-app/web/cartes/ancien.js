@@ -1,6 +1,7 @@
 /* L'ancienne interface (/ancien) dans un cadre plein écran, pour ce que les cartes ne savent pas montrer. Chargée à ce moment-là, retirée ensuite.
      Ancien.ouvrir()            l'ancienne page ;  Ancien.ouvrir('photo') : un de ses panneaux (caractere, habitudes, photo, souvenirs, album, amis : téléphone et web)
      Ancien.fermer()            comme la croix ;   Ancien.ouvert ;   Ancien.change = fn : appelée quand elle s'ouvre ou se ferme
+     Ancien.seul                elle s'est ouverte toute seule ;   Ancien.touche = fn : appelée quand on la touche
    Sur le Pi elle s'ouvre et se ferme toute seule (voir raisons()). Fermée à la main, elle ne revient pas pour la même chose. Sans Pi (local) : rien. */
 (() => {
   const PANNEAUX = { caractere: '.car-sheet', habitudes: '.hab-sheet', photo: '#exos', souvenirs: '#souv', album: '#souv', amis: '#amis' };      // où chacun s'ouvre (web/app.js, SHEETS)
@@ -35,6 +36,8 @@
     let w; try { w = f.contentWindow; if (!w || !/^\/ancien/.test(w.location.pathname) || w.__museau) return; w.__museau = true; } catch { return; }
     /* un téléphone couché fait de l'ancienne page un « Pixel de poche », qui n'ouvre aucun panneau (poche.js, MQ.land) : quand on vient pour un panneau, elle se croit debout */
     if (panneau) { const mm = w.matchMedia.bind(w); w.matchMedia = q => mm(q === '(orientation: landscape)' ? 'not all' : q); }
+    /* un doigt dans le cadre compte aussi (noir.js) */
+    for (const e of ['pointerdown', 'keydown']) w.addEventListener(e, () => window.Ancien.touche?.(), true);
     const P = w.WebSocket && w.WebSocket.prototype, envoie = P && P.send;
     if (envoie) P.send = function (d) { if (typeof d === 'string' && d.includes('"kiosk.ready"')) return; return envoie.call(this, d); };
     if (!window.ReactNativeWebView) return;
@@ -94,6 +97,6 @@
     if (ici() === 'pi' && l.some(k => k.startsWith('ecran:'))) window.Pont?.agir('screen.show', { screen: 'visage' });
     return true;
   }
-  window.Ancien = { ouvrir, fermer, change: null, get ouvert() { return !!boite; } };
+  window.Ancien = { ouvrir, fermer, change: null, touche: null, get ouvert() { return !!boite; }, get seul() { return !!boite && seul; } };
   if (window.Pont && Pont.ecoute) { Pont.ecoute(['cast', 'airplay', 'amis', 'screen'], () => juger()); if (Pont.S) juger(); }
 })();

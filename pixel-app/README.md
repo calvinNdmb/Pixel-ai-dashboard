@@ -23,6 +23,7 @@ L'écran du Pi, le téléphone et l'appli Android s'ouvrent sur **« Cartes »**
 La roue en haut du menu ouvre **Réglages** : lumière, son, six thèmes de couleurs, Wi-Fi, le QR code du téléphone, éteindre. Toucher la météo de l'accueil montre les prochaines heures et les 4 jours.
 
 - **Au bon moment.** La carte du dessus change avec l'heure : École le matin, Exos l'après-midi, Lumières le soir. Dix minutes avant ton bus, Pixel prend tout l'écran. Le soir, il s'endort et l'écran baisse ; le matin, on arrête le réveil en lui tapant dans la main.
+- **La nuit, l'écran du Pi s'éteint pour de vrai.** À partir de 21 h, après 10 minutes sans personne, Pixel s'endort et la lumière de l'écran se coupe. Elle revient 10 minutes avant le réveil du matin (sinon à son heure de lever). Elle revient aussi quand on touche l'écran (ce toucher ne presse rien), avec une touche du Stream Deck, quand le réveil sonne, quand un autre écran s'ouvre, ou tant qu'un minuteur tourne, qu'on lui parle ou qu'une photo ou une vidéo est montrée. **Écran noir**, dans Réglages, coupe la même lumière. Rien ne change sur le téléphone.
 - **Ses pièces** achètent des skins (60 à 100), des habits (40 à 300) et des thèmes (120 à 200). Les exos, les repas, les jeux, le minuteur et le cadeau du jour en rapportent. Le Pi les garde dans `boutique.json` et `cartes.json`, et tous les appareils se suivent.
 - **Son clavier** (le Stream Deck) a une touche par carte, et une touche **Veille** : voir [Le Stream Deck](#le-stream-deck).
 - **Une photo, une vidéo, un écran partagé ou Codex** s'affichent toujours, avec l'interface d'avant, qui se referme quand c'est fini.
@@ -299,7 +300,7 @@ C'est le clavier de Pixel. Avec « Cartes » :
 
 - **Rangées 1 et 2 :** l'accueil et ses neuf cartes, avec leurs dessins et leurs couleurs, dans le thème choisi. La carte ouverte a un cadre.
 - **Rangée 3 :** quatre actions sur la carte ouverte (*Danse* ou *Câlin* à l'accueil, *Tout éteindre* sur Lumières, *+5 min* sur Minuteur, *Micro* sur Parler…), puis **Veille**, toujours en bas à droite.
-- **En veille, il s'éteint complètement.** C'est pareil avec **Écran noir** et quand Pixel s'endort tout seul le soir. N'importe quelle touche réveille Pixel, sans rien ouvrir d'autre. Quand le réveil sonne, ses deux touches se rallument.
+- **En veille, il s'éteint complètement.** C'est pareil avec **Écran noir** et quand Pixel s'endort tout seul le soir. N'importe quelle touche réveille Pixel, sans rien ouvrir d'autre, et rallume l'écran s'il s'est éteint la nuit. Quand le réveil sonne, ses deux touches se rallument.
 
 Les dessins et les couleurs viennent de `web/cartes` : après un changement de thème ou d'icône, lance `node tools/touches.js`.
 
@@ -1141,6 +1142,8 @@ node tests/test_quiz.js              # les quiz sur mesure du Pixel du télépho
 python3 tests/test_quiz.py           # les quiz sur mesure, le budget, Haiku, les touches du Stream Deck (une fausse API)
 python3 tests/test_borne.py          # son propre Wi-Fi (un faux NetworkManager)
 python3 tests/test_touches.py        # une touche par carte, la veille, les six thèmes (un faux Stream Deck ; IMAGE_TOUCHES=fichier.png pour les voir)
+python3 tests/test_ecran_noir.py     # la lumière de l'écran éteinte pour de vrai, sur une fausse dalle : démarrage, réveil, touche, arrêt
+node tests/test_cartes_noir.js       # la nuit sur le Pi : quand l'écran s'éteint, ce qui le rallume, « Écran noir »
 python3 tests/test_boutique.py       # son propre serveur de démo sur le port 8176 (BOUTIQUE_PY_PORT=… pour un autre)
 node tests/test_boutique.js          # port 8177 (BOUTIQUE_PORT=… pour un autre) ; --shots DOSSIER pour les captures
 python3 tests/test_problemes.py      # les problèmes écrits à l'avance par Haiku : les calculs refaits, la réserve (une fausse API)

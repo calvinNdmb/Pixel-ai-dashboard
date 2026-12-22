@@ -2,6 +2,7 @@
    Le code pour relier un téléphone, un texte, une photo ou un GIF, un lien, le code TV de YouTube (S.cast) ; son code d'ami (S.amis) ; et le code à scanner
    de son propre Wi-Fi quand il n'a pas de réseau (S.wifi.borne, pixel/borne.py). Les vidéos, le partage d'écran et AirPlay restent à l'ancienne page (ancien.js).
      Carton.wifi()         le code à scanner de son Wi-Fi (Réglages)
+     Carton.envoi          il montre quelque chose qu'on vient d'envoyer ou de demander (noir.js : l'écran se rallume), pas le code du Wi-Fi
      Carton.montre(cast)   ce cast-là est pour lui ;   Carton.ouvert ;   Carton.fermer()   comme son bouton
    Il s'ouvre et se referme tout seul. Fermé à la main, il ne revient pas pour la même chose. */
 window.Carton = Pont.ici !== 'pi' ? null : (() => {
@@ -10,7 +11,7 @@ window.Carton = Pont.ici !== 'pi' ? null : (() => {
   const s = document.createElement('section'); s.id = 'carton'; s.className = 'non'; s.setAttribute('role', 'dialog');
   s.innerHTML = '<div class="photo"></div><div class="dit"></div><div class="grandface"></div><button class="fin"></button>'; $('#alerte').after(s);
   const v = troisD.poser($('.grandface', s), { ombre: () => Themes.ombre(COUL(s.dataset.coul || 'reglages')) });
-  let cle = '', la = null, avant = null, horloge = 0, fin = 0, sorti = '';      // sorti : le Wi-Fi fermé à la main, jusqu'à ce qu'il se rouvre
+  let cle = '', la = null, avant = null, horloge = 0, fin = 0, sorti = '';      // sorti : le code du Wi-Fi fermé à la main ; il attend qu'on le redemande, ou la prochaine panne
   const ecartes = new Set();
 
   const el = (nom, classe, texte) => { const e = document.createElement(nom); e.className = classe; if (texte != null) e.textContent = texte; return e; };
@@ -36,7 +37,7 @@ window.Carton = Pont.ici !== 'pi' ? null : (() => {
       if (j.state !== 'ok') { if (j.state !== 'connecting') fin ||= t + 15000; if (!fin || t < fin) return { cle: 'relie:' + j.id, genre: 'wifi', coul: 'reglages', anim: 'reglages-cherche', job: la.job, dit: () => [el('p', 'mot', `Je rejoins « ${j.ssid} »…`)] }; }      // raté : son Wi-Fi revient dans un instant
       else { fin ||= t + 4000; if (t < fin) return { cle: 'ok:' + j.id, genre: 'wifi', coul: 'jeux', anim: 'succes', bouton: 'Super', job: la.job, dit: () => [el('p', 'mot', `Connecté à « ${j.ssid} » !`)] }; }
     }
-    if (!b) sorti = ''; else if (sorti !== b.ssid && !(b.auto && $('#nuit').classList.contains('on'))) {
+    if (w.online) sorti = ''; if (b && sorti !== b.ssid && !(b.auto && $('#nuit').classList.contains('on'))) {
       const rate = la?.genre === 'wifi' && j && j.id !== la.job && !['ok', 'connecting'].includes(j.state);
       return { cle: 'wifi:' + (rate ? j.id : b.ssid), genre: 'wifi', coul: 'reglages', anim: rate ? 'confus' : 'notification', bouton: b.auto ? 'Plus tard' : 'Fermer', job: rate ? j.id : la?.genre === 'wifi' ? la.job : j?.id,
         stop: () => { sorti = b.ssid; if (!b.auto) Pont.agir('borne.fermer'); },
@@ -78,5 +79,5 @@ window.Carton = Pont.ici !== 'pi' ? null : (() => {
   document.fonts?.ready.then(ajuster); Kit.surFormat(ajuster);
   /** Réglages, « Avec l’appli » : son Wi-Fi s'ouvre, et son code avec. */
   const wifi = () => { sorti = ''; juger(); return Pont.agir('borne.ouvrir'); };
-  return { montre, fermer, wifi, get ouvert() { return !!la; } };
+  return { montre, fermer, wifi, get envoi() { return !!la && la.genre !== 'wifi'; }, get ouvert() { return !!la; } };
 })();

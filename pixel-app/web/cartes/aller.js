@@ -77,7 +77,7 @@ let ditCarte = ''; function direCarte(ecran) { if (Pont.ici === 'pi' && Pont.S.s
 Pont.liaison(la => { const e = $('.ecran.on:not(#alerte)')?.id; if (la && ditCarte) { ditCarte = ''; direCarte($('.eteint') ? 'noir' : e === 'table' ? etat : e || 'accueil'); } });      // le serveur a redémarré : il ne sait plus
 Pont.ecoute(['cartes'], (S, avant) => {
   const o = S.cartes.ouvre, la = $('.ecran.on:not(#alerte)')?.id; if (Pont.ici !== 'pi' || !avant.server_now || !o || o.id === avant.cartes?.ouvre?.id || la === 'reveil') return;
-  $('.eteint')?.click(); window.Ancien?.fermer?.(); if (la === o.ecran || (o.ecran === 'accueil' && la === 'table' && etat === 'accueil' && !alerte.classList.contains('on'))) return direEcran(o.ecran);
+  noir?.rallumer(); $('.eteint')?.click(); window.Ancien?.fermer?.(); if (la === o.ecran || (o.ecran === 'accueil' && la === 'table' && etat === 'accueil' && !alerte.classList.contains('on'))) return direEcran(o.ecran);
   if (la === 'nuit' && o.ecran === 'accueil') premiere = true; if (o.ecran !== 'nuit') return ouvrirNet(o.ecran);
   vols++; enVol = false; $$('.vol').forEach(v => v.remove()); dormir();
 });
@@ -88,8 +88,8 @@ function direEcran(ecran) {
 }
 Pont.ecoute(['screen'], (S, avant) => {
   dits = dits.filter(d => Date.now() - d.t < 4000); const i = dits.findIndex(d => d.v === S.screen); if (i >= 0) { dits.splice(0, i + 1); return; }
-  const v = ECRAN_DE[S.screen], la = $('.ecran.on:not(#alerte)')?.id; if (Pont.ici !== 'pi' || !avant.server_now || !v || enVol || la === 'reveil' || la === v || (v === 'accueil' && (la === 'table' || la === 'parler'))) return;
-  if ((exoNeuf(S, avant) || jeuNeuf(S, avant)) && !demandeIci()) return; Kit.aller(v);      // un exo ou un jeu commencé sur un téléphone : le Pi garde son écran (et la chambre reste dans le noir)
+  const v = ECRAN_DE[S.screen], la = $('.ecran.on:not(#alerte)')?.id; if (Pont.ici !== 'pi' || !avant.server_now || !v || enVol || la === 'reveil' || noir?.reprise || la === v || (v === 'accueil' && (la === 'table' || la === 'parler'))) return;
+  if ((exoNeuf(S, avant) || jeuNeuf(S, avant)) && !demandeIci()) return; noir?.rallumer(); Kit.aller(v);      // un exo ou un jeu commencé sur un téléphone : le Pi garde son écran (et la chambre reste dans le noir)
 });
 /* un exo ou un jeu demandé autrement qu'au doigt (la voix, un mot tapé, Claude) : son écran s'ouvre, là où on l'a demandé. Écouté après « screen », que le serveur change en même temps */
 const demandeIci = () => performance.now() - Pont.demande < 60000;
@@ -97,7 +97,7 @@ if (Pont.ici === 'pi') Pont.ecoute(['voix'], (S, avant) => { if (avant.server_no
 const exoNeuf = (S, avant) => { const c = S.exos?.cur; return !!c && c.etat === 'question' && (c.i || 1) === 1 && c.id !== avant.exos?.cur?.id; };
 const jeuNeuf = (S, avant) => { const p = S.habitudes?.partie; return !!p && p.etat === 'joue' && p.id !== avant.habitudes?.partie?.id; };
 const peutOuvrir = avant => { const la = $('.ecran.on:not(#alerte)'); return !!avant.server_now && !!la && !alerte.classList.contains('on') && !['nuit', 'reveil'].includes(la.id) && !(la.id === 'jeux' && la.dataset.jeu) && !window.Ancien?.ouvert; };      // une partie en cours n'est jamais coupée
-const ouvrirNet = ecran => { vols++; enVol = false; $$('.vol').forEach(v => v.remove()); Kit.aller(ecran); };
+const ouvrirNet = ecran => { noir?.rallumer(); vols++; enVol = false; $$('.vol').forEach(v => v.remove()); Kit.aller(ecran); };
 Pont.ecoute(['exos'], (S, avant) => {
   if (!exoNeuf(S, avant) || !peutOuvrir(avant) || $('#exo').classList.contains('on') || performance.now() - ex.lance < 4000) return;      // lance : demandé ici puis quitté aussitôt, il ne se rouvre pas
   if (demandeIci() || (Pont.ici === 'pi' && etat === 'accueil' && table.classList.contains('on'))) ouvrirNet('exo');      // le Pi à l'accueil montre aussi celui d'un téléphone (un exercice photographié…)

@@ -4,7 +4,7 @@
   const { $, $$ } = T;
   const etat = { lumiere: 100, son: 60 }, MINI = { lumiere: 30, son: 0 };     // 30 % : le plus bas que Pixel accepte (sys.bright)
   const pi = T.ici === 'pi', local = T.ici === 'local', dansAppli = local || T.ici === 'telephone';
-  let v = null, vue = 'tout', essai = 0, noir = null, page = 0, saisie = null, dessine = '', suivi = null;
+  let v = null, vue = 'tout', essai = 0, voile = null, page = 0, saisie = null, dessine = '', suivi = null;
   const tenu = {}, attente = {};        // la barre sous le doigt ; la valeur envoyée que Pixel n'a pas encore confirmée
   const PERDU = () => T.annoncer('Pixel ne répond pas.');
   /* ---------- lui ---------- */
@@ -188,8 +188,8 @@
 
   /* ---------- éteindre : l'écran se ferme comme une vieille télé ; on le touche, il se rallume ---------- */
   function eteindre(mode) {
-    if (noir) return; const e = noir = document.createElement('button'); e.className = 'eteint'; e.setAttribute('aria-label', 'Rallumer'); e.innerHTML = '<i class="haut"></i><i class="bas"></i><i class="trait"></i><span class="points">' + '<i></i>'.repeat(5) + '</span><span class="mot">Touche l’écran</span>'; document.body.append(e); T.clavier('noir');
-    const ferme = () => { if (noir !== e) return; e.classList.add('noir'); if (mode === 'demarre') { e.classList.add('demarre'); T.apres(T.calme ? 600 : 2100, () => e.onclick = () => rallumer(e)); } else { if (mode === 'attend') T.apres(1400, () => e.classList.add('attend')); e.onclick = () => rallumer(e); } };
+    if (voile) return; const e = voile = document.createElement('button'); e.className = 'eteint'; e.setAttribute('aria-label', 'Rallumer'); e.innerHTML = '<i class="haut"></i><i class="bas"></i><i class="trait"></i><span class="points">' + '<i></i>'.repeat(5) + '</span><span class="mot">Touche l’écran</span>'; document.body.append(e); T.clavier('noir');
+    const ferme = () => { if (voile !== e) return; e.classList.add('noir'); if (mode === 'noir') noir?.voiler(true); if (mode === 'demarre') { e.classList.add('demarre'); T.apres(T.calme ? 600 : 2100, () => e.onclick = () => rallumer(e)); } else { if (mode === 'attend') T.apres(1400, () => e.classList.add('attend')); e.onclick = () => rallumer(e); } };
     if (T.calme) return ferme();
     if (mode !== 'noir') v.joue('reglages-bye');
     T.apres(mode === 'noir' ? 0 : 1300, () => { const o = { duration: 260, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' };
@@ -197,7 +197,7 @@
       $('.trait', e).animate([{ transform: 'scaleX(1)', opacity: 0 }, { transform: 'scaleX(1)', opacity: 1, offset: .45 }, { transform: 'scaleX(.01)', opacity: 1, offset: .9 }, { transform: 'scaleX(0)', opacity: 0 }], { duration: 560, easing: 'ease-in', fill: 'both' }); T.apres(600, ferme); });
   }
   function rallumer(e) {
-    if (noir !== e) return; noir = null; T.clavier('reglages'); e.onclick = null; e.classList.remove('noir', 'demarre', 'attend'); montrer('tout', true); if (T.calme) return e.remove();
+    if (voile !== e) return; voile = null; noir?.voiler(false); T.clavier('reglages'); e.onclick = null; e.classList.remove('noir', 'demarre', 'attend'); montrer('tout', true); if (T.calme) return e.remove();
     const o = { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' };
     $('.haut', e).animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], o); $('.bas', e).animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], o).onfinish = () => e.remove();
   }
@@ -312,7 +312,7 @@
       }
       relire(); this.theme(); peindre(); montrer('tout'); joue('salut');
     },
-    sortir() { essai++; suivi = null; fermerClavier(); v.humeur(null); if (noir) { noir.remove(); noir = null; } },
+    sortir() { essai++; suivi = null; fermerClavier(); v.humeur(null); if (voile) { voile.remove(); voile = null; noir?.voiler(false); } },
     retour() { if (saisie) { fermerClavier(); return true; } if (vue === 'tout') return false; const de = vue; montrer('tout', true); if (de === 'arret') joue('succes'); else v.repos(); return true; },
     format() { if (vue !== 'tout') $$('.derriere .entre').forEach(b => b.classList.remove('entre')); },
     /* le code à scanner et les barres prennent l'encre et l'ivoire du thème, dans le bon sens */

@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import secrets
+import signal
 import socket
 import time
 import tomllib
@@ -244,6 +245,12 @@ async def serve(args, cfg, datadir, token):
     weather = Weather(hub, cfg.get("weather", {}))
     agenda = Agenda(hub, cfg.get("agenda", {}))
     system = System(hub)
+
+    def stop(signum, frame):             # systemd stops him (SIGTERM): the screen's light back first, then he ends as before
+        system.close()
+        signal.signal(signum, signal.SIG_DFL)
+        os.kill(os.getpid(), signum)
+    signal.signal(signal.SIGTERM, stop)
     wf = optional(hub, "wifi", wifi.setup, hub, cfg.get("wifi", {}))     # wifi.scan, wifi.connect; NetworkManager through nmcli
     ap = optional(hub, "borne", borne.setup, hub, wf, datadir, qr_rows, port, cfg.get("wifi", {})) if wf else None   # borne.*: his own Wi-Fi
     hub.budget = Budget(datadir / "budget.json", cfg.get("claude", {}))     # [claude] budget_eur: the month's ceiling with an API key
@@ -366,7 +373,10 @@ async def serve(args, cfg, datadir, token):
     log.info("Pixel prêt. Écran : http://localhost:%s/?kiosk=1   Téléphone : %s", port, url)
     hub.s["boot_at"] = 0
     hub.mark()
-    await asyncio.gather(*jobs)
+    try:
+        await asyncio.gather(*jobs)
+    finally:
+        system.close()                   # Ctrl+C
 
 
 def main():
