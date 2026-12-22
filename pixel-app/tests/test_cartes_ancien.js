@@ -60,6 +60,10 @@ let navigateur;
   const feuille = page.frameLocator('#ancien iframe').locator('.hab-sheet'); await feuille.waitFor({ state: 'visible', timeout: 8000 });
   await page.waitForTimeout(400); await page.evaluate(() => document.querySelector('#ancien iframe').contentWindow.PixelSheet.close()); await ouvert(false);
   console.log('ok  au téléphone : ouvrir(panneau), et le panneau refermé retire le cadre');
+  // l'ancienne page dit oui avant que son panneau existe (téléphone lent) : on redemande jusqu'à le voir
+  await page.evaluate(() => { Ancien.ouvrir('habitudes'); const f = document.querySelector('#ancien iframe'), t = setInterval(() => { const w = f.contentWindow, vrai = w && w.PixelPanel; if (!vrai || vrai.lent) return; clearInterval(t); let n = 0; w.PixelPanel = Object.assign(id => ++n < 4 ? true : vrai(id), { lent: true }); }, 1); });
+  await page.frameLocator('#ancien iframe').locator('.hab-sheet').waitFor({ state: 'visible', timeout: 12000 }); await page.waitForTimeout(400); await page.evaluate(() => document.querySelector('#ancien iframe').contentWindow.PixelSheet.close()); await ouvert(false);
+  console.log('ok  un panneau qui tarde finit par s’ouvrir');
 
   // couché et au doigt (l'appli Android l'est toujours), l'ancienne page deviendrait un Pixel de poche, sans panneaux
   const tel = await navigateur.newContext({ viewport: { width: 891, height: 411 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), couche = await tel.newPage();

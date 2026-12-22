@@ -3,7 +3,7 @@
      Ancien.fermer()            comme la croix ;   Ancien.ouvert ;   Ancien.change = fn : appelée quand elle s'ouvre ou se ferme
    Sur le Pi elle s'ouvre et se ferme toute seule (voir raisons()). Fermée à la main, elle ne revient pas pour la même chose. Sans Pi (local) : rien. */
 (() => {
-  const PANNEAUX = ['caractere', 'habitudes', 'photo', 'souvenirs', 'album', 'amis'];
+  const PANNEAUX = { caractere: '.car-sheet', habitudes: '.hab-sheet', photo: '#exos', souvenirs: '#souv', album: '#souv', amis: '#amis' };      // où chacun s'ouvre (web/app.js, SHEETS)
   const ici = () => (window.Pont && Pont.ici) || (new URLSearchParams(location.search).has('kiosk') ? 'pi' : 'web');
   const etat = () => (window.Pont && Pont.S) || {};
   const maintenant = () => (window.Pont && Pont.maintenant ? Pont.maintenant() : Date.now());
@@ -69,9 +69,13 @@
     f.src = adresse(); boite.append(f, x); document.body.append(boite); window.Ancien.change?.();
     const tot = setInterval(() => museler(f, panneau), 2); f.addEventListener('load', () => { museler(f, panneau); clearInterval(tot); }); setTimeout(() => clearInterval(tot), 15000);
     if (!panneau) return;
-    const debut = Date.now(); guette = setInterval(() => {      // PixelPanel dit oui dès que ses scripts sont là, parfois avant que le panneau existe : on attend la page entière
-      let ok = false; try { ok = f.contentWindow.location.pathname.startsWith('/ancien') && f.contentDocument.readyState === 'complete' && f.contentWindow.PixelPanel?.(panneau); } catch { /* pas encore */ }
-      if (ok || Date.now() - debut > 12000) { clearInterval(guette); guette = 0; }
+    /* PixelPanel dit oui dès que ses scripts sont là, parfois avant que le panneau existe : on attend la page entière, puis on regarde s'il est vraiment ouvert, et on redemande sinon */
+    const debut = Date.now(); let demande = false; guette = setInterval(() => {
+      let la = false; try {
+        const w = f.contentWindow, d = f.contentDocument, feuille = d.querySelector(PANNEAUX[panneau]); la = demande && !!feuille && !feuille.hidden && feuille.getClientRects().length > 0;
+        if (!la) demande = w.location.pathname.startsWith('/ancien') && d.readyState === 'complete' && !!w.PixelPanel?.(panneau);
+      } catch { /* pas encore */ }
+      if (la || Date.now() - debut > 12000) { clearInterval(guette); guette = 0; }
     }, 200);
   }
   function retirer() {
@@ -79,7 +83,7 @@
   }
   function ouvrir(quoi) {
     if (ici() === 'local') return false;
-    const panneau = PANNEAUX.includes(quoi) ? quoi : undefined;
+    const panneau = Object.hasOwn(PANNEAUX, quoi || '') ? quoi : undefined;
     if (boite) retirer();
     montrer(panneau); return true;
   }
