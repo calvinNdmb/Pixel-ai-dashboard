@@ -265,7 +265,7 @@ function Board({ plan, stop, edit, hours, direct, compact, stack }: {
       {!stop ? <View style={s.row}><Action label="Bus en direct (Île-de-France)" press={direct} /></View> : null}
       <View style={[s.row, s.center, stack && s.stack]}>
         <Text style={[s.muted, !stack && s.notice]}>Google reçoit les arrêts à l’ouverture de Maps.</Text>
-        <View style={!stack && s.notice}><Action label="Voir dans Google Maps" main press={() => openMaps(plan)} /></View>
+        <View style={[s.row, stack ? s.wide : s.notice]}><Action label="Voir dans Google Maps" main press={() => openMaps(plan)} /></View>
       </View>
     </View>
   );
@@ -416,5 +416,6 @@ const s = StyleSheet.create({
   chip: { ...pixelText, color: C.plastic, backgroundColor: C.desk, paddingVertical: 2, paddingHorizontal: 8, fontSize: 22 },
   active: { color: C.desk, backgroundColor: C.green },
   notice: { flex: 1 },
+  wide: { alignSelf: 'stretch' },      // in a row, a main button grows in width; straight in a column it filled the screen
   tight: { gap: 6 },
 });
