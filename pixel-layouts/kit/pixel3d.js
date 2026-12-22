@@ -4,7 +4,7 @@
      v.joue('succes');  v.part();  v.bouche();
    ombre, force: his shadow. tient: true, he holds something in front of him (the cards) when he does nothing. humeur: the mood he comes back to. image(px, unite): told after each picture.
    One page has one Pixel and one canvas: he goes to the box that calls him. He is not drawn at all when his box is hidden, once he has left (part),
-   or while "occupe" says that something heavier is moving. Load order: kit.js, then this file. */
+   or while "occupe" says that something heavier is moving. Load order: kit.js, then this file; accessoires.js too if he can wear something. */
 window.Kit.pixel3d = (o = {}) => {
   const base = window.Kit.pixel3d.base;
   const FICHIERS = ['three.min', 'solide', 'lumiere', 'corps', 'mains', 'visage', 'cubes', 'effets', 'poses', 'langage', 'animations', 'animations/gestes-a', 'animations/gestes-b', 'animations/gestes-c', 'animations/emotions-a', 'animations/emotions-b', 'animations/gags-a', 'animations/gags-b', 'animations/ecran', 'ecran', 'pixel'];
@@ -85,6 +85,9 @@ window.Kit.pixel3d = (o = {}) => {
   };
   let skin = o.skin && SKINS[o.skin] ? o.skin : 'violet';
   try { const garde = localStorage.getItem('pixel-skin'); if (SKINS[garde]) skin = garde; } catch { /* private page */ }
+  /* what he wears (accessoires.js): one thing at a time, kept from one visit to the next like his skin */
+  const HABITS = (window.Kit.accessoires || { LISTE: {} }).LISTE; let habit = null, garderobe = null; try { const g = localStorage.getItem('pixel-habit'); if (HABITS[g]) habit = g; } catch { /* private page */ }
+  function habillerDe(id) { habit = HABITS[id] ? id : null; try { habit ? localStorage.setItem('pixel-habit', habit) : localStorage.removeItem('pixel-habit'); } catch { /* private page */ } if (garderobe) garderobe.mettre(habit); }
   const lin = s => { const c = new window.THREE.Color(s.peau); return [c.r * s.vif, c.g * s.vif, c.b * s.vif]; };
   function peindre() { const u = px.skins.skin.uniforms, s = SKINS[skin]; u.skin.value.set(...lin(s)); u.rimTint.value.set(...s.bord); aPeindre = false; aAplatir = true; teindre(); }
 
@@ -140,6 +143,7 @@ window.Kit.pixel3d = (o = {}) => {
     px.ecran.draw = (P, niveau) => { const r = dessine(P, niveau); if (niveau === null) repeindre(); return r; }; px.resize();
     px.frame = now => { if (parti || !large || (o.occupe && o.occupe())) { px.last = now; return; } vrai(now); if (aAplatir) { aAplatir = false; aplatir(!!SKINS[skin].plat); } if (hote && hote.o.image) hote.o.image(px, boite.offsetHeight / 50.16); };      // nobody can see him: nothing is computed
     new ResizeObserver(() => { large = boite.offsetWidth; }).observe(boite); scene.addEventListener('webglcontextrestored', () => { if (SKINS[skin].plat) { px.stop(); aAplatir = true; } });
+    if (window.Kit.accessoires) { garderobe = window.Kit.accessoires.porter(px); garderobe.mettre(habit); }
     Kit.pixel = px; if (attente) { const a = attente; attente = null; habiller(a.v); lancer(a.id); }
   }
   const pret = charge.then(naitre).catch(e => console.error(e));
@@ -157,6 +161,8 @@ window.Kit.pixel3d = (o = {}) => {
   }
   return {
     pret, SKINS, changer, get skin() { return skin; },
+    /** What he can wear, what he wears, and to put it on (null: nothing). */
+    HABITS, habiller: habillerDe, get habit() { return habit; },
     /** Other inks for the flat skin: fn(the box he is in) gives four colours, or nothing for his greens. Called again when the page has new colours: his shadow follows too. */
     encres(fn) { encres = fn; if (px && hote) habiller(hote); },
     /** Before he is born only (while the page loads): more animations, { name: { nom, temps: [...] } }, and more moods, { name: { yeux, bouche, tenue... } }. */

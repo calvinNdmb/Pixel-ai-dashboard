@@ -4,6 +4,8 @@ window.Contenu = {
   phrases: { matin: 'Salut ! Maths dans 48 minutes.', bus: 'Le bus passe dans 13 minutes !', ecole: 'Deux devoirs pour demain.', exo: 'Prends ton temps.', juste: 'Bien joué !', faux: 'Presque ! Regarde l’indice.', pixel: 'J’ai un petit creux…', bientot: 'Bientôt !' },
   bus: { ligne: '4', heure: '7:25', dans: 13, arret: 'Les Tilleuls' },
   reveil: '6:40',
+  /* the other hours of the same day, for a layout that changes with the time */
+  moments: { apres: '16:40', soir: '20:45', nuit: '22:30' },
   meteo: { temp: 4, ciel: 'Nuageux', note: 'Pluie à 16 h',
     heures: [{ h: '7 h', t: 4, ciel: 'nuage', conseil: 'Mets ton manteau.' }, { h: '12 h', t: 7, ciel: 'soleil', conseil: 'Beau temps à midi.' }, { h: '16 h', t: 6, ciel: 'pluie', conseil: 'Prends ton parapluie.' }, { h: '20 h', t: 1, ciel: 'nuit', conseil: 'Il fera très froid.' }],
     jours: [{ h: 'Mer.', t: 9, ciel: 'soleil', conseil: 'Un simple pull suffit.' }, { h: 'Jeu.', t: 5, ciel: 'pluie', conseil: 'Pluie toute la journée.' }, { h: 'Ven.', t: 0, ciel: 'neige', conseil: 'De la neige !' }, { h: 'Sam.', t: 3, ciel: 'nuage', conseil: 'Gris et froid.' }] },
@@ -32,6 +34,8 @@ window.Contenu = {
   ],
   serie: { fait: 2, total: 5, gain: 10 },
   pixel: { nom: 'Pixel', niveau: 7, pieces: 240, ventre: 2, ventreMax: 5, humeur: 'Content', plats: ['pomme', 'pizza', 'glace', 'sushi', 'cookie', 'burger'] },
+  /* what his coins buy (a layout that has a shop); what is not here is his from the start */
+  boutique: { skins: { corail: 60, ocean: 60, rose: 80, nuit: 100 }, themes: { poche: 120, bonbon: 150, neon: 200 }, habits: { noeud: 40, bonnet: 60, helice: 120, sorcier: 150, couronne: 300 } },
   /* the doors of the menu; the first four have a screen, the others answer « Bientôt ! » */
   portes: [
     { id: 'ecole', nom: 'École', icone: 'ecole', info: '2 devoirs' },

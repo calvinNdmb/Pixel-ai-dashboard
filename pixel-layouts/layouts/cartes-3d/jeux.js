@@ -20,8 +20,8 @@
     point(i, etat) { const p = $$('.pips i')[i]; if (p) p.className = etat; },
     fini({ titre = '', pieces = 0, gagne = true }) {
       T.stop(); const f = $('.fete'), id = enCours;
-      f.innerHTML = `<div class="tete"></div><div class="issue"><b class="titre">${titre}</b><div class="lot"><b>+${pieces}</b><span>pièces</span></div><div class="suite"><button class="touche encore">Encore</button><button class="touche autres">Jeux</button></div></div>`;
-      f.classList.add('on'); fin = J.pixel($('.tete', f)); fin.joue(gagne ? 'fier' : 'pouce');
+      f.innerHTML = `<div class="tete"></div><div class="issue"><b class="titre">${titre}</b><div class="suite"><button class="touche encore">Encore</button><button class="touche autres">Jeux</button></div></div>`;
+      T.gagner(pieces); $('.titre', f).after(T.lot(pieces)); f.classList.add('on'); fin = J.pixel($('.tete', f)); fin.joue(gagne ? 'fier' : 'pouce');
       $('.encore', f).onclick = () => lancer(id); $('.autres', f).onclick = choisir;
     },
   };

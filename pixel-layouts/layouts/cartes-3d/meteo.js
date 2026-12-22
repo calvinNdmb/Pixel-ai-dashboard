@@ -184,13 +184,13 @@
           T.apres(T.calme ? 0 : 180, tuiles); ciel(); rebond(); vivre();
         };
       }
-      jours = false; ici = 0; T.$('.autre').textContent = '4 jours';
+      jours = false; ici = T.moment.tranche; T.$('.autre').textContent = '4 jours';
       T.section.classList.add('net'); tuiles(); ciel(); void T.section.offsetWidth; T.section.classList.remove('net');
       T.$$('.moment').forEach(b => { b.classList.remove('entre', 'tourne'); void b.offsetWidth; b.classList.add('entre'); });
       rebond(); vivre();
       /* de temps en temps, il recommence */
       if (!T.calme) T.chaque(500, () => { if (Date.now() - dernier > 7500) vivre(); });
     },
-    info: () => `${C.meteo.temp} °C`,
+    dessins: DESSINS,
   };
 };

@@ -63,14 +63,7 @@
   const signal = (force, taille) => { const e = pile(taille, { s1: POINT, s2: ARC1, s3: ARC2 }, 'currentColor'); e.classList.add('signal'); e.dataset.force = force; return e; };
 
   /* ---------- le son : une note par cran, plus aiguë quand on monte ---------- */
-  let audio = null;
-  function note(n) {
-    if (!n) return; try {
-      audio ||= new AudioContext(); if (audio.state === 'suspended') audio.resume();
-      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.type = 'square'; o.frequency.value = 330 * 2 ** (n / 60);
-      g.gain.setValueAtTime(.13 * (n / 100) ** 1.6, t); g.gain.exponentialRampToValueAtTime(.0001, t + .09); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .1);
-    } catch { /* pas de son ici */ }
-  }
+  const note = n => T.son.note(330 * 2 ** (n / 60), { volume: n });
 
   /* ---------- la lumière : un voile noir sur toute l'appli ---------- */
   const penombre = document.createElement('div'); penombre.className = 'penombre'; document.body.append(penombre);
@@ -86,7 +79,7 @@
   }
   function regler(quoi, n) {
     n = Math.round(T.clamp(n, MINI[quoi], 100)); if (n < 5) n = 0; if (n > 97) n = 100; const avant = etat[quoi]; if (n === avant) return;
-    etat[quoi] = n; peindre(); if (quoi === 'son' && Math.round(n / 10) !== Math.round(avant / 10)) note(n);
+    etat[quoi] = n; if (quoi === 'son') T.son.volume = n; peindre(); if (quoi === 'son' && Math.round(n / 10) !== Math.round(avant / 10)) note(n);
     const z = zone(quoi, n); if (z && z !== zone(quoi, avant)) joue('reglages-' + z);
   }
   function barre(b) {
@@ -101,7 +94,7 @@
   /* ---------- ce qu'il y a derrière les quatre touches ---------- */
   const VUES = {
     tout() { v.humeur(null); },
-    theme(z) { const r = document.createElement('div'); r.className = 'rangee'; T.themes.forEach((id, i) => { const b = T.tuileTheme(id, v); b.classList.add('touche', 'plat', 'entre'); b.style.cssText = `--i:${i};--x:${i % 3};--y:${i / 3 | 0}`; r.append(b); }); z.append(r); },
+    theme(z) { const r = document.createElement('div'); r.className = 'rangee'; T.themes.forEach((id, i) => { const b = T.tuileTheme(id, v); b.classList.add('touche', 'plat', 'entre'); b.style.cssText = `--i:${i};--x:${i % 3};--y:${i / 3 | 0}`; r.append(b); }); const q = document.createElement('div'), a = document.createElement('button'); q.className = 'bourse'; a.className = 'achat non'; z.append(q, r, a); T.boutique(z, v); },
     wifi(z) { RESEAUX.forEach((r, i) => { const b = document.createElement('button'); b.className = 'touche reseau entre'; b.style.setProperty('--i', i); b.append(signal(r.force, 48), r.nom, T.dessin(COCHE, 40, 'currentColor')); b.lastChild.classList.add('oui'); b.setAttribute('aria-pressed', i === reseau); b.onclick = () => relier(i); z.append(b); }); },
     telephone(z) { const q = document.createElement('div'); q.className = 'qr entre'; q.style.setProperty('--i', 0); const d = T.dessin(QR, 100, 'currentColor'); d.style.width = d.style.height = '100%'; q.append(d); q.setAttribute('role', 'img'); q.setAttribute('aria-label', 'Code à scanner : pixel.local'); z.append(q); const m = document.createElement('b'); m.className = 'scanne'; m.textContent = 'Scanne-moi'; z.append(m); joue(T.fmt() === 'debout' ? 'reglages-la-bas' : 'reglages-la'); },
     arret(z) {
@@ -110,7 +103,7 @@
     },
   };
   function montrer(nom, retour) {
-    vue = nom; essai++; T.stop(); T.section.dataset.vue = nom; const z = $('.derriere'); z.replaceChildren(); $$('.tout > *').forEach(b => { b.classList.remove('entre', 'revient'); void b.offsetWidth; if (nom === 'tout') b.classList.add(retour ? 'revient' : 'entre'); });
+    T.fermerBoutique();     vue = nom; essai++; T.stop(); T.section.dataset.vue = nom; const z = $('.derriere'); z.replaceChildren(); $$('.tout > *').forEach(b => { b.classList.remove('entre', 'revient'); void b.offsetWidth; if (nom === 'tout') b.classList.add(retour ? 'revient' : 'entre'); });
     if (nom !== 'arret') v.humeur(null); VUES[nom](z);
   }
   /* un autre réseau : il cherche, les ondes s'allument une à une, et c'est relié */
@@ -167,6 +160,7 @@
       #reglages .cherche .signal>.s2{animation-delay:.2s}#reglages .cherche .signal>.s3{animation-delay:.4s}
       @keyframes reglages-onde{0%{opacity:1}60%{opacity:.22}}
       #reglages .rangee{top:93px}
+      #reglages .bourse{top:36px}
       #reglages .reseau{position:absolute;left:392px;top:calc(58px + var(--i)*126px);width:376px;height:112px;display:flex;align-items:center;gap:20px;padding:0 26px;font-size:var(--g);font-weight:700;white-space:nowrap;text-align:left}
       #reglages .reseau .oui{margin-left:auto;opacity:0}
       #reglages .reseau[aria-pressed=true]{background:var(--encre);color:var(--ivoire)}
@@ -179,6 +173,7 @@
       html[data-format=couche] #reglages .barre{left:420px;top:calc(16px + var(--n,0)*86px);width:451px;height:72px}
       html[data-format=couche] #reglages .tuile{left:calc(420px + var(--x)*232px);top:calc(188px + var(--y)*109px);width:219px;height:97px;gap:5px}
       html[data-format=couche] #reglages .rangee{top:70px}
+      html[data-format=couche] #reglages .bourse{top:20px}
       html[data-format=couche] #reglages .reseau{left:420px;top:calc(41px + var(--i)*114px);width:451px;height:100px}
       html[data-format=couche] #reglages .qr{left:506px;top:32px;width:280px;height:280px;padding:24px}
       html[data-format=couche] #reglages .scanne{left:506px;width:280px;top:330px}
@@ -187,6 +182,7 @@
       html[data-format=debout] #reglages .barre{left:20px;top:calc(416px + var(--n,0)*82px);width:371px;height:70px}
       html[data-format=debout] #reglages .tuile{left:calc(20px + var(--x)*192.5px);top:calc(580px + var(--y)*112px);width:178.5px;height:100px;gap:6px}
       html[data-format=debout] #reglages .rangee{top:480px}
+      html[data-format=debout] #reglages .bourse{top:428px}
       html[data-format=debout] #reglages .reseau{left:20px;top:calc(440px + var(--i)*114px);width:371px;height:102px}
       html[data-format=debout] #reglages .qr{left:65px;top:422px;width:281px;height:281px;padding:24px}
       html[data-format=debout] #reglages .scanne{left:65px;width:281px;top:722px}
@@ -222,7 +218,7 @@
     theme() {
       const s = getComputedStyle(T.section), a = s.getPropertyValue('--encre').trim(), b = s.getPropertyValue('--ivoire').trim(), l = h => [1, 3, 5].reduce((t, i, k) => t + parseInt(h.slice(i, i + 2), 16) * [.3, .59, .11][k], 0), sombre = l(a) > l(b), [fonce, clair] = sombre ? [b, a] : [a, b], poser = (n, c) => T.section.style.setProperty('--' + n, c);
       poser('qr-fonce', fonce); poser('qr-clair', clair); poser('plein', clair); poser('surplein', fonce); poser('creux', sombre ? 'var(--ivoire)' : 'var(--cf)');
-      $$('[data-choix]').forEach(x => x.setAttribute('aria-pressed', x.dataset.choix === document.documentElement.dataset.theme));
+      
     },
   };
 };

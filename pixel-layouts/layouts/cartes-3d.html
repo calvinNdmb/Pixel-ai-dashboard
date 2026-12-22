@@ -44,10 +44,16 @@ img.kit-pixels{pointer-events:none}
 #table[data-etat=menu] .main{translate:0 0!important}
 /* dans sa main : des couleurs, et un seul dessin sur la carte du dessus */
 .pied>span{transition:opacity .25s}
-#table[data-etat=accueil] .main .pied>span,#table[data-etat=accueil] .main .carte:not(:first-child) .dessin{opacity:0}
+#table[data-etat=accueil] .main .pied>span,#table[data-etat=accueil] .main .carte:not(.dessus) .dessin{opacity:0}
 #table[data-etat=accueil] .main .dessin{transform:translateY(38px) scale(1.25)}
-.heure{left:32px;top:24px;font-size:52px;font-weight:700;line-height:64px;height:64px;transition:opacity .25s,transform .12s}
-.heure:active{transform:scale(.94)}
+.haut{left:32px;top:24px;display:flex;align-items:center;gap:26px;z-index:4;transition:opacity .25s}
+.heure{font-size:52px;font-weight:700;line-height:64px;height:64px;transition:transform .12s}
+.temps{display:flex;align-items:center;gap:10px;height:64px;font-size:38px;font-weight:700;transition:transform .12s}
+.temps b{font-weight:700}
+:is(.heure,.temps):active{transform:scale(.94)}
+/* le soir, l'écran baisse */
+#table::after{content:'';position:absolute;inset:0;z-index:400;background:var(--nuit);opacity:0;pointer-events:none;transition:opacity 1.2s}
+html[data-moment=soir] #table::after{opacity:var(--soir)}
 .matin{position:absolute;left:32px;top:88px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;z-index:330;transition:transform .4s var(--ressort),opacity .2s}
 .matin.non{opacity:0;transform:translateY(-14px);visibility:hidden}
 .matin span{white-space:nowrap}
@@ -80,7 +86,7 @@ img.kit-pixels{pointer-events:none}
 .retour:active{transform:scale(.9)}
 .retour svg{width:18px;height:18px}
 #table[data-etat=accueil] .retour{opacity:0;pointer-events:none;visibility:hidden}
-#table[data-etat=menu] :is(.heure){opacity:0;visibility:hidden}
+#table[data-etat=menu] .haut{opacity:0;visibility:hidden}
 
 .entre{animation:entre .5s var(--ressort) backwards;animation-delay:calc(var(--i)*45ms)}
 @keyframes entre{from{opacity:0;translate:0 70px;scale:.88}}
@@ -140,14 +146,24 @@ img.kit-pixels{pointer-events:none}
 @keyframes fondu{from{opacity:0}}
 .fete .tete{position:relative;width:296px;height:370px;margin:-20px 0 -10px}
 .fete .lot{display:flex;flex-direction:column;align-items:center;justify-content:center;width:260px;height:190px;border-radius:28px;background:var(--cl);box-shadow:var(--lisere);animation:lot .7s var(--ressort)}
-.fete .lot b{font-size:104px;font-weight:900;line-height:1}
+.fete .lot>b{font-size:104px;font-weight:900;line-height:1}
 .fete .lot span{font-size:var(--g);font-weight:700}
+/* une pièce, et combien */
+.sous{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.bourse{position:absolute;left:392px;top:100px;height:36px;display:flex;align-items:center;gap:10px;font-size:var(--g);font-weight:700;line-height:36px;white-space:nowrap}
+/* ce qu'il essaie : un seul bouton, sous lui, pour le prendre */
+.achat{position:absolute;left:184px;translate:-50% 0;top:408px;height:60px;padding:0 26px;display:flex;align-items:center;gap:12px;border-radius:30px;background:var(--encre);color:var(--ivoire);font-weight:700;font-size:24px;white-space:nowrap;z-index:300;transition:scale .4s var(--ressort),opacity .2s}
+.achat:active{scale:.92}
+.achat.non{opacity:0;scale:.6;pointer-events:none;visibility:hidden}
+.achat.court{background:var(--cf);color:var(--encre)}
 @keyframes lot{from{transform:scale(.2) rotateY(360deg)}}
 .conf{position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:3px;pointer-events:none}
 
 /* ---------- mon Pixel ---------- */
 .grandface{position:absolute;left:4px;top:28px;width:360px;height:450px}
-#pixel .bulle{left:184px;translate:-50% 0;top:414px;white-space:nowrap;max-width:none;background:var(--encre);color:var(--ivoire)}
+html[data-format=pi] #pixel .achat{left:228px}
+html[data-format=pi] #pixel .grandface{left:48px}
+#pixel .bulle{left:228px;translate:-50% 0;top:414px;white-space:nowrap;max-width:none;background:var(--encre);color:var(--ivoire)}
 .onglets{position:absolute;left:392px;width:376px;top:28px;display:flex;gap:10px}
 .onglets button{height:56px;flex:1;border-radius:28px;font-weight:700;font-size:24px;transition:transform .12s,background-color .2s,color .2s}
 .onglets button:active{transform:scale(.93)}
@@ -166,6 +182,7 @@ img.kit-pixels{pointer-events:none}
 .apercu i{position:absolute;left:29px;top:16px;width:26px;height:38px;border:3px solid;border-radius:6px;transform:rotate(calc(var(--k)*17deg)) translate(calc(var(--k)*17px),calc(var(--k)*var(--k)*2px))}
 .plat.tire{transition:none;z-index:300}
 .plat[aria-pressed=true]{background:var(--encre);color:var(--ivoire)}
+.plat .sous{gap:6px}
 .plat.tourne{animation:tour .36s var(--sortie);animation-delay:calc(var(--i)*35ms)}
 
 /* ---------- alerte ---------- */
@@ -186,9 +203,12 @@ img.kit-pixels{pointer-events:none}
 .pivot{position:absolute;width:200px;height:280px;transform-style:preserve-3d}
 .pivot>*{position:absolute;inset:0;backface-visibility:hidden;border-radius:24px}
 .pivot .verso{transform:rotateY(180deg);background:var(--c)}
+.paupieres i{position:absolute;left:0;right:0;height:50.5%;background:var(--nuit);transform:scaleY(0)}
+.paupieres i:first-child{top:0;transform-origin:50% 0}.paupieres i:last-child{bottom:0;transform-origin:50% 100%}
 
 /* ---------- couché 891 x 411 ---------- */
-html[data-format=couche] .heure{left:20px;top:14px;font-size:48px}
+html[data-format=couche] .haut{left:20px;top:14px}
+html[data-format=couche] .heure{font-size:48px}
 html[data-format=couche] .matin{left:20px;top:76px}
 html[data-format=couche] .retour{left:20px;top:16px}
 html[data-format=couche] .prochain{left:20px;top:88px}
@@ -204,6 +224,8 @@ html[data-format=couche] #exo .passant{left:112px;top:258px;width:206px;height:2
 html[data-format=couche] #ecole .passant{left:664px;top:228px;width:220px;height:275px}
 html[data-format=couche] .grandface{left:52px;top:4px;width:322px;height:403px}
 html[data-format=couche] #pixel .bulle{left:213px;top:350px}
+html[data-format=couche] .achat{left:213px;top:343px;height:56px}
+html[data-format=couche] .bourse{left:420px;top:77px}
 html[data-format=couche] .onglets{left:420px;width:450px;top:16px}
 html[data-format=couche] .onglets button{height:52px}
 html[data-format=couche] .ventre{left:420px;width:450px;top:84px;height:20px}
@@ -216,8 +238,8 @@ html[data-format=couche] .choix.go{left:20px;width:545px}
 html[data-format=couche] .choix.tard{left:581px;width:290px}
 
 /* ---------- debout 411 x 891 ---------- */
-html[data-format=debout] .heure{left:24px;top:28px}
-html[data-format=debout] .matin{left:24px;top:92px}
+html[data-format=debout] .haut{left:24px;top:28px;flex-direction:column;align-items:flex-start;gap:0}
+html[data-format=debout] .matin{left:24px;top:162px}
 html[data-format=debout] .retour{left:20px;top:auto;bottom:24px}
 html[data-format=debout] .prochain{left:24px;top:48px}
 html[data-format=debout] .prochain b{margin:14px 0 4px}
@@ -238,6 +260,8 @@ html[data-format=debout] .fete{flex-direction:column}
 html[data-format=debout] .fete .tete{margin-bottom:14px}
 html[data-format=debout] .grandface{left:35px;top:8px;width:340px;height:425px}
 html[data-format=debout] #pixel .bulle{left:205px;top:24px}
+html[data-format=debout] .achat{left:auto;right:20px;translate:none;top:811px;height:56px;padding:0 18px;gap:8px;font-size:21px}
+html[data-format=debout] .bourse{left:20px;top:502px}
 html[data-format=debout] .onglets{left:20px;width:371px;top:440px}
 html[data-format=debout] .onglets button{height:52px;font-size:21px}
 html[data-format=debout] .rangee{left:20px;top:548px;--l:114px;--h:114px;--e:14px}
@@ -264,7 +288,7 @@ html[data-pixels] :is(b,strong,.gros,.q,.heure){letter-spacing:0!important}
 <body>
 
 <section class="ecran" id="table" data-etat="accueil">
-  <button class="abs heure"></button>
+  <div class="abs haut"><button class="heure"></button><button class="temps"></button></div>
   <div class="matin non"><span></span><button></button></div>
   <div class="main"></div>
   <button class="carte bus" data-coul="bus"></button>
@@ -292,12 +316,14 @@ html[data-pixels] :is(b,strong,.gros,.q,.heure){letter-spacing:0!important}
   <button class="retour"></button>
   <button class="grandface" aria-label="Pixel"></button>
   <div class="bulle non"></div>
-  <div class="onglets"><button class="touche" data-vue="manger">Manger</button><button class="touche" data-vue="skins">Skins</button></div>
+  <div class="onglets"><button class="touche" data-vue="manger">Manger</button><button class="touche" data-vue="skins">Skins</button><button class="touche" data-vue="habits">Habits</button></div>
+  <div class="bourse"></div>
   <div class="ventre"></div>
   <div class="rangee"></div>
+  <button class="achat non"></button>
 </section>
 
-<!-- Jeux, Parler, Lumières, Minuteur, Météo, Réglages : un fichier chacun, dans cartes-3d/ -->
+<!-- Jeux, Parler, Lumières, Minuteur, Météo, Réglages, Nuit et Réveil : un fichier chacun, dans cartes-3d/ -->
 
 <section id="alerte" class="ecran">
   <div class="qui"></div>
@@ -308,16 +334,17 @@ html[data-pixels] :is(b,strong,.gros,.q,.heure){letter-spacing:0!important}
   <button class="choix tard">Dans 5 min</button>
 </section>
 
-<script src="../kit/pixel52.js"></script><script src="../kit/icones.js"></script><script src="../kit/contenu.js"></script><script src="../kit/kit.js"></script><script src="../kit/pixel3d.js"></script>
-<script src="cartes-3d/jeux.js"></script><script src="cartes-3d/jeux-chifoumi.js"></script><script src="cartes-3d/jeux-cache.js"></script><script src="cartes-3d/jeux-etoiles.js"></script><script src="cartes-3d/jeux-simon.js"></script><script src="cartes-3d/parler.js"></script><script src="cartes-3d/lumieres.js"></script><script src="cartes-3d/minuteur.js"></script><script src="cartes-3d/meteo.js"></script><script src="cartes-3d/reglages.js"></script>
+<script src="../kit/pixel52.js"></script><script src="../kit/icones.js"></script><script src="../kit/contenu.js"></script><script src="../kit/kit.js"></script><script src="../kit/accessoires.js"></script><script src="../kit/pixel3d.js"></script>
+<script src="cartes-3d/jeux.js"></script><script src="cartes-3d/jeux-chifoumi.js"></script><script src="cartes-3d/jeux-cache.js"></script><script src="cartes-3d/jeux-etoiles.js"></script><script src="cartes-3d/jeux-simon.js"></script><script src="cartes-3d/parler.js"></script><script src="cartes-3d/lumieres.js"></script><script src="cartes-3d/minuteur.js"></script><script src="cartes-3d/meteo.js"></script><script src="cartes-3d/reglages.js"></script><script src="cartes-3d/nuit.js"></script>
 <script>{
 const C = Contenu, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const html = document.documentElement, fmt = () => html.dataset.format;
 const ENCRE = 'var(--encre)', CLAIR = 'var(--vif)';      // pour un dessin posé dans la page : la couleur suit le thème
 const COUL = id => Themes.ecran(id).c;                   // le fond d'un écran, en ce moment
-const INFO = { ecole: C.devoirs.filter(d => !d.fait).length + ' devoirs', exo: C.serie.fait + ' sur ' + C.serie.total, pixel: 'Petit creux', jeux: '', parler: '', lumieres: '', minuteur: '', meteo: '' };
-const ROUTES = ['ecole', 'exo', 'pixel', 'jeux', 'parler', 'lumieres', 'minuteur', 'meteo', 'reglages'];
-Kit.ECRANS.push('jeux', 'parler', 'lumieres', 'minuteur', 'meteo', 'reglages');
+const devoirs = () => { const n = C.devoirs.filter(d => !d.fait).length; return n ? n + (n > 1 ? ' devoirs' : ' devoir') : 'Tout est fait'; };
+const INFO = { ecole: devoirs(), exo: C.serie.fait + ' sur ' + C.serie.total, pixel: 'Petit creux', jeux: '', parler: '', lumieres: '', minuteur: '' };
+const ROUTES = ['ecole', 'exo', 'pixel', 'jeux', 'parler', 'lumieres', 'minuteur', 'meteo', 'reglages', 'nuit', 'reveil'];
+Kit.ECRANS.push('jeux', 'parler', 'lumieres', 'minuteur', 'meteo', 'reglages', 'nuit', 'reveil');
 const FLECHE = '<svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h2v1H4v1H3v1h5v2H3v1h1v1h1v1H3V7H2V6H1V5H0V3h1V2h1V1h1z"/></svg>';
 /* une icône d'un seul ton, ses détails percés dedans */
 const melange = (a, b) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * .55 + parseInt(b.slice(i, i + 2), 16) * .45).toString(16).padStart(2, '0')).join('');
@@ -332,8 +359,49 @@ let attentes = [];
 const apres = (ms, fn) => attentes.push(setTimeout(fn, ms));
 const stop = () => { attentes.forEach(clearTimeout); attentes = []; };
 
+/* ---------- l'heure qu'il est : elle décide de la carte du dessus, du bus, du temps qu'il fait et de la lumière ---------- */
+const MOMENTS = {
+  lever: { carte: 'ecole', bus: true, tranche: 0 }, matin: { heure: C.heure, carte: 'ecole', bus: true, tranche: 0 },
+  apres: { heure: C.moments.apres, carte: 'exo', tranche: 2 }, soir: { heure: C.moments.soir, carte: 'lumieres', tranche: 3 }, nuit: { heure: C.moments.nuit, carte: 'lumieres', tranche: 3 },
+};
+const enMin = h => { const [a, b] = h.split(':'); return a * 60 + +b; }, enHeure = m => { m = (m + 1440) % 1440; return (m / 60 | 0) + ':' + String(m % 60).padStart(2, '0'); };
+/* le réveil : réglé dans Nuit, il sonne dans Réveil. encore : on lui a demandé cinq minutes de plus */
+const reveil = { heure: C.reveil, actif: true, encore: false };
+let moment = 'matin'; html.dataset.moment = moment;
+const heureIci = () => MOMENTS[moment].heure || reveil.heure;
+
+/* ---------- la bourse : on gagne des pièces en travaillant et en jouant, on les dépense en skins, en habits et en thèmes ---------- */
+const PRIX = C.boutique, bourse = { pieces: C.pixel.pieces, acquis: new Set() };
+try { const g = JSON.parse(localStorage.getItem('pixel-bourse')); if (g && g.pieces >= 0) { bourse.pieces = +g.pieces; bourse.acquis = new Set(g.acquis); } } catch { /* page privée */ }
+const garder = () => { try { localStorage.setItem('pixel-bourse', JSON.stringify({ pieces: bourse.pieces, acquis: [...bourse.acquis] })); } catch { /* page privée */ } };
+const aLui = (sorte, id) => !PRIX[sorte]?.[id] || bourse.acquis.has(sorte + ':' + id);
+function gagner(n) { bourse.pieces += n; garder(); }
+const PIECE = ['..####..', '.######.', '###..###', '###..###', '###..###', '###..###', '.######.', '..####..'];
+/** Une pièce et un nombre. */
+function sous(n, taille = 20) { const e = document.createElement('span'), b = document.createElement('b'); e.className = 'sous'; b.textContent = n; e.append(dessin(PIECE, taille, 'currentColor'), b); return e; }
+/** Le nombre défile jusqu'à la nouvelle somme. */
+function defiler(b, de, vers) {
+  if (Kit.calme || de === vers) { b.textContent = vers; return; } const n = Math.min(14, Math.abs(vers - de)); let k = 0;
+  const pas = () => { b.textContent = Math.round(de + (vers - de) * ++k / n); if (k < n && b.isConnected) setTimeout(pas, 42); }; pas();
+}
+/** Le gain d'une fin de partie, puis tout ce qu'on a. */
+function lot(n) { const e = document.createElement('div'), t = sous(bourse.pieces - n, fmt() === 'pi' ? 26 : 22); e.className = 'lot'; e.innerHTML = `<b>+${n}</b>`; e.append(t); setTimeout(() => defiler($('b', t), bourse.pieces - n, bourse.pieces), Kit.calme ? 0 : 750); return e; }
+
+/* ---------- le son : seulement là où il sert (le réglage du son, le réveil) ---------- */
+const son = {
+  volume: 60, ctx: null,
+  /** hz : la note ; force : de 0 à 1 ; quand : dans combien de secondes ; volume : celui des réglages, sauf si on en donne un. */
+  note(hz, { force = 1, quand = 0, duree = .09, volume = son.volume } = {}) {
+    if (!volume) return; try {
+      const c = son.ctx ||= new AudioContext(); if (c.state !== 'running') { c.resume(); if (c.state !== 'running') return; }      // pas encore touché : les notes ne s'empilent pas
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + quand; o.type = 'square'; o.frequency.value = hz;
+      g.gain.setValueAtTime(.13 * force * (volume / 100) ** 1.6, t); g.gain.exponentialRampToValueAtTime(.0001, t + duree); o.connect(g).connect(c.destination); o.start(t); o.stop(t + duree + .02);
+    } catch { /* pas de son ici */ }
+  },
+};
+
 /* ---------- Pixel en 3D : un seul, qui va là où on l'appelle ---------- */
-let enVol = false, etat = 'accueil';
+let enVol = false, vols = 0, etat = 'accueil';
 const main = $('#table .main');
 /* à l'accueil il tient le paquet : les cartes suivent ses mouvements */
 const suivre = (px, u) => { if (etat !== 'accueil') return; const g = px.group.position; main.style.translate = `${(Kit.clamp(g.x, -4, 4) * u).toFixed(1)}px ${(Kit.clamp(-g.y, -5, 4) * u).toFixed(1)}px`; };
@@ -348,7 +416,7 @@ const visages = {
   alerte: troisD.poser($('#alerte .grandface'), { ombre: ombre('bus') }),
 };
 /* dans le menu, il mime la carte du devant */
-const MIME = { ecole: 'k-lire', exo: 'compte', pixel: 'k-faim', jeux: 'danse', parler: 'k-parle', lumieres: 'idee', minuteur: 'heure', meteo: 'atchoum' };
+const MIME = { ecole: 'k-lire', exo: 'compte', pixel: 'k-faim', jeux: 'danse', parler: 'k-parle', lumieres: 'idee', minuteur: 'heure' };
 
 /* ---------- bulles : une phrase, puis elle s'en va ---------- */
 let finBulle = {};
@@ -362,7 +430,8 @@ function montrer(ecran, ms) { const b = $(`#${ecran} .bulle`); b.style.display =
 function taire(ecran) { clearTimeout(finBulle[ecran]); const b = $(`#${ecran} .bulle`), boite = b.closest('.passant'); if (boite) { boite.classList.add('non'); visages[ecran].part(); } else b.classList.add('non'); }
 
 /* ---------- les cartes ---------- */
-const table = $('#table'), P = C.portes;
+const table = $('#table'), P = C.portes.filter(p => p.id !== 'meteo'), N = P.length;      // la météo est à l'accueil, à côté de l'heure
+const mod = i => ((i % N) + N) % N, utile = () => P.findIndex(p => p.id === MOMENTS[moment].carte);
 let pos = 0;
 const cartes = P.map(p => {
   const b = document.createElement('button'); b.className = 'carte'; b.setAttribute('aria-label', p.nom); b.dataset.coul = p.id;
@@ -383,7 +452,10 @@ for (const id in window.Ecrans) {
   const T = {
     C, $: (q, e = s) => $(q, e), $$: (q, e = s) => $$(q, e), section: s, fmt, ENCRE, CLAIR, calme: Kit.calme, clamp: Kit.clamp, rand: Kit.rand, dessin, anime, apres,
     /* les réglages : les tuiles de thème ; reveiller : l'écran se rallume, sur l'accueil, et Pixel dit bonjour */
-    themes: Object.keys(Themes.THEMES), tuileTheme: (n, v) => couleurs(n, v), reveiller: () => { premiere = true; Kit.aller('accueil'); },
+    themes: Object.keys(Themes.THEMES), tuileTheme: (n, v) => couleurs(n, v), boutique: (boite, v) => ouvrirBoutique(boite, v), fermerBoutique: () => rendre(), son, gagner, lot, sous,
+    /* nuit et réveil : l'heure, le réveil, et l'écran qui se ferme comme des paupières */
+    moment: { get nom() { return moment; }, get heure() { return heureIci(); }, get tranche() { return MOMENTS[moment].tranche; }, changer: m => changerMoment(m) }, reveil, enMin, enHeure, paupieres: fn => paupieres(fn),
+    reveiller: () => { premiere = true; Kit.aller('accueil'); },
     icone: (nom, t) => iconeDe(id, nom, t), plat, couleur: () => COUL(id), ombre: ombre(id),
     chaque: (ms, fn) => { const n = setInterval(fn, ms); attentes.push(n); return n; },
     pixel: (el, opt = {}) => troisD.poser(el, { ombre: ombre(id), ...opt }), animations: a => troisD.animations(a), humeurs: h => troisD.humeurs(h),
@@ -404,8 +476,9 @@ $('.devant', bus).prepend(iconeDe('bus', 'bus', 64));
 /* la petite carte des réglages : à part, toujours là dans le menu */
 const roue = $('.roue'), ROUE = ['................', '......####......', '..##..####..##..', '..############..', '...##########...', '...##########...', '.######..######.', '.#####....#####.', '.#####....#####.', '.######..######.', '...##########...', '...##########...', '..############..', '..##..####..##..', '......####......', '................'];
 $('.dessin', roue).append(dessin(ROUE, 96)); roue.onclick = () => { if (etat !== 'menu' || enVol) return; taire('table'); ouvrirEcran('reglages', roue); };
-const carteDe = id => id === 'reglages' ? roue : cartes[P.findIndex(p => p.id === id)];
-bus.setAttribute('aria-label', `Bus ${C.bus.ligne} dans ${C.bus.dans} minutes`);
+/* la météo : à côté de l'heure. Sa carte n'existe que le temps du vol */
+const ciel = document.createElement('div'); ciel.className = 'carte'; ciel.dataset.coul = 'meteo'; ciel.hidden = true; ciel.innerHTML = '<span class="face seul"><span class="dessin"></span></span>'; table.append(ciel);
+const carteDe = id => id === 'reglages' ? roue : id === 'meteo' ? ciel : cartes[P.findIndex(p => p.id === id)];
 
 /* bus, Pixel, paquet, roue (les réglages) : [x, y, échelle] ; pixel : [gauche, haut, largeur] (la hauteur suit) ; menu : [x, y, devant, derrière, écart, suite] */
 const PLACE = {
@@ -413,81 +486,109 @@ const PLACE = {
   couche: { bus: [775, 156, .94], pixel: [268, -8, 340], main: [434, 298, .4], paquet: [328, 347], bulle: [446, 10], menu: [445, 236, 1.12, .76, 204, 160], mbulle: [445, 12], roue: [840, 60, .32] },
   debout: { bus: [306, 146, .82], pixel: [4, 226, 403], main: [201, 592, .48], paquet: [100, 800], bulle: [205, 268], menu: [205, 312, 1.44, .74, 102, 230], mbulle: [205, 30], roue: [357, 62, .32] },
 };
+/* le menu tourne en rond : de combien une carte est à droite (ou à gauche) de celle du milieu */
+const ecart = i => { const d = (((i - pos) % N) + N) % N; return d > N / 2 ? d - N : d; };
 function placer() {
   const f = fmt(), L = PLACE[f], menu = etat === 'menu', glisse = table.classList.contains('glisse');
-  table.dataset.etat = etat;
+  table.dataset.etat = etat; const sansBus = !MOMENTS[moment].bus, dx = sansBus && f === 'pi' ? 80 : 0, haut = utile();      // pas de bus : il se met au milieu
   cartes.forEach((c, i) => {
-    let x, y, r, s, z, o = 1, t = 0;
+    let x, y, r, s, z, o = 1, t = 0, saute = false;
     if (!menu) {                                        // un petit éventail dans ses mains
-      const d = i - 3.5, a = d * 9 * Math.PI / 180, [mx, my, ms] = L.main, R = 330 * ms;
-      s = ms; x = mx + R * Math.sin(a); y = my + R * (1 - Math.cos(a)); r = d * 9; z = 20 - i;
-      c.style.transitionDelay = (7 - i) * 20 + 'ms';
+      const k = mod(i - haut), d = k - (N - 1) / 2, a = d * 10 * Math.PI / 180, [mx, my, ms] = L.main, R = 330 * ms;      // la carte utile est sur le dessus
+      s = ms; x = mx + dx + R * Math.sin(a); y = my + R * (1 - Math.cos(a)); r = d * 10; z = 20 - k; c.classList.toggle('dessus', !k); c.dataset.d = '';
+      c.style.transitionDelay = (N - 1 - k) * 20 + 'ms';
     } else {
-      const d = i - pos, a = Math.abs(d), w = Math.max(0, 1 - a), sg = Math.sign(d);
+      const d = ecart(i), a = Math.abs(d), w = Math.max(0, 1 - a), sg = Math.sign(d);
       const [mx, my, grand, petit, premier, suite] = L.menu;
       s = petit + w * (grand - petit); x = mx + sg * (Math.min(a, 1) * premier + Math.max(0, a - 1) * suite); y = my + (f === 'debout' ? Math.min(a, 1) * 372 : a * a * 11);   // held upright: the neighbours wait under the card
       r = Kit.clamp(d, -2.6, 2.6) * (glisse ? 7 : 5); z = 100 - Math.round(a * 10); o = a > 2.6 ? 0 : 1; t = Math.max(0, 1 - a * 1.15);
       c.style.transitionDelay = glisse ? '0ms' : Math.min(a, 4) * 35 + 'ms';
+      if (c.dataset.d && Math.abs(c.dataset.d - d) > N / 2) { c.style.transition = 'none'; saute = true; } c.dataset.d = d;      // elle repart de l'autre bout : sans traverser l'écran
     }
     c.style.transform = `translate(${x - 100}px,${y - 140}px) rotate(${r}deg) scale(${s})`; c.style.zIndex = z; c.style.opacity = o; c.style.visibility = o ? '' : 'hidden';
     $('.voile', c).style.opacity = menu ? (1 - t) * .3 : 0; $('.loge', c).style.opacity = Kit.clamp(t * 2 - 1, 0, 1); $('.info', c).style.opacity = menu ? t : 0;
-    c.classList.toggle('tenue', menu && i === Math.round(pos));
+    if (saute) { void c.offsetWidth; c.style.transition = ''; }
+    c.classList.toggle('tenue', menu && i === mod(Math.round(pos)));
     c.tabIndex = menu ? 0 : -1; Object.assign(c.dataset, { s, r, x, y });
   });
-  const paquet = $('.paquet'), heure = $('.heure');
+  const paquet = $('.paquet');
   const [bx, by, bs] = L.bus;
   bus.style.transform = menu ? `translate(${innerWidth + 100}px,${by - 140}px) rotate(14deg) scale(${bs})` : `translate(${bx - 100}px,${by - 140}px) scale(${bs})`;
   Object.assign(bus.dataset, { x: bx, y: by, s: bs, r: 0 });
   const [rx, ry, rs] = L.roue; roue.style.transform = `translate(${rx - 100}px,${(menu ? ry : -120) - 140}px) rotate(6deg) scale(${rs})`; Object.assign(roue.dataset, { x: rx, y: ry, s: rs, r: 6 });
   roue.style.opacity = menu ? 1 : 0; roue.style.visibility = menu ? '' : 'hidden'; roue.tabIndex = menu ? 0 : -1;
-  bus.style.opacity = paquet.style.opacity = menu ? 0 : 1;
-  bus.style.visibility = paquet.style.visibility = menu ? 'hidden' : '';
-  paquet.style.left = L.paquet[0] + 'px'; paquet.style.top = L.paquet[1] + 'px'; paquet.style.transform = menu ? 'translateY(130px)' : '';
+  bus.style.opacity = menu || sansBus ? 0 : 1; bus.style.visibility = menu || sansBus ? 'hidden' : ''; paquet.style.opacity = menu ? 0 : 1; paquet.style.visibility = menu ? 'hidden' : '';
+  paquet.style.left = L.paquet[0] + dx + 'px'; paquet.style.top = L.paquet[1] + 'px'; paquet.style.transform = menu ? 'translateY(130px)' : '';
   const v = $('#table .visage'), [vx, vy, vw] = L.pixel;
-  Object.assign(v.style, { left: vx + 'px', top: vy + 'px', width: vw + 'px', height: vw * 1.25 + 'px', opacity: menu ? 0 : 1, transform: menu ? 'translateY(60px) scale(.8)' : '', pointerEvents: menu ? 'none' : '' }); v.tabIndex = menu ? -1 : 0;
+  Object.assign(v.style, { left: vx + dx + 'px', top: vy + 'px', width: vw + 'px', height: vw * 1.25 + 'px', opacity: menu ? 0 : 1, transform: menu ? 'translateY(60px) scale(.8)' : '', pointerEvents: menu ? 'none' : '' }); v.tabIndex = menu ? -1 : 0;
+  if (!menu) { const q = $('.temps').getBoundingClientRect(); if (q.width) Object.assign(ciel.dataset, { x: q.left + q.width / 2, y: q.top + q.height / 2, s: .3, r: 0 }); }
 }
 /* la carte du devant s'anime : son dessin s'efface, Pixel en sort et la mime */
 let mimer = 0, devant = -1;
 function animerDevant(attente = 0) {
-  clearTimeout(mimer); if (etat !== 'menu') return; const i = Kit.clamp(Math.round(pos), 0, cartes.length - 1);
+  clearTimeout(mimer); if (etat !== 'menu') return; const i = mod(Math.round(pos));
   if (i === devant) return; dessins(-1);
-  mimer = setTimeout(() => { if (etat !== 'menu' || Math.round(pos) !== i || !table.classList.contains('on')) return; dessins(i); loges[i].joue(MIME[P[i].id]); }, Kit.calme ? 0 : attente);
+  mimer = setTimeout(() => { if (etat !== 'menu' || mod(Math.round(pos)) !== i || !table.classList.contains('on')) return; dessins(i); loges[i].joue(MIME[P[i].id]); }, Kit.calme ? 0 : attente);
 }
 function dessins(i) { devant = i; cartes.forEach((c, k) => { const d = $('.dessin', c); d.style.opacity = k === i ? 0 : ''; d.style.transform = k === i ? 'scale(.4)' : ''; $('.loge', c).style.visibility = k === i ? '' : 'hidden'; }); }
 function bulleTable(texte, ms = 3000) {
   const L = PLACE[fmt()], B = $('#table .bulle'), [x, y] = etat === 'menu' ? L.mbulle : L.bulle;
-  B.style.left = x + 'px'; B.style.top = y + 'px'; B.style.translate = '-50% 0'; dire('table', texte, ms);
+  B.style.left = x + (etat !== 'menu' && fmt() === 'pi' && !MOMENTS[moment].bus ? 80 : 0) + 'px'; B.style.top = y + 'px'; B.style.translate = '-50% 0'; dire('table', texte, ms);
+  if (etat !== 'menu' && fmt() !== 'debout') B.style.left = Math.max(parseFloat(B.style.left), $('.temps').getBoundingClientRect().right + 14 + B.offsetWidth / 2) + 'px';      // pas sur la météo
 }
 function cacherMatin() { $('.matin').classList.add('non'); }
 
 /* accueil */
-$('.heure').textContent = C.heure;
-$('.matin span').textContent = C.jour;
-$('.matin button').textContent = `${C.cours[0].nom} à ${C.cours[0].h}`;
-$('.heure').onclick = () => { stop(); taire('table'); $('.matin').classList.remove('non'); visages.table.joue('idee'); apres(3500, cacherMatin); };
-$('.matin button').onclick = e => ouvrirEcran('ecole', e.currentTarget);
-$('.visage').onclick = () => { if (etat !== 'accueil') return; cacherMatin(); bulleTable(`Niveau ${C.pixel.niveau} · ${C.pixel.pieces} pièces`); visages.table.joue('rire'); };
+/** L'heure change : l'accueil suit. Le bus n'est là que le matin ; le soir, Pixel a sommeil. */
+function changerMoment(m) {
+  moment = m; html.dataset.moment = m; const M = MOMENTS[m], h = heureIci(), t = C.meteo.heures[M.tranche], dans = enMin(C.bus.heure) - enMin(h), soir = m === 'soir';
+  $('.heure').textContent = h; $('.temps').replaceChildren(dessin(modules.meteo.dessins[t.ciel], fmt() === 'pi' ? 46 : 42, 'currentColor'), Object.assign(document.createElement('b'), { textContent: t.t + '°' })); $('.temps').setAttribute('aria-label', `Météo : ${t.t} degrés`);
+  $('.dessin', ciel).replaceChildren(dessin(modules.meteo.dessins[t.ciel], 96));
+  $('.matin span').textContent = soir ? 'Demain' : C.jour;
+  $('.matin button').textContent = soir ? (reveil.actif ? 'Réveil ' + reveil.heure : 'Pas de réveil') : m === 'apres' ? INFO.ecole : `${C.cours[0].nom} à ${C.cours[0].h}`;
+  if (M.bus) { $('.devant .gros', bus).textContent = dans; bus.setAttribute('aria-label', `Bus ${C.bus.ligne} dans ${dans} minutes`); }
+  visages.table.humeur(soir ? 'tient-soir' : null); placer();
+  parent !== window && parent.postMessage({ type: 'moment', moment: m === 'lever' ? 'matin' : m }, '*');
+}
+function montrerMatin(ms = 3500) { $('.matin').classList.remove('non'); apres(ms, cacherMatin); }
+$('.heure').onclick = () => { stop(); taire('table'); montrerMatin(); visages.table.joue(moment === 'soir' ? 'lumieres-baille' : 'idee'); };
+$('.temps').onclick = e => { taire('table'); cacherMatin(); ouvrirEcran('meteo', e.currentTarget); };
+$('.matin button').onclick = e => { if (moment === 'soir') dormir(); else ouvrirEcran('ecole', e.currentTarget); };
+/* le soir, plus personne ne touche l'écran : il bâille, et la nuit tombe */
+let calmeDepuis = 0; addEventListener('pointerdown', () => { calmeDepuis = 0; }, true);
+setInterval(() => {
+  if (moment !== 'soir' || etat !== 'accueil' || enVol || !table.classList.contains('on') || document.hidden) { calmeDepuis = 0; return; }
+  calmeDepuis++; if (calmeDepuis === 7 && !Kit.calme) visages.table.joue('lumieres-baille'); if (calmeDepuis >= 16) dormir();
+}, 1000);
+function dormir() { calmeDepuis = 0; if (enVol) return; stop(); taire('table'); cacherMatin(); paupieres(() => Kit.aller('nuit')); }
+/** L'écran se ferme comme des paupières, change, puis s'éclaircit. */
+function paupieres(puis) {
+  if (Kit.calme) return puis(); enVol = true; const n = ++vols, e = document.createElement('div'); e.className = 'vol paupieres'; e.innerHTML = '<i></i><i></i>'; document.body.append(e);
+  const [h, b] = e.children, o = { duration: 420, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' }; b.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], o);
+  h.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], o).onfinish = () => { if (n !== vols) return; puis(); enVol = false; e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay: 60, fill: 'forwards' }).onfinish = () => e.remove(); };
+}
+$('.visage').onclick = () => { if (etat !== 'accueil') return; cacherMatin(); bulleTable(`Niveau ${C.pixel.niveau} · ${bourse.pieces} pièces`); visages.table.joue('rire'); };
 bus.onclick = () => {
   cacherMatin(); taire('table'); const f = $('.face', bus); f.classList.remove('tour'); void f.offsetWidth; f.classList.add('tour');
   setTimeout(() => bus.classList.toggle('vu'), Kit.calme ? 0 : 150);
   if (!bus.classList.contains('vu')) visages.table.joue('surpris');
 };
-function ouvrirMenu() { stop(); cacherMatin(); taire('table'); etat = 'menu'; pos = 2; placer(); Kit.ici('menu'); dessins(-1); animerDevant(420); }
+function ouvrirMenu() { stop(); cacherMatin(); taire('table'); etat = 'menu'; pos = utile(); placer(); Kit.ici('menu'); dessins(-1); animerDevant(420); }
 $('.paquet').onclick = ouvrirMenu;
 
 /* le doigt sur la main */
 let geste = null;
-table.addEventListener('pointerdown', e => { if (e.target.closest('.retour,.bus,.roue,.heure,.matin,.paquet,.visage')) return; geste = { x: e.clientX, y: e.clientY, p: pos, c: e.target.closest('.carte'), bouge: false }; });
+table.addEventListener('pointerdown', e => { if (e.target.closest('.retour,.bus,.roue,.haut,.matin,.paquet,.visage')) return; geste = { x: e.clientX, y: e.clientY, p: pos, c: e.target.closest('.carte'), bouge: false }; });
 addEventListener('pointermove', e => {
   if (!geste) return; const dx = e.clientX - geste.x, dy = e.clientY - geste.y;
   if (!geste.bouge && Math.hypot(dx, dy) > 10) { geste.bouge = true; if (etat === 'menu') { clearTimeout(mimer); table.classList.add('glisse'); taire('table'); } }
   if (!geste.bouge) return;
   if (etat === 'accueil') { if (dy < -30) { geste = null; ouvrirMenu(); } return; }
-  pos = Kit.clamp(geste.p - dx / (fmt() === 'debout' ? 240 : 200), -.3, cartes.length - .7); placer(); if (devant >= 0 && Math.round(pos) !== devant) dessins(-1);
+  pos = geste.p - dx / (fmt() === 'debout' ? 240 : 200); placer(); if (devant >= 0 && mod(Math.round(pos)) !== devant) dessins(-1);
 });
 function lacher(e) {
   if (!geste) return; const g = geste; geste = null; table.classList.remove('glisse');
-  if (g.bouge) { if (etat === 'menu') { pos = Kit.clamp(Math.round(pos), 0, cartes.length - 1); placer(); animerDevant(260); } return; }
+  if (g.bouge) { if (etat === 'menu') { pos = Math.round(pos); placer(); animerDevant(260); } return; }
   if (!g.c || e.type === 'pointercancel') return;
   if (etat === 'accueil') { ouvrirMenu(); return; }
   toucher(cartes.indexOf(g.c));
@@ -495,12 +596,12 @@ function lacher(e) {
 addEventListener('pointerup', lacher); addEventListener('pointercancel', lacher);
 cartes.forEach((c, i) => c.addEventListener('click', e => { if (e.detail === 0) etat === 'menu' ? toucher(i) : ouvrirMenu(); }));
 function toucher(i) {
-  if (i < 0) return; const porte = P[i], c = cartes[i], autre = Math.round(pos) !== i; pos = i; stop(); taire('table'); placer();
+  if (i < 0) return; const porte = P[i], c = cartes[i], d = Math.round(ecart(i)), autre = d !== 0; pos = Math.round(pos + d); stop(); taire('table'); placer();
   apres(autre ? 380 : 0, () => ouvrirEcran(porte.id, c));
 }
 
 /* ---------- la signature : la carte se retourne et sa couleur remplit l'écran ---------- */
-let vols = 0, garde = 2;
+let garde = 2;
 function fabriquerVol(g, coul, face) {
   const vol = document.createElement('div'); vol.className = 'vol'; const piv = document.createElement('div'); piv.className = 'pivot'; piv.dataset.coul = face.closest('[data-coul]').dataset.coul;
   piv.style.left = g.x - 100 + 'px'; piv.style.top = g.y - 140 + 'px';
@@ -537,9 +638,9 @@ function replier(coul, avant, cible) {
   };
 }
 function revenir(ecran) {
-  if (enVol) return; stop(); if (Kit.calme) { Kit.aller('menu'); return; }
-  const i = P.findIndex(p => p.id === ecran), ou = i < 0 ? garde : i;      // des réglages, on revient à la carte qu'on tenait
-  replier(COUL(ecran), () => { Kit.aller('menu'); pos = ou; placer(); }, () => carteDe(ecran));
+  if (enVol) return; stop(); const ou = ecran === 'meteo' ? 'accueil' : 'menu', i = P.findIndex(p => p.id === ecran), la = i < 0 ? garde : i;      // la météo rentre à l'accueil ; des réglages, on revient à la carte qu'on tenait
+  if (Kit.calme) { Kit.aller(ou); pos = la; placer(); return; }
+  replier(COUL(ecran), () => { Kit.aller(ou); pos = la; placer(); }, () => carteDe(ecran));
 }
 /* les écrans qui se ferment : le menu reprend, avec Pixel dans la carte qu'on vient de quitter */
 function reprendre() { devant = -1; dessins(-1); animerDevant(120); }
@@ -569,14 +670,15 @@ function ecole() {
     z.append(b);
   });
   let reste = C.devoirs.filter(d => !d.fait).length, k = 0;
-  C.devoirs.forEach(d => {
+  const fini = C.devoirs.findLast(d => d.fait);      // de ceux qui sont faits, on ne montre que le dernier
+  C.devoirs.filter(d => !d.fait || d === fini).forEach(d => {
     const a = document.createElement('div'); a.className = 'touche devoir entre' + (d.fait ? ' fait' : ''); a.style.cssText = `--i:${d.fait ? 2 : k++}`;
     a.innerHTML = `<button class="lire"><span class="mat">${d.matiere} · ${d.pour}</span><span class="mot">${d.court}</span><span class="long">${d.detail}</span></button><button class="cocher" aria-label="Cocher ${d.matiere}">Fini ?</button>`;
     const co = iconeDe('ecole', 'coche', 32); co.classList.add('coche'); $('.lire', a).prepend(co);
     $('.lire', a).onclick = () => { if (!a.classList.contains('fait')) a.classList.toggle('vu'); };
     $('.cocher', a).onclick = () => {
       /* coché : il se range en bas, réduit à sa coche et son nom */
-      const avant = a.getBoundingClientRect(); a.classList.remove('entre', 'vu'); a.classList.add('fait'); reste--;
+      const avant = a.getBoundingClientRect(); a.classList.remove('entre', 'vu'); a.classList.add('fait'); reste--; d.fait = true; INFO.ecole = $('.info', cartes[P.findIndex(p => p.id === 'ecole')]).textContent = devoirs();
       $$('.devoir.fait', z).forEach(x => x.remove()); z.append(a);
       const ap = a.getBoundingClientRect(); anime(a, [{ translate: `${avant.left - ap.left}px ${avant.top - ap.top}px` }, { translate: '0 0' }], { duration: 450, easing: 'cubic-bezier(.34,1.35,.64,1)' });
       $$('.devoir:not(.fait)', z).forEach((x, i) => { const y0 = x.getBoundingClientRect().top; x.classList.remove('entre'); x.style.setProperty('--i', i); const y1 = x.getBoundingClientRect().top; if (y0 !== y1) anime(x, [{ translate: `0 ${y0 - y1}px` }, { translate: '0 0' }], { duration: 450, easing: 'cubic-bezier(.34,1.35,.64,1)' }); });
@@ -608,7 +710,7 @@ function repondre(i, b, en) {
     anime(b, [{ translate: '0 0' }, { translate: '-12px 0' }, { translate: '10px 0' }, { translate: '-5px 0' }, { translate: '0 0' }], { duration: 340 });
     visages.exo.joue('confus'); montrer('exo', 2700); return;
   }
-  occupe = true; b.classList.add('juste'); visages.exo.joue('succes'); montrer('exo', 1700);
+  occupe = true; gagner(C.serie.gain); b.classList.add('juste'); visages.exo.joue('succes'); montrer('exo', 1700);
   const a = b.getBoundingClientRect(), o = $('.q', en).getBoundingClientRect(), dx = o.left + o.width / 2 - a.left - a.width / 2, dy = o.top + o.height / 2 - a.top - a.height / 2;
   b.style.zIndex = 5;
   anime(b, [{ transform: 'none' }, { transform: 'scale(1.1) rotate(6deg)', offset: .3 }, { transform: `translate(${dx}px,${dy}px) scale(.8) rotate(-12deg)`, offset: .8 }, { transform: `translate(${dx}px,${dy}px) scale(.2)`, opacity: 0 }], { duration: 560, delay: 150, easing: 'ease-in-out', fill: 'forwards' });
@@ -622,7 +724,7 @@ function repondre(i, b, en) {
 }
 function finir() {
   const f = $('#exo .fete'); taire('exo');
-  f.innerHTML = `<div class="tete"></div><div class="lot"><b>+${C.exos.length * C.serie.gain}</b><span>pièces</span></div>`;
+  f.innerHTML = '<div class="tete"></div>'; f.append(lot(C.exos.length * C.serie.gain));
   f.classList.add('on');
   const t = troisD.poser($('.tete', f), { ombre: ombre('exo') }).joue('fier');
   if (!Kit.calme) for (let i = 0; i < 12; i++) {
@@ -655,7 +757,7 @@ function nourrir(b) {
   apres(Kit.calme ? 0 : 640, () => { jauge(ventre - 1); taire('pixel'); });
   if (fini) apres(2500, () => { v.joue('amoureux'); dire('pixel', 'Merci !', 2200); });
 }
-$('#pixel .grandface').onclick = () => { dire('pixel', `Niveau ${C.pixel.niveau} · ${C.pixel.pieces} pièces`); visages.pixel.joue('rire'); };
+$('#pixel .grandface').onclick = () => { if (!enVente()) dire('pixel', `Niveau ${C.pixel.niveau} · ${bourse.pieces} pièces`); visages.pixel.joue('rire'); };
 function assiette(id) {
   const b = document.createElement('button'); b.append(plat(id, 64), PixelPlats[id].label); let d = null;
   /* on le touche, ou on le tire jusqu'à Pixel */
@@ -670,23 +772,77 @@ function assiette(id) {
   b.onclick = e => { if (e.detail === 0) nourrir(b); };
   return b;
 }
-function tenue(id) {
-  const k = troisD.SKINS[id], b = document.createElement('button'); b.append(Kit.silhouette(fmt() === 'pi' ? 72 : 64, k.peau), k.nom); b.dataset.skin = id; b.setAttribute('aria-pressed', id === troisD.skin);
-  b.onclick = () => { if (id === troisD.skin) { visages.pixel.joue('succes'); return; } visages.pixel.repos(); troisD.changer(id); $$('[data-skin]', rangee).forEach(x => x.setAttribute('aria-pressed', x === b)); };
+/* ---------- la boutique : toucher ce qu'on n'a pas, il l'essaie. Un bouton vient sous lui : on l'achète, ou on passe à autre chose et il le rend ---------- */
+let essai = null, etal = null;      // essai : ce qu'il a sur lui sans l'avoir, et ce qu'il avait avant ; etal : là où on achète
+const PORTE = { skins: () => troisD.skin, habits: () => troisD.habit, themes: () => Themes.actuel };
+/** Une tuile à toucher : son dessin, et son nom ; ou son prix, tant qu'on ne l'a pas. */
+function article(sorte, id, nom, image, v) {
+  const b = document.createElement('button'); b.dataset[sorte === 'themes' ? 'choix' : sorte === 'skins' ? 'skin' : 'habit'] = id; b.dataset.nom = nom; b.append(image, document.createElement('span')); nommer(b, sorte, id); b.setAttribute('aria-pressed', id === PORTE[sorte]());
+  b.onclick = () => {
+    const porte = PORTE[sorte](), lui = aLui(sorte, id);
+    if (id === porte) { if (!lui) { anime($('.achat', etal.boite), [{ scale: 1 }, { scale: 1.1 }, { scale: 1 }], { duration: 300, easing: 'ease-out' }); return; } if (sorte === 'habits') { troisD.habiller(null); v.joue('salut'); presser(sorte); achat(); } else v.joue('succes'); return; }
+    if (enVol) return; const avant = essai ? essai.avant : { porte, skin: troisD.skin }; essai = lui ? null : { sorte, id, avant }; taire(etal.ecran);
+    if (sorte === 'skins') { v.repos(); troisD.changer(id); } else if (sorte === 'habits') { troisD.habiller(id); v.joue('boutique-' + troisD.HABITS[id].sur); } else changerTheme(id, image);
+    if (sorte !== 'themes' || Kit.calme) { presser(sorte); achat(); }
+  };
   return b;
 }
+function nommer(b, sorte, id) { const lui = aLui(sorte, id), prix = PRIX[sorte]?.[id]; b.lastChild.replaceChildren(lui ? b.dataset.nom : sous(prix, 18)); b.setAttribute('aria-label', lui ? b.dataset.nom : `${b.dataset.nom}, ${prix} pièces`); }
+const tuilesDe = sorte => $$({ skins: '[data-skin]', habits: '[data-habit]', themes: '[data-choix]' }[sorte], etal?.boite), idDe = b => b.dataset.skin || b.dataset.habit || b.dataset.choix;
+function presser(sorte) { tuilesDe(sorte).forEach(b => b.setAttribute('aria-pressed', idDe(b) === PORTE[sorte]())); }
+/** boite : ce qui contient « .bourse », « .achat » et les tuiles ; sorte : ce qu'on y vend (rien : la bourse se cache). */
+function ouvrirBoutique(boite, v, sorte = 'themes') { etal = { boite, v, sorte, ecran: boite.closest('.ecran').id }; const q = $('.bourse', boite); q.style.visibility = sorte ? '' : 'hidden'; q.replaceChildren(sous(bourse.pieces, fmt() === 'pi' ? 30 : 26)); $('.achat', boite).onclick = acheter; achat(); }
+/** Le bouton sous lui : « Acheter », ou ce qu'il manque. */
+function achat() {
+  if (!etal || !etal.boite.isConnected) return; const { boite, sorte } = etal, b = $('.achat', boite); if (!b) return; const id = sorte && PORTE[sorte](), cache = !id || aLui(sorte, id); b.classList.toggle('non', cache); if (cache) return;
+  const manque = PRIX[sorte][id] - bourse.pieces; b.classList.toggle('court', manque > 0); b.replaceChildren(manque > 0 ? 'Il manque' : 'Acheter', sous(manque > 0 ? manque : PRIX[sorte][id], 22));
+}
+const enVente = () => !!etal && !$('.achat', etal.boite)?.classList.contains('non');
+function acheter() {
+  const { sorte, v, boite } = etal, id = PORTE[sorte](); if (!id || aLui(sorte, id) || enVol) return; const prix = PRIX[sorte][id], q = $('.bourse', boite);
+  if (bourse.pieces < prix) { v.joue('boutique-vide'); anime(q, [{ translate: '0 0' }, { translate: '-8px 0' }, { translate: '7px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], { duration: 340 }); return; }
+  const avant = bourse.pieces; bourse.pieces -= prix; bourse.acquis.add(sorte + ':' + id); if (sorte === 'themes') bourse.acquis.add('skins:' + Themes.THEMES[id].skin); essai = null; garder();      // un thème vient avec son skin
+  defiler($('b', q), avant, bourse.pieces); achat(); tuilesDe(sorte).forEach(b => { if (idDe(b) === id) { nommer(b, sorte, id); b.classList.remove('entre', 'tourne'); anime(b, [{ scale: 1 }, { scale: 1.12, offset: .35 }, { scale: 1 }], { duration: 420, easing: 'ease-out' }); } }); v.joue('boutique-oui');
+}
+/** Il rend ce qu'il essayait. */
+function rendre() {
+  if (!essai) return; const { sorte, avant } = essai; essai = null;
+  if (sorte === 'habits') troisD.habiller(avant.porte); else { if (sorte === 'themes') changerTheme(avant.porte); if (troisD.skin !== avant.skin) troisD.changer(avant.skin); }
+  presser(sorte); achat();
+}
+troisD.animations({
+  'boutique-tete': { nom: 'Il ajuste son chapeau', temps: [
+    [0, '~vif', { squash: -.08, lookY: -1.3, nod: -.06 }, 'yeux:grands', 'bouche:sourire', { mains: { at: [9.4, 11.4, 4.5], vers: [-.3, 1, 0], palm: 'dedans', doigts: 'ouverte', size: 1.35 } }],
+    [.45, '~sec', { tip: .13, squash: 0 }], [.8, '~vif', { tip: -.09 }],
+    [1.1, '~sec', { tip: 0, lookY: 0, nod: 0, bow: -.1, squash: .08, jolt: [0, 30] }, 'visage:joie', { mains: { at: [12.6, -4.4, 4], vers: 'dehors', palm: 'arriere', doigts: 'poing', size: 1.2 } }], [2.1, null]] },
+  'boutique-cou': { nom: 'Il ajuste son nœud', temps: [
+    [0, '~vif', { squash: -.06, lookY: 1, bow: .06 }, 'yeux:grands', 'bouche:sourire', { mains: { at: [6.6, -5, 5.5], vers: [-1, .3, 0], palm: 'arriere', doigts: 'ouverte', size: 1.2 } }],
+    [.5, '~sec', { mains: { at: [8.4, -5, 5.5] } }], [.75, '~vif', { mains: { at: [6.8, -5, 5.5] } }],
+    [1.1, '~sec', { lookY: 0, bow: -.12, squash: .08, jolt: [0, 30] }, 'visage:joie', { mains: { at: [12.6, -4.4, 4], vers: 'dehors', palm: 'arriere', doigts: 'poing', size: 1.2 } }], [2.1, null]] },
+  'boutique-oui': { nom: 'C’est à lui', temps: [
+    [0, '~vif', 'tasse', 'yeux:etoiles', 'bouche:rire', { mains: { de: [-1, -1, 2] } }],
+    [.18, '~sec', 'droit', { squash: .06, y: 1, jolt: [0, 40] }, { mains: { at: [14, 2.5, 4], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.4 } }, 'fx:confettis:14'],
+    [.5, '~elastique', { y: 0, squash: 0 }], [1.05, '~vif', { tip: .1, lean: .05 }, 'visage:joie'], [1.9, null]] },
+  'boutique-vide': { nom: 'Les poches vides', temps: [
+    [0, '~vif', { bow: .14, lookY: 1.3, squash: -.06 }, 'yeux:grands', 'bouche:coin', { mains: { at: [8.6, -8.6, 5.5], vers: 'bas', palm: 'arriere', doigts: 'molle', size: 1.2 } }],
+    [.75, '~sec', { bow: -.04, lookY: 0, squash: .05, tip: .1, jolt: [0, 25] }, 'yeux:doux', 'bouche:bouh', { mains: { at: [12.8, -4, 5], vers: [1, .5, 0], palm: 'avant', doigts: 'ecartee', size: 1.25 } }],
+    [1.1, '~vif', { squash: 0, lean: [0, .05, 1.5] }], [2.3, null]] },
+});
+troisD.humeurs({ 'tient-soir': { nom: 'Tient ses cartes, le soir', yeux: 'rect', bouche: 'smile', joues: .8, vie: .6, eh: .42, ew: 1.15, tenue: [{ bow: .08, nod: .12, curl: -.4 }, { mains: { at: [12.6, -11.4, 5], vers: [.15, 1, 0], palm: 'dedans', doigts: 'poing', size: 1.15 } }] } });
+const tenue = id => article('skins', id, troisD.SKINS[id].nom, Kit.silhouette(fmt() === 'pi' ? 72 : 64, troisD.SKINS[id].peau), visages.pixel);
+const habit = id => article('habits', id, troisD.HABITS[id].nom, Kit.accessoires.dessin(id, fmt() === 'debout' ? 84 : 94, Themes.theme.mono), visages.pixel);
 /* une tuile de thème (dans les réglages) : sa table, et trois de ses cartes. v : là où est Pixel */
 function couleurs(id, v) {
-  const t = Themes.THEMES[id], b = document.createElement('button'), a = document.createElement('span'); a.className = 'apercu'; a.style.background = t.table;
+  const t = Themes.THEMES[id], a = document.createElement('span'); a.className = 'apercu'; a.style.background = t.table;
   a.innerHTML = ['ecole', 'pixel', 'bus'].map((e, i) => { const r = Themes.ecran(e, t); return `<i style="--k:${i - 1};background:${r.c};border-color:${r.bord}"></i>`; }).join('');
-  b.append(a, t.nom); b.dataset.choix = id; b.setAttribute('aria-pressed', id === Themes.actuel);
-  b.onclick = () => { if (id === Themes.actuel) v.joue('succes'); else changerTheme(id, a); }; return b;
+  return article('themes', id, t.nom, a, v);
 }
 function etaler(v, tour) {
   vue = v; rangee.innerHTML = ''; rangee.dataset.vue = v; const n = v === 'skins' ? 4 : 3; $$('.onglets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.vue === v)); $('#pixel .ventre').style.opacity = v === 'manger' ? 1 : 0;
-  (v === 'manger' ? C.pixel.plats.map(assiette) : Object.keys(troisD.SKINS).map(tenue)).forEach((b, i) => { b.classList.add('touche', 'plat', tour ? 'tourne' : 'entre'); b.style.cssText = `--i:${i};--x:${i % n};--y:${i / n | 0}`; rangee.append(b); });
+  ouvrirBoutique($('#pixel'), visages.pixel, v === 'manger' ? null : v);
+  (v === 'manger' ? C.pixel.plats.map(assiette) : v === 'skins' ? Object.keys(troisD.SKINS).map(tenue) : Object.keys(troisD.HABITS).map(habit)).forEach((b, i) => { b.classList.add('touche', 'plat', tour ? 'tourne' : 'entre'); b.style.cssText = `--i:${i};--x:${i % n};--y:${i / n | 0}`; rangee.append(b); });
 }
-$$('.onglets button').forEach(b => b.onclick = () => { if (b.dataset.vue !== vue) { taire('pixel'); etaler(b.dataset.vue, true); } });
+$$('.onglets button').forEach(b => b.onclick = () => { if (b.dataset.vue !== vue) { taire('pixel'); rendre(); etaler(b.dataset.vue, true); } });
 function monPixel() { ventre = C.pixel.ventre; jauge(); taire('pixel'); etaler('manger'); visages.pixel.joue('petit-creux'); }
 
 /* ---------- un autre thème ---------- */
@@ -705,10 +861,10 @@ function changerTheme(nom, de) {
   const r = de.getBoundingClientRect(), n = document.createElement('div'), x = r.left + r.width / 2, y = r.top + r.height / 2; n.className = 'nappe'; n.style.cssText = `left:${x}px;top:${y}px;background:${Themes.ecran(la, t).c}`; if (t.pixels) n.style.borderRadius = 0;
   document.body.append(n); enVol = true; const S = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / 100 * 1.05;
   n.animate([{ transform: 'scale(.2)' }, { transform: `scale(${S})` }], { duration: 420, easing: t.pixels ? 'steps(9)' : 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).onfinish = () => {
-    enVol = false; mettre(); n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).onfinish = () => n.remove();
+    enVol = false; mettre(); n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).onfinish = () => n.remove(); presser('themes'); achat();
   };
 }
-addEventListener('message', m => { if (m.source === parent && m.data && m.data.type === 'theme') changerTheme(m.data.theme); });
+addEventListener('message', m => { if (m.source === parent && m.data && m.data.type === 'theme') { essai = null; changerTheme(m.data.theme); if (etal) achat(); } });
 
 /* ---------- alerte : le bus prend tout l'écran ---------- */
 const alerte = $('#alerte');
@@ -727,17 +883,18 @@ $$('.choix', alerte).forEach(b => b.onclick = () => {
 });
 
 /* ---------- aller ---------- */
-let premiere = true;
+let premiere = true, vuLever = false;
 function aller(ecran) {
-  actuel?.sortir?.(); actuel = null; stop(); if (!enVol) $$('.vol').forEach(v => v.remove());
+  rendre(); actuel?.sortir?.(); actuel = null; stop(); if (!enVol) $$('.vol').forEach(v => v.remove());
   geste = null; table.classList.remove('glisse'); alerte.classList.remove('on');
   ['table', ...ROUTES].forEach(taire); infos(); cacherMatin();
-  const id = ROUTES.includes(ecran) ? ecran : 'table';
+  const id = ROUTES.includes(ecran) ? ecran : 'table'; if (moment === 'nuit' && id !== 'nuit' && id !== 'reveil') changerMoment('soir'); if (ecran === 'alerte' && !MOMENTS[moment].bus) changerMoment('matin');
   $$('.ecran').forEach(s => s.classList.toggle('on', s.id === id));
   cartes.forEach(c => c.style.visibility = ''); clearTimeout(mimer); bus.classList.remove('vu'); bus.style.visibility = '';
   if (id === 'table') {
-    etat = ecran === 'menu' ? 'menu' : 'accueil'; pos = 2; placer();
+    etat = ecran === 'menu' ? 'menu' : 'accueil'; pos = utile(); placer();
     if (etat === 'menu') { devant = -1; dessins(-1); animerDevant(300); } else visages.table.joue(premiere ? 'bonjour' : 'salut'); premiere = false;
+    if (moment === 'lever' && etat === 'accueil' && !vuLever) { vuLever = true; apres(Kit.calme ? 0 : 900, () => montrerMatin(5000)); }      // il vient de le réveiller : la date, et par quoi on commence
     if (ecran === 'alerte') apres(Kit.calme ? 0 : 500, sonner);
   } else if (modules[id]) { actuel = modules[id]; actuel.entrer(); }
   else ({ ecole, exo, pixel: monPixel })[id]();
@@ -746,7 +903,12 @@ function aller(ecran) {
 addEventListener('message', m => { if (m.data && m.data.type === 'aller') { vols++; enVol = false; $$('.vol').forEach(v => v.remove()); } });
 const replacer = () => { if ($('#table').classList.contains('on')) placer(); else actuel?.format?.(); };
 Kit.surFormat(replacer); addEventListener('resize', replacer);
-Kit.pret(aller); if (parent !== window) parent.postMessage({ type: 'theme', theme: Themes.actuel, debut: true }, '*');
+/* la galerie choisit l'heure */
+addEventListener('message', m => {
+  if (m.source !== parent || m.data?.type !== 'moment') return; const q = m.data.moment; vols++; enVol = false; $$('.vol').forEach(v => v.remove());
+  if (q === 'nuit' || q === 'reveil') { reveil.encore = false; Kit.aller(q); } else if (MOMENTS[q]) { changerMoment(q); Kit.aller('accueil'); }
+});
+changerMoment('matin'); Kit.pret(aller); if (parent !== window) parent.postMessage({ type: 'theme', theme: Themes.actuel, debut: true }, '*');
 }</script>
 </body>
 </html>

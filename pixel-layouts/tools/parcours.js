@@ -19,15 +19,15 @@ const F = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, MIME = { '
     await vue('bonjour', 1100); await tap('.visage'); await vue('touché', 1300); await tap('.bus'); await vue('bus', 700);
     await tap('.paquet'); await vue('vers le menu', 200); await vue('menu', 1300);
     await glisser(-(f === 'debout' ? 240 : 200)); await vue('carte suivante', 1500);
-    await glisser(f === 'debout' ? 720 : 600); await vue('École', 1300); await tap('.carte.tenue'); await vue('la carte s’ouvre', 260); await p.waitForTimeout(900); await attendu('ecole');
+    await glisser(f === 'debout' ? 240 : 200); await vue('École', 1300); await tap('.carte.tenue'); await vue('la carte s’ouvre', 260); await p.waitForTimeout(900); await attendu('ecole');
     await tap('.cocher'); await vue('devoir fini', 900); await p.waitForTimeout(1700); await tap('.devoir:not(.fait) .cocher'); await vue('tout est fini', 1300);
     await tap('#ecole .retour'); await vue('retour', 1700); await attendu('table'); await glisser(-(f === 'debout' ? 240 : 200)); await p.waitForTimeout(700); await tap('.carte.tenue'); await p.waitForTimeout(1000); await attendu('exo');
     await tap('.rep:nth-of-type(3)'); await vue('presque', 700); await tap('.rep:nth-of-type(1)'); await vue('juste', 700); await p.waitForTimeout(1700);
     for (const n of [3, 2]) { await tap(`.rep:nth-of-type(${n})`); await p.waitForTimeout(n === 3 ? 2300 : 2700); } await vue('série finie');
     await p.evaluate(() => postMessage({ type: 'aller', ecran: 'pixel' }, '*')); await p.waitForTimeout(900);
     await tap('.plat'); await vue('ouvre la bouche', 480); await vue('mâche', 550); await p.waitForTimeout(900); await tap('.plat'); await p.waitForTimeout(1400); await tap('.plat'); await vue('merci', 3300);
-    await tap('[data-vue=skins]'); await vue('skins', 900); await tap('[data-skin=corail]'); await vue('la couleur monte', 620); await vue('corail', 1900); await tap('[data-skin=ocean]'); await p.waitForTimeout(1200); await tap('#pixel .retour'); await vue('menu, océan', 1700);
-    await tap('#table .retour'); await vue('accueil, océan', 1700); await p.evaluate(() => postMessage({ type: 'aller', ecran: 'alerte' }, '*')); await vue('alerte', 1600); await tap('.choix.go'); await vue('j’y vais', 1500); await attendu('table');
+    await tap('[data-vue=skins]'); await vue('skins', 900); await tap('[data-skin=corail]'); await vue('la couleur monte', 620); await vue('corail, essayé', 1900); await tap('#pixel .achat'); await vue('acheté', 600); await p.waitForTimeout(1500); await tap('[data-skin=ocean]'); await vue('océan, essayé', 1600); await tap('#pixel .retour'); await vue('menu, corail', 1900);
+    await tap('#table .retour'); await vue('accueil, corail', 1700); await p.evaluate(() => postMessage({ type: 'aller', ecran: 'alerte' }, '*')); await vue('alerte', 1600); await tap('.choix.go'); await vue('j’y vais', 1500); await attendu('table');
     const st = await p.evaluate(() => Kit.pixel.stats); console.log(`${f}: ${st.images} images/s ici (calcul sans puce graphique), ${st.ms.toFixed(1)} ms de calcul par image`);
     const cols = f === 'debout' ? 9 : 4, z = f === 'debout' ? .5 : .55, s = await b.newPage({ viewport: { width: Math.ceil(cols * (w * z + 8) + 8), height: 300 } });
     await s.setContent(`<body style="margin:8px;background:#777;display:grid;grid-template-columns:repeat(${cols},${w * z}px);gap:8px;font:700 14px sans-serif;color:#fff">${vues.map(([n, d]) => `<div>${n}<br><img width="${w * z}" src="data:image/png;base64,${d}"></div>`).join('')}`);

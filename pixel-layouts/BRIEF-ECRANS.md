@@ -1,6 +1,6 @@
 # Les écrans de « Cartes 3D »
 
-« Cartes 3D » (`layouts/cartes-3d.html`) est la version choisie. Ses six premiers écrans sont dans le fichier. Les six autres (Jeux, Parler, Lumières, Minuteur, Météo, Réglages) ont chacun le leur dans `layouts/cartes-3d/`. Ce guide dit comment en écrire un.
+« Cartes 3D » (`layouts/cartes-3d.html`) est la version choisie. Ses six premiers écrans sont dans le fichier. Les huit autres (Jeux, Parler, Lumières, Minuteur, Météo, Réglages, Nuit, Réveil) sont dans `layouts/cartes-3d/`, Nuit et Réveil dans le même fichier. Ce guide dit comment en écrire un.
 
 Pour qui : un enfant de 12 ans, en 2026. Écran tactile, trois formats : `pi` 800×480 (le vrai Pixel), `couche` 891×411, `debout` 411×891 (le téléphone).
 
@@ -39,7 +39,7 @@ Les animations de Pixel suivent la règle de son moteur : un visage tient au moi
     sortir() { },          // avant de fermer : coupe ce que T.apres et T.chaque ne coupent pas
     retour() { return false; },   // facultatif : true si « Retour » a servi à l'intérieur de l'écran
     format() { },          // facultatif : le format vient de changer
-    info: () => '4 °C',    // le mot en bas de sa carte dans le menu, 12 caractères au plus
+    info: () => '2 allumées',    // le mot en bas de sa carte dans le menu, 12 caractères au plus
   };
 };
 ```
@@ -57,6 +57,12 @@ Tout le CSS commence par `#<id>`, pour ne rien changer ailleurs. N'écris dans a
 | `T.dire(texte, ms)`, `T.taire()` | la bulle de Pixel. Place-la dans ton CSS (`#meteo .bulle{left:…;top:…;translate:-50% 0;background:var(--encre);color:var(--ivoire)}`) |
 | `T.infos()` | relit les mots des cartes |
 | `T.prevenir(texte)` | Pixel le dit s'il est à l'accueil ou dans le menu ; `false` sinon |
+| `T.moment` | l'heure qu'il est : `nom` (`lever matin apres soir nuit`), `heure`, `tranche` (pour la météo), `changer(nom)` |
+| `T.reveil` | `heure`, `actif`, `encore` (il a demandé 5 min de plus). `T.enMin('6:40')` et `T.enHeure(400)` passent de l'un à l'autre |
+| `T.paupieres(fn)` | l'écran se ferme et se rouvre comme des yeux ; `fn` change d'écran au milieu |
+| `T.gagner(n)`, `T.lot(n)`, `T.sous(n, taille)` | des pièces de plus dans la bourse ; le carton « +n » et le nouveau total ; un nombre de pièces avec son dessin |
+| `T.boutique(boite, v)`, `T.fermerBoutique()` | vend ce qu'il y a dans une boîte qui contient `.bourse`, `.achat` et des tuiles ; en partant, Pixel rend ce qu'il essayait |
+| `T.son` | `son.note(hz, { force, quand, duree, volume })`, `son.volume` |
 | `T.pixel(el, { ombre, force, humeur })` | un endroit où Pixel peut être : une boîte positionnée, plus haute que large (4 : 5). Il n'y a qu'un Pixel : il va là où on l'appelle |
 
 Classes déjà prêtes : `grandface` (Pixel en grand, à gauche ou en haut, comme dans Mon Pixel), `touche`, `entre` (arrivée en cascade, avec `--i`), `tour` (se retourne), `pips`, `fete` et `lot` (la fin des exos), `bulle`. Lis dans `cartes-3d.html` leur CSS et l'écran « mon Pixel » en entier : c'est le modèle. « Retour » est en haut à gauche (32, 28) sur 144×56, en bas à gauche (bottom 24) sur `debout` : ne mets rien dessous.
@@ -74,6 +80,7 @@ Prêtes : `salut succes fier confus surpris idee amoureux rire` et `k-lire k-par
 ```sh
 node tools/ecran.js meteo vue:debut:1500 "tap:.moment:nth-child(3)" vue:pluie:900      # les 3 formats d'un coup, défauts mesurés ; tous les pas sont décrits en tête du fichier
 node tools/anim.js meteo-froid --fond "#9AD7FF"                                       # une animation image par image
+node tools/passages.js 1    # et 2, et 3 : ouvrir, revenir, aller vite ; les heures, le réveil, la boutique
 ```
 
 Regarde **chaque** planche avec Read, dans les trois formats. Au moins deux tours de corrections. Zéro erreur, zéro défaut mesuré (sauf expliqué). Vérifie aussi : ouvrir deux fois de suite, « Retour » au milieu d'une animation, toucher très vite.
@@ -118,6 +125,8 @@ Le temps est un niveau, et Pixel flotte dessus. Le bas de l'écran est rempli de
 
 ## Météo (bleu clair)
 
+Pas de carte : le petit dessin et la température sont à l'accueil, à côté de l'heure. On les touche, l'écran s'ouvre sur le moment de la journée où on est, et « Retour » ramène à l'accueil.
+
 Une seule question : je m'habille comment ? La température en énorme (« 4° »), et Pixel vit le temps qu'il fait. Dessous ou à côté, un conseil de quelques mots (`conseil`). Quatre tuiles ivoire (`C.meteo.heures`) : l'heure, un petit dessin (nuage, soleil, pluie, lune, neige), la température. Celle qu'on regarde est en encre. Une touche « 4 jours » retourne les tuiles (`tour`) et montre `C.meteo.jours`, puis devient « Aujourd’hui ».
 
 Quand on touche une tuile, tout l'écran change : un voile par ciel posé sur le fond (opacité seulement ; soleil : aucun, nuage : léger gris bleu, pluie : plus sombre, nuit : prune profond — et alors les textes posés sur le fond passent en ivoire), et ce qui tombe : 14 traits de pluie ou 12 flocons carrés au plus, en `transform`. Un grand nuage ou un soleil en pixels, d'un ton proche du fond, peut passer derrière Pixel. Lui : nuage, il frissonne et se frotte les mains ; soleil, il s'étire, content ; pluie, il s'abrite sous ses mains et regarde en l'air ; nuit, il bâille ; neige, il attrape un flocon ou grelotte de joie.
@@ -129,3 +138,20 @@ On y entre par une petite carte à part, la roue, toujours visible en haut du me
 - **Lumière** et **Son** : deux barres sans mot, qui se remplissent d'ivoire sous le doigt. La lumière assombrit vraiment toute l'appli (un voile noir ; sur le vrai Pixel, le rétroéclairage) et ne descend pas sous 10 %. Le son joue une note par cran. Pixel les vit : ébloui, à tâtons, « chut », les mains sur les oreilles.
 - **Thème** : les six thèmes. **Wi-Fi** : trois réseaux connus, celui qui est relié est en encre. **Téléphone** : le code à scanner (`http://pixel.local:8080`), toujours foncé sur clair. **Éteindre** : « Éteindre » ou « Redémarrer », puis l'écran se ferme comme une vieille télé ; on le touche, il se rallume.
 - « Retour » remonte d'un cran, puis rend la carte qu'on tenait.
+
+## Les heures de la journée
+
+`MOMENTS`, dans `cartes-3d.html`. La carte du dessus est celle qui sert à cette heure-là, et le menu s'ouvre sur elle : École le matin, Exos après les cours, Lumières le soir. Le bus n'est là que le matin. Toucher l'heure montre la date et une seule chose utile : le premier cours, les devoirs, ou le réveil de demain. Le soir, un voile couleur de nuit couvre l'accueil ; après 16 s sans qu'on y touche, Pixel bâille et s'endort.
+
+Dans la maquette, l'heure est inventée. La galerie la change avec le message `{ type: 'moment', moment: 'reveil' | 'matin' | 'apres' | 'soir' | 'nuit' }`.
+
+## Nuit et Réveil
+
+- **Nuit** : presque noir. L'heure, celle du réveil, et Pixel qui dort. On touche : il ouvre un œil, la lumière monte, et on règle le réveil de 5 en 5 min, ou on touche la cloche pour le couper. Il se rendort après 8 s.
+- **Réveil** : le jour se lève, Pixel saute puis tend la main. On lui tape dedans, et ça s'arrête. « Encore 5 min » ramène la nuit (dans la maquette, il resonne après 9 s). La musique est plus forte à chaque tour, et s'entend même si le son est coupé dans les réglages.
+
+## La boutique
+
+Les pièces gagnées aux exos, aux jeux et au minuteur achètent des skins, des habits (Mon Pixel) et des thèmes (Réglages). Les prix sont dans `C.boutique` ; ce qui n'y est pas est à lui depuis le début. Pas d'écran de plus, pas de fenêtre : une tuile qu'on n'a pas montre son prix à la place de son nom, on la touche et Pixel l'essaie, puis un seul bouton vient sous lui, « Acheter 60 » ou « Il manque 60 ». Si on part sans acheter, il le rend. Un thème vient avec son skin.
+
+Les habits sont des blocs (`kit/accessoires.js`), tenus par un point de son corps : ils sautent et tournent avec lui, en 3D comme à plat, sans toucher au moteur.

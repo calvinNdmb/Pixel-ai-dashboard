@@ -41,7 +41,7 @@
     }, 250);
   }
   function finir() {
-    etat = 'fini'; reste = 0; aDire = !ouvert; infos();
+    etat = 'fini'; reste = 0; aDire = !ouvert; T.gagner(gain); $('.temps p').replaceChildren(T.sous('+' + gain, 26)); infos();
     if (ouvert) { montrer('tombe'); sonner(); }
   }
 
@@ -150,7 +150,7 @@
     html: `<div class="niveau fond">${vague}</div>
 <div class="pose"><div class="houle"><div class="corps"></div><button class="prise" aria-label="Pixel : tire-le pour régler le temps"></button></div></div>
 <div class="niveau devant">${vague}</div>
-<div class="temps"><button class="chiffres"><b></b><span>min</span></button><p>+${gain} pièces</p></div>
+<div class="temps"><button class="chiffres"><b></b><span>min</span></button><p></p></div>
 <div class="touches"><button class="principal"></button><button class="touche moins" aria-label="Moins"></button><button class="touche plus" aria-label="Plus"></button><button class="touche cinq">+5 min</button></div>`,
     css: `
 #minuteur .niveau{position:absolute;left:0;top:0;width:100%;height:0;pointer-events:none}
