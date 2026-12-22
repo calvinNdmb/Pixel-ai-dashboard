@@ -1,5 +1,15 @@
 # Pixel pour Android
 
+## Android 1.8.0
+
+**Le Wi-Fi de Pixel se donne depuis l'appli, même quand il n'a pas de réseau.** Dans ce cas, Pixel crée son propre petit Wi-Fi et affiche un QR code. Dans l'appli : **Espace parents**, puis **Wi-Fi de Pixel**, puis **Scanner son QR code** (le scanner de **Relier à mon Pixel** le reconnaît aussi). Android demande si tu veux rejoindre « Pixel-XXXX » : accepte. L'appli montre alors les réseaux autour de Pixel : choisis le tien et tape son mot de passe. Pixel s'y connecte, et le téléphone retrouve son propre Wi-Fi.
+
+**Avec un tag NFC, plus rien à scanner.** Quand Pixel a du réseau et que le téléphone lui est relié, **Écrire son tag NFC** (au même endroit) met sur un tag son adresse et son petit Wi-Fi. Colle-le sur Pixel : sans réseau, il suffit de poser le téléphone dessus. Il faut un tag NTAG213 ou plus grand, et le Pi à jour (`git pull`, puis `sh deploy/install.sh`).
+
+Il faut Android 10 ou plus. Sur un téléphone plus ancien, scanne le QR code avec l'appareil photo, puis ouvre `http://10.42.0.1:8080/nfc`. L'appli ne demande pas ta position : elle ne voit pas les Wi-Fi autour du téléphone, seulement celui de Pixel.
+
+Corrigé aussi : au tout premier scan, l'écran de liaison se fermait quand Android demandait l'accès à la caméra.
+
 ## Android 1.7.1
 
 Sur l’accueil, le bouton « Mes cartes » disparaît : touche directement les cartes dans la main de Pixel, elles sont plus grandes. Celle du dessus s’ouvre, une autre passe devant avec toutes les cartes étalées.
@@ -117,7 +127,9 @@ Au premier lancement, Pixel est là tout de suite : pas de QR code, pas de rése
 
 ## Le tag NFC sur Pixel
 
-Colle un tag NFC sur Pixel et écris dessus **une adresse web** (un enregistrement « URL », avec une appli comme NFC Tools) :
+Le plus simple : dans l'appli, **Espace parents**, **Wi-Fi de Pixel**, **Écrire son tag NFC**. Le tag ouvre alors l'appli, et sert aussi à donner le Wi-Fi à Pixel quand il n'a pas de réseau. Il contient le mot de passe du petit Wi-Fi de Pixel, pas celui de la maison.
+
+À la main, écris dessus **une adresse web** (un enregistrement « URL », avec une appli comme NFC Tools) :
 
 - `http://pixel.local:8080/nfc` (conseillé) : le tag ouvre l'appli, ou une page de ton Pi ;
 - `http://pixel.local:8080/nfc?t=TON_CODE` : l'appli se relie en plus toute seule à ton Pi si elle ne l'est pas encore (`TON_CODE` est ce qui suit `?t=` dans l'adresse du QR code de Pixel). Mais alors toute personne qui pose son téléphone sur le tag peut relier son appli à Pixel, sans voir son écran.
@@ -127,9 +139,9 @@ Quand un téléphone Android touche le tag :
 - **l'appli est installée** : elle s'ouvre directement, sans passer par le navigateur ;
 - **elle ne l'est pas** : le navigateur ouvre une page de ton Pi, avec **Installer l'appli Pixel** (le fichier `pixel.apk` du Pi), et **Relier ce téléphone** : Pixel affiche un code sur son écran, à taper sur la page. Avec le bon code viennent **Ouvrir Pixel**, son Wi-Fi et la clé API de Claude (voir « Un tag NFC sur Pixel » dans `pixel-app/README.md`). Une fois l'appli installée, repose le téléphone sur le tag.
 
-À savoir : le téléphone doit être sur le Wi-Fi de la maison, NFC allumé et écran déverrouillé. Si `pixel.local` ne répond pas chez toi, mets l'adresse IP du Pi à la place. Un iPhone ouvre la page dans Safari (pas d'appli iOS).
+À savoir : NFC allumé, écran déverrouillé, et le téléphone sur le Wi-Fi de la maison (sauf pour donner le Wi-Fi à Pixel). Si `pixel.local` ne répond pas chez toi, mets l'adresse IP du Pi à la place. Un iPhone ouvre la page dans Safari (pas d'appli iOS).
 
-Comment c'est fait : l'appli déclare qu'elle sait ouvrir les tags dont l'adresse finit par `/nfc` (`modules/pixel-native/app.plugin.js`), et `App.tsx` lit l'adresse ; la page est servie par `pixel-app/server.py`.
+Comment c'est fait : l'appli déclare qu'elle sait ouvrir les tags dont l'adresse finit par `/nfc` (`modules/pixel-native/app.plugin.js`), et `App.tsx` lit l'adresse ; la page est servie par `pixel-app/server.py`. Le tag est écrit par `PixelTag.kt`, le Wi-Fi de Pixel rejoint par `PixelWifi.kt` (`WifiNetworkSpecifier`), et l'écran est `src/WifiPixel.tsx`.
 
 ## Exercices similaires
 

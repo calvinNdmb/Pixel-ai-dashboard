@@ -2,7 +2,7 @@
   "expo": {
     "name": "Pixel",
     "slug": "pixel",
-    "version": "1.7.1",
+    "version": "1.8.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.mopi.pixel",
-      "versionCode": 14,
+      "versionCode": 15,
       "adaptiveIcon": {
         "backgroundColor": "#d9d2bd",
         "foregroundImage": "./assets/android-icon-foreground.png",

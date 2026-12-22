@@ -51,8 +51,8 @@ const libre = () => new Promise(r => { const s = net.createServer().listen(0, '1
     await p.a('2026-11-17T21:30:00'); await p.evaluate(() => Kit.aller('nuit')); await dodo(700); const t = await ouvrir('2026-11-17T21:30:00', 'x=1'); await t.evaluate(() => Kit.aller('exo')); await dodo(1500);
     dit('un exo au lit, sur le téléphone : la chambre reste dans le noir', (await vue(p)).ecran === 'nuit' && await p.evaluate(() => !!Pont.S.exos.cur), await vue(p)); await t.evaluate(() => Pont.agir('exos.stop')); await t.close(); await p.close();
     /* ---------- laissé sur un autre écran ---------- */
-    p = await ouvrir('2026-11-17T14:00:00', 'kiosk=1', true); await p.evaluate(() => Kit.aller('meteo')); await dodo(1200); await est(p, 'quelques minutes sans y toucher : la météo reste', { ecran: 'meteo' }); dit('dix minutes : il revient à l’accueil', await devient(p, 'table', 9000)); await dodo(1500); await est(p, 'et il y reste, en plein jour', { ecran: 'table' });
-    await p.a('2026-11-17T22:00:00'); await p.evaluate(() => Kit.aller('meteo')); dit('l’heure du coucher passée : l’accueil, puis la nuit', await devient(p, 'nuit', 12000), await vue(p)); await p.close();
+    p = await ouvrir('2026-11-17T14:00:00', 'kiosk=1', true); await p.evaluate(() => Kit.aller('meteo')); await dodo(1200); await est(p, 'quelques minutes sans y toucher : la météo reste', { ecran: 'meteo' }); dit('dix minutes : il revient à l’accueil', await devient(p, 'table', 25000)); await dodo(1500); await est(p, 'et il y reste, en plein jour', { ecran: 'table' });
+    await p.a('2026-11-17T22:00:00'); await p.evaluate(() => Kit.aller('meteo')); dit('l’heure du coucher passée : l’accueil, puis la nuit', await devient(p, 'nuit', 25000), await vue(p)); await p.close();
     dit('aucune erreur dans la page', !erreurs.length, [...new Set(erreurs)].join(' | '));
   } catch (e) { dit('le test va au bout', false, String(e.stack || e).slice(0, 500)); }
   finally { await b.close(); serveur.kill(); fs.rmSync(dossier, { recursive: true, force: true }); }

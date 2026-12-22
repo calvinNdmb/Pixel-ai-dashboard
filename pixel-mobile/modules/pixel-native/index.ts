@@ -7,6 +7,8 @@ import { NativeModule, requireOptionalNativeModule } from 'expo';
 export type PhoneApp = { pkg: string; label: string };
 export type NotifSettings = { on: boolean; title: boolean; apps: PhoneApp[]; access: boolean };
 export type TestResult = { ok: boolean; message: string };
+export type Joined = 'ok' | 'rate' | 'vieux';            // on Pixel's own Wi-Fi; not found or refused; before Android 10
+export type Written = 'ok' | 'absent' | 'eteint' | 'protege' | 'petit' | 'autre' | 'rate' | 'annule';   // PixelTag.kt
 export type PhoneNotif = { app: string; title?: string; category?: string };   // what Pixel gets: never the text
 
 type Events = { onNotif(n: PhoneNotif): void };
@@ -17,6 +19,11 @@ declare class PixelNativeModule extends NativeModule<Events> {
   nextAlarmAt(): Promise<number>;                            // Android's next alarm, in ms since epoch, or 0
   showAlarms(): Promise<boolean>;
   setAlarm(hour: number, minute: number, days: number[]): Promise<boolean>; // java.util.Calendar, Sunday = 1, [] = once
+  joinWifi(ssid: string, key: string): Promise<Joined>;      // only this app goes on it (PixelWifi.kt)
+  leaveWifi(): Promise<void>;
+  canWriteTag(): Promise<boolean>;                           // this phone has NFC
+  writeTag(url: string): Promise<Written>;                   // waits for a tag, until stopTag()
+  stopTag(): Promise<void>;
   setPixel(url: string | null): Promise<void>;                 // Pixel's QR code address (http://pixel.local:8080/?t=<code>), or none
 }
 

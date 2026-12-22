@@ -41,7 +41,7 @@ test('no alarm badge on stale, unavailable or invalid data', async () => {
   assert.equal(await bind({ nextAlarmAt: async () => { throw new Error('Unavailable'); } })(), '');
 });
 
-test('prebuild requests only the Android Clock handoff permission, once', async () => {
+test('prebuild requests only the Clock handoff, NFC and Pixel’s own Wi-Fi, once', async () => {
   const plugin = require('../modules/pixel-native/app.plugin.js');
   const { mods } = plugin({ name: 'Pixel', slug: 'pixel' });
   const named = name => ({ $: { 'android:name': name } });
@@ -53,5 +53,6 @@ test('prebuild requests only the Android Clock handoff permission, once', async 
   const modRequest = { projectRoot: process.cwd(), platformProjectRoot: process.cwd() + '/android', platform: 'android', modName: 'manifest' };
   let config = { modRequest, modResults: { manifest } };
   for (let pass = 0; pass < 2; pass++) config = await mods.android.manifest(config);
-  assert.deepEqual(config.modResults.manifest['uses-permission'], [named('com.android.alarm.permission.SET_ALARM')]);
+  assert.deepEqual(config.modResults.manifest['uses-permission'], ['com.android.alarm.permission.SET_ALARM', 'android.permission.NFC', 'android.permission.CHANGE_NETWORK_STATE'].map(named));
+  assert.deepEqual(config.modResults.manifest['uses-feature'], [{ $: { 'android:name': 'android.hardware.nfc', 'android:required': 'false' } }]);   // a phone without NFC installs it too
 });

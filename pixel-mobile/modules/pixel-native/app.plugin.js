@@ -1,7 +1,9 @@
 // Pixel's native parts in the app's AndroidManifest.xml (expo prebuild):
 // - ShareActivity in Android's share sheet: a text or a link, one or several photos, GIFs or videos;
 // - the main activity opens when the phone touches Pixel's NFC tag (an address ending in /nfc, on any host: his Pi's page
-//   server.py serves to a phone without the app); the system reads the tag itself, so no NFC permission;
+//   server.py serves to a phone without the app); the system reads the tag itself;
+// - NFC, to write that tag, and CHANGE_NETWORK_STATE, to join Pixel's own Wi-Fi: Android asks the user for neither, and a
+//   phone without NFC can still install the app;
 // - <queries> for the camera activity (no QUERY_ALL_PACKAGES).
 const { AndroidConfig, withAndroidManifest } = require('expo/config-plugins');
 
@@ -20,9 +22,12 @@ module.exports = function withPixelNative(config) {
     const mine = e => String(e.$['android:name']).startsWith(PKG + '.');
 
     // Ask the Android Clock app to set an alarm. Pixel never schedules exact alarms itself.
-    const alarm = 'com.android.alarm.permission.SET_ALARM';
     const permissions = manifest['uses-permission'] ??= [];
-    if (!permissions.some(p => p.$['android:name'] === alarm)) permissions.push(name(alarm));
+    for (const wanted of ['com.android.alarm.permission.SET_ALARM', 'android.permission.NFC', 'android.permission.CHANGE_NETWORK_STATE']) {
+      if (!permissions.some(p => p.$['android:name'] === wanted)) permissions.push(name(wanted));
+    }
+    const features = manifest['uses-feature'] ??= [], nfc = 'android.hardware.nfc';
+    if (!features.some(f => f.$['android:name'] === nfc)) features.push({ $: { 'android:name': nfc, 'android:required': 'false' } });
 
     app.activity = (app.activity || []).filter(a => !mine(a));
     app.activity.push({

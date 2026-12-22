@@ -15,7 +15,7 @@ type Props = {
   where: 'pi' | 'phone' | 'fallback';
   host: string | null;
   panels: readonly PanelId[];
-  onClose(): void; onPi(): void; onPhone(): void; onLink(): void; onForget(): void;
+  onClose(): void; onPi(): void; onPhone(): void; onLink(): void; onForget(): void; onWifi(): void;
   onNotifs(): void; onKey(): void; onAlarm(): void; onAgenda(): void; onBus(): void; onHomework(): void; onPanel(id: PanelId): void;
 };
 const TITLES = {
@@ -34,7 +34,7 @@ const FORMER: readonly PanelId[] = ['photo', 'caractere', 'souvenirs', 'album', 
 type Icon = keyof typeof icons;
 type Section = keyof typeof TITLES | 'gate' | 'change';
 
-export function PixelMenu({ initial = 'home', ancien, onAncien, where, host, panels, onClose, onPi, onPhone, onLink, onForget, onNotifs, onKey, onAlarm, onAgenda, onBus, onHomework, onPanel }: Props) {
+export function PixelMenu({ initial = 'home', ancien, onAncien, where, host, panels, onClose, onPi, onPhone, onLink, onForget, onWifi, onNotifs, onKey, onAlarm, onAgenda, onBus, onHomework, onPanel }: Props) {
   const [section, setSection] = useState<Section>(initial);
   const [notif, setNotif] = useState('');
   const screen = useWindowDimensions();
@@ -187,6 +187,7 @@ export function PixelMenu({ initial = 'home', ancien, onAncien, where, host, pan
             <Text style={s.note}>{host ? `Pi associé · ${host}` : 'Aucun Pi associé'}</Text>
             <View style={s.grid}>
               <Item label={host ? 'Changer de Pi' : 'Relier à mon Pixel'} hint="QR code ou adresse du Pi" onPress={go(onLink)} />
+              <Item label="Wi-Fi de Pixel" hint="Le connecter, écrire son tag NFC" onPress={go(onWifi)} />
               <Item label="Clé Claude" hint="Pour lire les photos sans Pi" onPress={go(onKey)} />
               {notifications ? <Item label="Notifications du téléphone" hint={notif} onPress={go(onNotifs)} /> : null}
               {has('amis') ? <Item label="Les amis de Pixel" onPress={go(() => onPanel('amis'))} /> : null}

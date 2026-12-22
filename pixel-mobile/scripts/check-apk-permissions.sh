@@ -19,6 +19,8 @@ reject_entry() {
 require_entry android.permission.CAMERA
 require_entry com.android.alarm.permission.SET_ALARM
 require_entry android.media.action.IMAGE_CAPTURE
+require_entry android.permission.NFC
+require_entry android.permission.CHANGE_NETWORK_STATE
 require_entry com.mopi.pixelnative.ShareActivity
 for permission in SYSTEM_ALERT_WINDOW READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE READ_MEDIA_IMAGES \
   READ_MEDIA_VISUAL_USER_SELECTED ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION \

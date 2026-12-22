@@ -9,6 +9,7 @@ import android.provider.AlarmClock
 import android.os.Build
 import android.provider.MediaStore
 import android.app.Activity
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.activityresult.AppContextActivityResultContract
 import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.functions.Coroutine
@@ -87,6 +88,27 @@ abstract class PixelNativeBase : Module() {
       // Omitting EXTRA_DAYS requests a single occurrence.
       if (days.isNotEmpty()) intent.putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, ArrayList(days.distinct()))
       openClock(intent)
+    }.runOnQueue(Queues.MAIN)
+
+    // Pixel's own Wi-Fi, and his NFC tag (PixelWifi.kt, PixelTag.kt)
+    AsyncFunction("joinWifi") { ssid: String, key: String, promise: Promise ->
+      PixelWifi.join(ctx, ssid, key) { promise.resolve(it) }
+    }
+
+    AsyncFunction("leaveWifi") { PixelWifi.leave(ctx) }
+
+    AsyncFunction("canWriteTag") {
+      appContext.currentActivity?.let { PixelTag.possible(it) } ?: false
+    }
+
+    AsyncFunction("writeTag") { url: String, promise: Promise ->
+      val activity = appContext.currentActivity
+      if (activity == null) promise.resolve("rate") else PixelTag.write(activity, url) { promise.resolve(it) }
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("stopTag") {
+      appContext.currentActivity?.let { PixelTag.stop(it) }
+      Unit
     }.runOnQueue(Queues.MAIN)
 
     Constant("version") {

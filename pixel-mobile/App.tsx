@@ -11,7 +11,9 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import PixelNative from './modules/pixel-native';
+import { askingCamera, isAsking } from './src/asking';
 import { LAYER, useBack } from './src/back';
+import { estLa, lireQr, lireTag, type Borne } from './src/borne';
 import { Linked, type LinkedHandle, type PiLink } from './src/Linked';
 import { LocalPixel } from './src/LocalPixel';
 import { forgetPi, readHome, saveHome, takeLink, type Home } from './src/localStore';
@@ -22,6 +24,7 @@ import { Notifs } from './src/Notifs';
 import { ParentGate } from './src/ParentGate';
 import { ScreenHeader } from './src/ScreenHeader';
 import { Reveil } from './src/Reveil';
+import { WifiPixel } from './src/WifiPixel';
 import { PixelMenu } from './src/PixelMenu';
 import { onOpen, type ScreenId } from './src/cartesPlug';
 import { closeSheet, openPanel, showOnPhone, usePanels, visitFormer, type PanelId } from './src/plugs';
@@ -39,7 +42,7 @@ const LINK_MS = 120000;                                        // a link older t
 const isPixelUrl = (u: string) => /^https?:\/\/[^/\s?]+\/?\?t=[\w-]+$/.test(u.trim());
 const hostOf = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/?\?.*$/, '');
 const mirror = (u: string | null) => { PixelNative?.setPixel(u).catch(() => {}); };   // for the share screen and the notifications
-type Panel = 'none' | 'menu' | 'dayMenu' | 'bus' | 'homework' | 'agendaIntro' | 'agenda' | 'notifs' | 'cle' | 'reveil' | 'linkGate' | 'notifsGate' | 'cleGate';
+type Panel = 'none' | 'menu' | 'dayMenu' | 'bus' | 'homework' | 'agendaIntro' | 'agenda' | 'notifs' | 'cle' | 'reveil' | 'wifi' | 'linkGate' | 'notifsGate' | 'cleGate';
 
 export default function App() {
   const keyboardLimit = useKeyboardLimit();
@@ -49,6 +52,8 @@ export default function App() {
   const [linkDraft, setLinkDraft] = useState<string>();
   const [fromPage, setFromPage] = useState(false);                       // a screen the page opened closes back to the page
   const [ancien, setAncien] = useState(false);                           // Pixel on the phone: his former page (the menu), until the app starts again
+  const [borne, setBorne] = useState<{ n: number; borne?: Borne; direct?: boolean }>({ n: 0 });   // Pixel's own Wi-Fi, from his tag or his QR code (WifiPixel.tsx)
+  const openWifi = useCallback((b?: Borne, direct = false) => { setBorne(o => ({ n: o.n + 1, borne: b, direct })); setSetup(false); setPanel('wifi'); }, []);
   const requestLink = useCallback((draft?: string) => {
     setLinkDraft(draft); setPanel('linkGate');
   }, []);
@@ -80,6 +85,11 @@ export default function App() {
   useEffect(() => {                                                      // opened from the share card, with no Pi linked: the link screen
     let alive = true;
     const ask = async (u?: string | null, fresh = false) => {            // each link once, and only a fresh one
+      const his = lireTag(u ?? '');
+      if (his) {                                                         // his tag, with his own Wi-Fi: only when he does not answer at home
+        if (!(await estLa(his.base)) && alive) openWifi(his, fresh);     // the launch that brought it may be given again: it asks first
+        return;
+      }
       const tag = NFC_URL.exec(u ?? '');
       if (tag) {                                                         // the phone touched Pixel's tag: the app is open; let a parent confirm the proposed link
         if (!tag[2] || (await SecureStore.getItemAsync(KEY).catch(() => null))) return;
@@ -94,7 +104,7 @@ export default function App() {
     Linking.getInitialURL().then(ask, () => {});
     const sub = Linking.addEventListener('url', e => ask(e.url, true));
     return () => { alive = false; sub.remove(); };
-  }, [requestLink]);
+  }, [requestLink, openWifi]);
   const forget = useCallback(async () => {
     const u = await SecureStore.getItemAsync(KEY).catch(() => null), m = /^(https?:\/\/[^/\s?#]+)\/?\?t=([\w-]+)$/.exec(u ?? '');
     if (m) await SecureStore.setItemAsync(NFC_OFF, `${m[1]}/nfc?t=${m[2]}`).catch(() => {});
@@ -103,7 +113,7 @@ export default function App() {
   // Don't leave a key editor or unlocked pairing page on screen after switching apps.
   useEffect(() => {
     const sub = AppState.addEventListener('change', state => {
-      if (state !== 'background') return;
+      if (state !== 'background' || isAsking()) return;
       setSetup(false);
       setLinkDraft(undefined);
       setPanel(current => ['cle', 'notifs', 'linkGate', 'cleGate', 'notifsGate'].includes(current) ? 'none' : current);
@@ -134,7 +144,7 @@ export default function App() {
         <SafeAreaView edges={plein ? [] : poche.on && !setup ? ['top', 'bottom'] : undefined}
           style={[s.fill, poche.on && poche.bg ? { backgroundColor: poche.bg } : null]}>
           {url === undefined ? <ActivityIndicator style={s.fill} color={C.green} />
-            : setup ? <Setup compact={keyboardLimit !== undefined} initial={linkDraft} onDone={save} onCancel={() => { setSetup(false); openMenu(); }} />
+            : setup ? <Setup compact={keyboardLimit !== undefined} initial={linkDraft} onDone={save} onBorne={b => openWifi(b, true)} onCancel={() => { setSetup(false); openMenu(); }} />
             : piUrl ? <Linked ref={linked} url={piUrl} Page={PixelPage} hold={panel !== 'none'} ancien={ancien} onMenu={openMenu} onRelink={() => requestLink()} onWhere={where} />
             : <LocalPixel key={ancien ? 'ancien' : 'cartes'} ancien={ancien} onMenu={openMenu} />}
         </SafeAreaView>
@@ -144,7 +154,7 @@ export default function App() {
               {(panel === 'menu' || panel === 'dayMenu') ? (
                 <PixelMenu initial={panel === 'dayMenu' ? 'day' : 'home'} where={piUrl ? (seen === 'phone' ? 'fallback' : 'pi') : 'phone'} host={url ? hostOf(url) : null} onClose={closePanel}
                   onPi={() => (home === 'pi' ? linked.current?.retry() : goHome('pi'))} onPhone={() => goHome('phone')} onLink={() => { setLinkDraft(undefined); setSetup(true); }} onAgenda={() => setPanel('agenda')}
-                  onBus={() => setPanel('bus')} onHomework={() => setPanel('homework')} onAlarm={() => setPanel('reveil')} onForget={forget}
+                  onBus={() => setPanel('bus')} onHomework={() => setPanel('homework')} onAlarm={() => setPanel('reveil')} onForget={forget} onWifi={() => openWifi()}
                   onNotifs={() => setPanel('notifs')} onKey={() => setPanel('cle')} panels={panels} onPanel={showPanel}
                   ancien={ancien} onAncien={onPhone ? () => { visitFormer(null); setAncien(a => !a); } : undefined} />
               ) : null}
@@ -161,6 +171,8 @@ export default function App() {
               ) : null}
               {panel === 'reveil' ? <View style={s.cover}><Reveil onClose={() => setPanel(fromPage ? 'none' : 'dayMenu')} /></View> : null}
               {panel === 'notifs' ? <View style={s.cover}><Notifs linked={!!url} onClose={closePanel} onLocalTest={localTest} /></View> : null}
+              {panel === 'wifi' ? <View style={s.cover}><WifiPixel key={borne.n} url={url} start={borne.borne} direct={borne.direct} onClose={closePanel}
+                onLink={() => requestLink()} onReady={() => { closePanel(); if (home === 'pi') linked.current?.retry(); }} /></View> : null}
               {panel === 'cle' ? <View style={s.cover}><ClaudeKey onClose={fromPage ? closePanel : openMenu} /></View> : null}
             </View>
           </SafeAreaView>
@@ -171,7 +183,7 @@ export default function App() {
 }
 
 /* linking the Pi (the menu's "Relier à mon Pixel"): scan Pixel's QR code, or type his address */
-function Setup({ initial, onDone, onCancel, compact }: { compact: boolean; initial?: string; onDone: (u: string) => void; onCancel: () => void }) {
+function Setup({ initial, onDone, onBorne, onCancel, compact }: { compact: boolean; initial?: string; onDone: (u: string) => void; onBorne: (b: Borne) => void; onCancel: () => void }) {
   const [perm, ask] = useCameraPermissions();
   const [scan, setScan] = useState(false);
   const [typed, setTyped] = useState(initial ?? 'http://pixel.local:8080/?t=');
@@ -186,7 +198,10 @@ function Setup({ initial, onDone, onCancel, compact }: { compact: boolean; initi
     return (
       <View style={s.fill}>
         <CameraView style={s.fill} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={r => { if (!done.current && isPixelUrl(r.data)) { done.current = true; onDone(r.data); } }} />
+          onBarcodeScanned={r => {
+            const b = lireQr(r.data); if (done.current || !(b || isPixelUrl(r.data))) return;
+            done.current = true; if (b) onBorne(b); else onDone(r.data);       // b: he has no network yet, and shows his own
+          }} />
         <View style={s.scanHint}>
           <Text style={s.scanText}>Visez le QR code affiché par Pixel.</Text>
           <Pressable style={s.cancelScan} onPress={() => setScan(false)} accessibilityRole="button">
@@ -209,7 +224,7 @@ function Setup({ initial, onDone, onCancel, compact }: { compact: boolean; initi
                   : 'Sur le Pi, glissez vers la gauche sur le visage de Pixel pour afficher le QR code.'}
               </Text>
               <Pressable style={({ pressed }) => [s.btn, pressed && s.dim]} accessibilityRole="button"
-                onPress={async () => { if (perm?.granted || (await ask()).granted) setScan(true); }}>
+                onPress={async () => { if (perm?.granted || (await askingCamera(ask)).granted) setScan(true); }}>
                 <Text style={s.btnText}>Scanner le QR code</Text>
               </Pressable>
             </View>
