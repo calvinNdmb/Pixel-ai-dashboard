@@ -95,7 +95,7 @@ class Turner {
     const { q, v, t } = this; let dot = 0; for (let i = 0; i < 4; i++) dot += q[i] * t[i];
     const s = dot < 0 ? -1 : 1, d = 2 * this.z * Math.sqrt(this.k); let l = 0;
     for (let i = 0; i < 4; i++) { v[i] += (-this.k * (q[i] - s * t[i]) - d * v[i]) * h; q[i] += v[i] * h; l += q[i] * q[i]; }
-    l = Math.sqrt(l) || 1; for (let i = 0; i < 4; i++) q[i] /= l;
+    l = Math.sqrt(l) || 1; for (let i = 0; i < 4; i++) { q[i] /= l; if (Math.abs(q[i] - s * t[i]) < 1e-200 && Math.abs(v[i]) < 1e-200) { q[i] = s * t[i]; v[i] = 0; } }
   }
 }
 class Glove {

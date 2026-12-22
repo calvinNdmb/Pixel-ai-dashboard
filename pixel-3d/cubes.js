@@ -54,7 +54,7 @@ class Cubes {
     });
     this.trail = []; this.emitters.forEach((em, n) => { for (let k = 0; k < PER; k++) this.trail.push({ em, age: k * GAP + n * 0.23, free: false, p: new T.Vector3(), q: new T.Quaternion(), vx: 0, vy: 0, spin: rnd(-1, 1) }); });
     this.loose = Array.from({ length: LOOSE }, (_, k) => ({ i: this.trail.length + k, on: false, p: new T.Vector3(), v: new T.Vector3(), rot: new T.Euler(), w: new T.Vector3() }));
-    this.streams = []; this.what = []; this.next = 0; this.signs = CODE; this.dye = 'lime'; const count = this.count = this.trail.length + LOOSE, geo = softCube();
+    this.streams = []; this.what = []; this.signs = CODE; this.dye = 'lime'; const count = this.count = this.trail.length + LOOSE, geo = softCube();
     this.info = new T.InstancedBufferAttribute(new Float32Array(count * 2), 2); this.info.setUsage(T.DynamicDrawUsage); geo.setAttribute('info', this.info);
     this.mesh = new T.InstancedMesh(geo, cubeSkin(), count); this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); this.mesh.frustumCulled = false; scene.add(this.mesh);
     for (let i = 0; i < this.trail.length; i++) this.write(i, CODE[(i * 5) % CODE.length], 'lime');
@@ -64,7 +64,7 @@ class Cubes {
   /** One loose cube. o: size, life, sign, colour (both may be a function of its age), g (gravity), drag, grow, late (seconds before it appears), path (age, share of its life) => [x, y, z, size, turn] in the room,
       after ('tombe': it falls when its path is over; or a function that receives the cube, to throw it somewhere). */
   spawn(p, v, o = {}) {
-    let b = null; for (let k = 0; k < LOOSE && !b; k++) { const c = this.loose[(this.next + k) % LOOSE]; if (!c.on) { b = c; this.next = (this.next + k + 1) % LOOSE; } } if (!b) return null;
+    const b = this.loose.find((c) => !c.on); if (!b) return null;
     b.on = true; b.age = -(o.late || 0); b.max = o.life || rnd(0.8, 1.3); b.size = o.size || 1; b.g = o.g === undefined ? 70 : o.g; b.drag = o.drag || 0; b.path = o.path || null; b.after = o.after; b.grow = o.grow || 0; b.floor = o.floor !== false; b.keep = o.keep || 0.5; b.id = o.id; b.last = 0; b.sign = typeof o.sign === 'function' ? o.sign : null; b.colour = typeof o.colour === 'function' ? o.colour : null; b.shown = '';
     if (p) b.p.copy(p); if (v) b.v.copy(v); else b.v.set(0, 0, 0); if (o.still) b.w.set(0, 0, 0); else b.w.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)); b.rot.set(0, 0, 0); if (o.facing) b.rot.set(P3.PITCH, P3.YAW * 0.7, 0);
     this.write(b.i, b.sign ? b.sign(0) : o.sign === undefined ? this.code() : o.sign, b.colour ? b.colour(0) : o.colour || 'lime');
@@ -140,6 +140,7 @@ class Cubes {
       }
       mesh.setMatrixAt(i++, M.compose(b.p, Q.setFromEuler(b.rot), SC.setScalar(Math.max(1e-4, size))));
     }
+    let last = LOOSE; while (last && !this.loose[last - 1].on) last--; mesh.count = this.trail.length + last;      // the graphics chip is given only the cubes that exist
     mesh.instanceMatrix.needsUpdate = true;
   }
 }
