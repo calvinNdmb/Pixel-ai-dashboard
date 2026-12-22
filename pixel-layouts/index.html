@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Layouts pour Pixel</title>
-<meta name="claude:search" content="Galerie de neuf interfaces différentes pour Pixel, le compagnon de bureau à écran tactile. On choisit un layout, on le touche pour de vrai dans un cadre d’écran de Pixel, de téléphone couché ou debout, on passe de l’accueil au menu, à l’école, à un exo, et on vote. Chaque layout colore la page entière. Prototypes interactifs, maquettes d’interface, directions visuelles.">
+<meta name="claude:search" content="Galerie d’interfaces pour Pixel, le compagnon de bureau à écran tactile : trois versions calmes du layout Cartes, l’original, et huit autres layouts. On choisit un layout, on le touche pour de vrai dans un cadre d’écran de Pixel, de téléphone couché ou debout, on passe de l’accueil au menu, à l’école, à un exo, et on vote. Chaque layout colore la page entière. Prototypes interactifs, maquettes d’interface, directions visuelles.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;700;900&display=swap">
 <style>
 :root { --fond: #2b4bff; --encre: #fff; --creux: rgba(0, 0, 0, .16); color-scheme: light; }
@@ -40,6 +40,7 @@ aside p.dose { font-weight: 700; font-size: 15px; }
 #bande button { flex: 1 0 118px; max-width: 170px; padding: 0; min-height: 0; border-radius: 10px; text-align: left; display: grid; gap: 6px; font-size: 15px; line-height: 1.15; }
 #bande span.vue { display: block; aspect-ratio: 5/3; border-radius: 10px; overflow: hidden; background: #17150f; position: relative; }
 #bande img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#l-cartes { margin-right: 26px; }
 #bande button[aria-current=true] .vue { outline: 4px solid var(--encre); outline-offset: 2px; }
 #bande b { display: flex; align-items: center; gap: 6px; font-weight: 700; }
 #bande svg { flex: none; }
@@ -79,10 +80,13 @@ body.plein #fermer { display: block; }
 <nav id="bande" aria-label="Les layouts"></nav>
 <script>
 {
-  const DOSES = ['Pixels modernes', 'Tout en pixel art', 'Un clin d’œil de pixels'];
+  const DOSES = ['Pixels modernes', 'Tout en pixel art', 'Un clin d’œil de pixels', 'Cartes, en plus calme', 'Cartes, l’original'];
   const LAYOUTS = [
+    { id: 'cartes-couleur', nom: 'Une couleur', dose: 3, fond: '#2b1038', encre: '#fff7e6', geste: 'Toutes les cartes dorment dans l’ombre. Seule celle du milieu prend sa couleur, et c’est elle qui devient l’écran.' },
+    { id: 'cartes-duo', nom: 'Deux couleurs', dose: 3, fond: '#ff5a5f', encre: '#22092d', geste: 'Des cartes blanches sur du corail, et rien d’autre. Les icônes sont les seules à avoir leurs couleurs.' },
+    { id: 'cartes-pile', nom: 'Une seule carte', dose: 3, fond: '#ffcb2b', encre: '#22092d', geste: 'Une pile de cartes presque plein écran. On en voit une à la fois, et on la fait glisser pour voir la suivante.' },
+    { id: 'cartes', nom: 'Cartes', dose: 4, fond: '#ff4f5e', encre: '#22092d', geste: 'Chaque appli est une carte à collectionner. On ouvre l’éventail, on touche une carte, elle se retourne et devient l’écran.' },
     { id: 'orbite', nom: 'Orbite', dose: 0, fond: '#2b4bff', encre: '#ffffff', geste: 'Tout tourne autour de Pixel. On fait tourner les jetons comme une molette, et le jeton choisi devient l’écran.' },
-    { id: 'cartes', nom: 'Cartes', dose: 0, fond: '#ff4f5e', encre: '#22092d', geste: 'Chaque appli est une carte à collectionner. On ouvre l’éventail, on touche une carte, elle se retourne et devient l’écran.' },
     { id: 'mosaique', nom: 'Mosaïque', dose: 0, fond: '#ffc800', encre: '#14110f', geste: 'Pas de menu : des blocs, et le plus grand est le plus important maintenant. Pixel saute de l’un à l’autre.' },
     { id: 'village', nom: 'Village', dose: 1, fond: '#7fd1c7', encre: '#1f2a44', geste: 'Les applis sont des maisons. On touche un lieu, Pixel y court et passe la porte.' },
     { id: 'quetes', nom: 'Quêtes', dose: 1, fond: '#0e4a52', encre: '#fff6de', geste: 'La journée est une aventure : une barre d’objets, un chemin à suivre, et les exos sont des combats.' },
@@ -119,7 +123,7 @@ body.plein #fermer { display: block; }
   }
   function etat() {
     const l = LAYOUTS[i]; document.body.style.setProperty('--fond', l.fond); document.body.style.setProperty('--encre', l.encre);
-    document.body.style.setProperty('--creux', l.encre === '#ffffff' || l.encre === '#fff6de' ? 'rgba(0,0,0,.22)' : 'rgba(0,0,0,.09)');
+    document.body.style.setProperty('--creux', l.encre === '#ffffff' || l.encre === '#fff6de' || l.encre === '#fff7e6' ? 'rgba(0,0,0,.22)' : 'rgba(0,0,0,.09)');
     $('#nom').textContent = l.nom; $('#geste').textContent = l.geste; $('#dose').textContent = DOSES[l.dose];
     document.querySelectorAll('[data-f]').forEach(b => b.tagName === 'BUTTON' && b.setAttribute('aria-pressed', b.dataset.f === format));
     document.querySelectorAll('[data-e]').forEach(b => b.setAttribute('aria-pressed', b.dataset.e === ecran));

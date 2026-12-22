@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel · Cartes, deux couleurs</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--corail:#FF5A5F;--ombre:#DC3F4B;--rose:#FFE7E8;--blanc:#fff;--encre:#22092D}
+body{background:var(--corail);color:var(--encre);font-family:Rubik,system-ui,sans-serif;font-weight:500;user-select:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer;touch-action:none}
+button:focus-visible{outline:4px solid var(--encre);outline-offset:3px}
+.ecran{position:fixed;inset:0;overflow:hidden;display:none}
+.ecran.on{display:block}
+.abs{position:absolute}
+
+/* ---------- la carte à jouer : blanche, unie, une grande icône, un nom, une info ---------- */
+.carte{position:absolute;left:0;top:0;width:200px;height:280px;border-radius:18px}
+.face{position:absolute;inset:0;border-radius:18px;background:var(--blanc);box-shadow:0 0 0 5px var(--corail);display:block;transition:transform .12s,box-shadow .3s}
+.pris .face,.bus .face,.geante .face{box-shadow:0 0 0 5px var(--corail),0 14px 0 3px var(--ombre)}
+.carte:active .face{transform:scale(.95)}
+.face>*{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:baseline;white-space:nowrap;text-align:center;transition:opacity .25s}
+.art{top:44px;height:128px;align-items:center!important}
+.nom{top:188px;font-weight:700;font-size:28px;line-height:36px}
+.info{top:228px;font-weight:500;font-size:20px;line-height:28px}
+
+/* ---------- accueil et menu ---------- */
+#table .main .carte{transition:transform .55s var(--ressort),opacity .25s}
+#table.glisse .main .carte{transition:none}
+#table[data-etat=accueil] .main .face>*{opacity:0}
+#table[data-etat=menu] .main .carte:not(.pris) .info{opacity:0}
+.heure{left:40px;top:24px;font-weight:700;font-size:56px;line-height:64px;height:64px;transition:opacity .25s,transform .12s}
+.heure:active{transform:scale(.94)}
+.jour{left:40px;top:90px;font-size:22px;white-space:nowrap;pointer-events:none}
+.maths{left:40px;top:124px;height:56px;padding:0 22px 0 14px;border-radius:16px;background:var(--blanc);display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;white-space:nowrap;z-index:5}
+.plus{transition:opacity .25s,transform .4s var(--ressort),visibility .25s}
+.plus.non{opacity:0;transform:translateY(-16px);visibility:hidden}
+.bus{transition:transform .55s var(--ressort),opacity .25s}
+.bus .art{top:22px}
+.bus .nom{top:158px;font-weight:900;font-size:52px;line-height:68px;letter-spacing:-1px}
+.bus .info,.geante .info{top:230px;font-size:22px;font-weight:700}
+.bus .detail{display:none;inset:0;flex-direction:column;justify-content:center;align-items:center;gap:8px;font-size:22px}
+.bus .detail b{font-size:58px;font-weight:900}
+.bus.vu .face>*{display:none}
+.bus.vu .face>.detail{display:flex}
+.paquet{width:232px;height:120px;border-radius:18px 18px 0 0;background:var(--blanc);box-shadow:0 0 0 5px var(--corail);display:flex;justify-content:center;align-items:flex-start;padding-top:22px;font-weight:700;font-size:28px;white-space:nowrap;z-index:300;transition:transform .45s var(--ressort),opacity .2s}
+.paquet:active{transform:translateY(8px)!important}
+.visage{left:0;top:0;width:340px;height:198.333px;transform-origin:0 0;transition:transform .55s var(--ressort-doux),opacity .25s;z-index:2}
+.visage canvas,.tete canvas{width:100%;height:100%}
+#table[data-etat=menu] .visage{opacity:0;pointer-events:none;visibility:hidden}
+.bulle{position:absolute;background:var(--blanc);border-radius:18px;padding:12px 18px;font-weight:700;font-size:22px;line-height:1.2;z-index:320;width:max-content;max-width:340px;text-wrap:balance;transition:transform .4s var(--ressort),opacity .2s}
+.bulle.non{opacity:0;transform:scale(.6);pointer-events:none}
+.retour{position:absolute;left:32px;top:28px;height:56px;padding:0 24px 0 18px;border-radius:28px;background:var(--blanc);display:flex;align-items:center;gap:8px;font-weight:700;font-size:22px;z-index:310;transition:transform .12s,opacity .25s}
+.retour:active{transform:scale(.9)}
+.retour svg{width:22px;height:22px}
+#table[data-etat=accueil] .retour{opacity:0;pointer-events:none;visibility:hidden}
+#table[data-etat=menu] :is(.heure,.jour,.maths){opacity:0;visibility:hidden}
+
+/* la petite apparition de Pixel : il vient, dit un mot, s'en va */
+.pop{position:absolute;left:50%;top:24px;translate:-50% 0;display:flex;align-items:center;gap:12px;z-index:320;pointer-events:none;transition:opacity .25s,transform .45s var(--ressort),visibility .25s}
+.pop.non{opacity:0;transform:translateY(-24px) scale(.7);visibility:hidden}
+.pop .tete{width:110px;height:64px;flex:none}
+.pop .bulle{position:static;white-space:nowrap;font-size:20px}
+#table .pop{left:auto;right:28px;translate:none}
+
+/* ---------- les applis : la carte devenue écran ---------- */
+#ecole,#exo,#pixel{background:var(--blanc)}
+.ecran:not(#table) .retour,.ecran:not(#table) .bulle{background:var(--rose)}
+.titre{position:absolute;right:40px;top:28px;margin:0;font-weight:700;font-size:28px;line-height:56px}
+.entre{animation:entre .5s var(--ressort) backwards;animation-delay:calc(var(--i)*55ms)}
+@keyframes entre{from{opacity:0;translate:0 60px;scale:.9}}
+.rose{background:var(--rose)}
+
+.devoirs{position:absolute;left:40px;width:450px;top:136px;display:flex;flex-direction:column;gap:28px}
+.devoir{display:flex;align-items:center;gap:16px;min-height:88px}
+.devoir .lire{flex:1;display:flex;align-items:center;gap:16px;text-align:left;min-height:72px}
+.devoir .mat{display:block;font-size:20px}
+.devoir .mot,.devoir .long{display:block;font-weight:700;font-size:28px;line-height:1.2}
+.devoir .long{display:none;font-size:20px;font-weight:500}
+.devoir.vu .mot{display:none}
+.devoir.vu .long{display:block}
+.cocher{flex:none;width:96px;height:72px;border-radius:18px;background:var(--corail);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;transition:transform .12s}
+.cocher:active{transform:scale(.9)}
+.devoir.fait{min-height:40px}
+.devoir.fait .cocher,.devoir.fait .mat,.devoir.fait .long,.devoir.fait .lire>i{display:none}
+.devoir.fait .lire{min-height:56px}
+.devoir.fait .mot{display:flex;align-items:center;gap:14px;font-weight:500;font-size:22px}
+.devoir:not(.fait) .mot i{display:none!important}
+.prochain{position:absolute;right:40px;width:220px;top:112px;height:248px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .12s}
+.prochain:active,.cours:active,.liste:active{transform:scale(.94)}
+.prochain b{font-weight:900;font-size:72px;line-height:80px}
+.prochain span{font-weight:700;font-size:28px}
+.liste{position:absolute;right:40px;width:220px;top:384px;height:64px;border-radius:32px;font-weight:700;font-size:22px;transition:transform .12s}
+.tous{position:absolute;left:40px;right:40px;top:112px;display:none;grid-template-columns:1fr 1fr;grid-auto-rows:72px;grid-auto-flow:column;grid-template-rows:repeat(3,72px);gap:14px 24px}
+.cours{display:flex;align-items:center;gap:14px;padding:0 16px;border-radius:18px;font-weight:700;font-size:22px;white-space:nowrap;text-align:left;transition:transform .12s}
+.cours b{width:66px;font-weight:700}
+.cours em{margin-left:auto;font-style:normal;font-weight:500}
+#ecole.tout .tous{display:grid}
+#ecole.tout .devoirs,#ecole.tout .prochain{display:none}
+
+.pips{position:absolute;right:40px;top:46px;display:flex;gap:14px}
+.pips i{width:20px;height:20px;border-radius:50%;background:var(--rose);transition:transform .4s var(--ressort)}
+.pips i.ici{box-shadow:inset 0 0 0 5px var(--encre)}
+.pips i.gagne{background:var(--encre);transform:scale(1.25)}
+.question{position:absolute;left:24px;right:24px;top:104px;text-align:center}
+.question .q{font-weight:900;font-size:104px;line-height:112px;white-space:nowrap}
+.question .c{font-size:22px;line-height:28px;margin-top:4px}
+.question .c.indice{font-weight:700;animation:entre .45s var(--ressort)}
+.rep{position:absolute;width:340px;height:80px;left:calc(40px + var(--x)*380px);top:calc(272px + var(--y)*96px);border-radius:18px;background:var(--corail);font-weight:700;font-size:40px;white-space:nowrap;transition:transform .12s,background-color .25s}
+.rep:active{transform:scale(.94)}
+.rep[disabled]{background:#EEEAF0;color:#6d5f74;cursor:default}
+.gain{position:fixed;font-weight:900;font-size:56px;pointer-events:none;z-index:400;white-space:nowrap}
+.fete{position:absolute;inset:0;background:var(--corail);z-index:350;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.fete.on{display:flex;animation:fondu .3s}
+@keyframes fondu{from{opacity:0}}
+.fete .tete{width:200px;height:117px}
+.fete .lot{width:200px;height:250px;border-radius:18px;background:var(--blanc);box-shadow:0 14px 0 var(--ombre);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:lot .7s var(--ressort)}
+@keyframes lot{from{transform:scale(.3) rotateY(360deg)}}
+.fete .lot b{font-size:80px;font-weight:900;line-height:88px}
+.fete .lot span{font-size:28px;font-weight:700}
+.conf{position:absolute;left:50%;top:50%;width:16px;height:22px;border-radius:4px;opacity:0;pointer-events:none}
+
+.ventre2{position:absolute;left:0;right:0;top:246px;display:flex;justify-content:center;align-items:center;gap:8px;font-weight:700;font-size:22px}
+.ventre2 i{width:48px;height:28px;border-radius:8px;background:var(--rose)}
+.ventre2 i.plein{background:var(--encre)}
+.ventre2 i.neuf{animation:plop .5s var(--ressort)}
+@keyframes plop{from{scale:.2}}
+.ventre2 b{margin-right:10px}
+.grand{position:absolute;left:230px;top:34px;width:340px;height:198px}
+.grand canvas{width:100%;height:100%}
+#pixel .bulle{right:32px;top:30px;max-width:190px}
+.bande{position:absolute;left:0;right:0;top:296px;bottom:0;background:var(--corail)}
+.plat{position:absolute;top:20px;left:calc(40px + var(--i)*236px);width:216px;height:148px;border-radius:18px;background:var(--blanc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:22px;transition:transform .12s,left .35s var(--sortie)}
+.plat:active{transform:scale(.94)}
+.plat.tire{transition:none;z-index:300;box-shadow:0 14px 0 var(--ombre)}
+.plat span{transition:opacity .2s}
+.plat.hors span{opacity:0}
+
+/* ---------- alerte et vol ---------- */
+.alerte{position:fixed;inset:0;z-index:500;display:none;background:var(--corail)}
+.alerte.on{display:block;animation:fondu .25s}
+.geante{position:absolute;left:0;top:0;width:200px;height:280px;transform-origin:0 0;transform:translate(40px,44px) scale(1.38)}
+.geante .tourne{position:absolute;inset:0;animation:sortpaquet .8s var(--ressort) .15s backwards}
+@keyframes sortpaquet{from{transform:translateY(420px) rotateY(360deg) scale(.3)}}
+.geante .art{top:22px}
+.geante .nom{top:158px;font-weight:900;font-size:52px;line-height:68px;letter-spacing:-1px}
+.alerte .tete{position:absolute;left:442px;top:56px;width:260px;height:152px}
+.choix{position:absolute;left:384px;width:376px;border-radius:40px;font-weight:700;font-size:26px;white-space:nowrap;background:var(--blanc);transition:transform .12s}
+.choix:active{transform:scale(.94)}
+.choix.go{top:264px;height:88px;font-size:36px;background:var(--encre);color:var(--blanc)}
+.choix.tard{top:372px;height:64px}
+.vol{position:fixed;inset:0;z-index:600;perspective:1800px;overflow:hidden}
+.pivot{position:absolute;width:200px;height:280px;transform-style:preserve-3d}
+.pivot>*{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px}
+.pivot .verso{transform:rotateY(180deg);background:var(--blanc);display:flex;align-items:center;justify-content:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- placements : pi ---------- */
+.a-bus{left:488px;top:48px}
+.paquet{left:40px;top:392px}
+
+/* ---------- couché 891 x 411 ---------- */
+html[data-format=couche] .a-bus{left:604px;top:36px}
+html[data-format=couche] .paquet{left:40px;top:330px}
+html[data-format=couche] .retour{left:24px;top:20px}
+html[data-format=couche] .titre{top:20px;right:32px}
+html[data-format=couche] .pop{top:16px}
+html[data-format=couche] .devoirs{left:32px;width:540px;top:110px;gap:20px}
+html[data-format=couche] .prochain{right:32px;top:90px;height:214px}
+html[data-format=couche] .prochain img{width:64px!important;height:64px!important}
+html[data-format=couche] .liste{right:32px;top:320px}
+html[data-format=couche] .tous{left:32px;right:32px;top:92px;grid-template-rows:repeat(3,62px);grid-auto-rows:62px;gap:10px 24px}
+html[data-format=couche] .pips{top:38px;right:32px}
+html[data-format=couche] .question{top:80px}
+html[data-format=couche] .rep{width:194px;height:96px;left:calc(32px + var(--n)*211px);top:283px}
+html[data-format=couche] .grand{left:316px;top:20px;width:260px;height:152px}
+html[data-format=couche] .ventre2{top:184px}
+html[data-format=couche] .bande{top:232px}
+html[data-format=couche] .plat{width:250px;height:142px;left:calc(32px + var(--i)*270px);top:18px}
+html[data-format=couche] .geante{transform:translate(48px,32px) scale(1.22)}
+html[data-format=couche] .alerte .tete{left:517px;top:36px;width:220px;height:128px}
+html[data-format=couche] .choix{left:380px;width:479px}
+html[data-format=couche] .choix.go{top:200px}
+html[data-format=couche] .choix.tard{top:308px;height:66px}
+
+/* ---------- debout 411 x 891 ---------- */
+html[data-format=debout] .a-bus{left:105px;top:370px}
+html[data-format=debout] .paquet{left:90px;top:794px}
+html[data-format=debout] .heure{left:24px;top:28px}
+html[data-format=debout] .jour{left:24px;top:94px;font-size:18px}
+html[data-format=debout] .maths{left:24px;top:124px;font-size:18px}
+html[data-format=debout] .retour{left:20px;top:20px}
+html[data-format=debout] .titre{top:20px;right:24px}
+html[data-format=debout] .pop{top:92px}
+html[data-format=debout] .pop .tete{width:76px;height:44px}
+html[data-format=debout] .pop .bulle{font-size:18px;padding:12px 14px}
+html[data-format=debout] #table .pop{right:auto;left:50%;translate:-50% 0;top:688px;top:96px}
+html[data-format=debout] .prochain{left:24px;right:24px;width:auto;top:164px;height:236px}
+html[data-format=debout] .devoirs{left:20px;right:20px;width:auto;top:444px;gap:24px}
+html[data-format=debout] .devoir .mot{font-size:22px}
+html[data-format=debout] .devoir .long{font-size:18px}
+html[data-format=debout] .devoir .mat{font-size:17px}
+html[data-format=debout] .devoir.fait .mot{font-size:18px}
+html[data-format=debout] .liste{left:20px;right:20px;width:auto;top:801px}
+html[data-format=debout] .tous{left:20px;right:20px;top:170px;grid-template-columns:1fr;grid-template-rows:repeat(6,72px)}
+html[data-format=debout] .pips{top:38px;right:24px}
+html[data-format=debout] .question{top:270px}
+html[data-format=debout] .question .q{font-size:80px}
+html[data-format=debout] .question .c{font-size:18px}
+html[data-format=debout] .rep{width:179px;height:112px;left:calc(20px + var(--x)*192px);top:calc(622px + var(--y)*124px);font-size:36px}
+html[data-format=debout] .grand{left:26px;top:190px;width:360px;height:210px}
+html[data-format=debout] .ventre2{top:452px;font-size:18px;gap:6px}
+html[data-format=debout] .ventre2 i{width:38px}
+html[data-format=debout] #pixel .bulle{left:50%;right:auto;translate:-50% 0;top:104px;max-width:340px;white-space:nowrap}
+html[data-format=debout] .bande{top:616px}
+html[data-format=debout] .plat{width:108px;height:168px;left:calc(20px + var(--i)*120px);top:52px;font-size:18px}
+html[data-format=debout] .geante{transform:translate(67px,210px) scale(1.38)}
+html[data-format=debout] .alerte .tete{left:85px;top:34px;width:240px;height:140px}
+html[data-format=debout] .choix{left:20px;width:371px}
+html[data-format=debout] .choix.go{top:666px;height:96px}
+html[data-format=debout] .choix.tard{top:784px;height:72px}
+</style>
+</head>
+<body>
+
+<section class="ecran" id="table" data-etat="accueil">
+  <button class="abs heure"></button><div class="abs jour plus non"></div>
+  <button class="abs maths plus non"></button>
+  <div class="main"></div>
+  <button class="carte bus a-bus"></button>
+  <button class="abs paquet">Mes cartes</button>
+  <button class="abs visage"><canvas></canvas></button>
+  <div class="bulle accroche non"></div>
+  <div class="pop non"><div class="tete"><canvas></canvas></div><div class="bulle"></div></div>
+  <button class="retour"></button>
+</section>
+
+<section class="ecran" id="ecole">
+  <button class="retour"></button><h1 class="titre">École</h1>
+  <div class="pop non"><div class="tete"><canvas></canvas></div><div class="bulle"></div></div>
+  <div class="zone"></div>
+</section>
+
+<section class="ecran" id="exo">
+  <button class="retour"></button><div class="pips"></div>
+  <div class="pop non"><div class="tete"><canvas></canvas></div><div class="bulle"></div></div>
+  <div class="zone"></div>
+  <div class="fete"></div>
+</section>
+
+<section class="ecran" id="pixel">
+  <button class="retour"></button><h1 class="titre">Mon Pixel</h1>
+  <button class="grand"><canvas></canvas></button>
+  <div class="ventre2"></div>
+  <div class="bulle non"></div>
+  <div class="bande"></div>
+</section>
+
+<div class="alerte">
+  <div class="geante"><div class="tourne"></div></div>
+  <div class="tete"><canvas></canvas></div>
+  <button class="choix go">J’y vais</button>
+  <button class="choix tard">Dans 5 min</button>
+</div>
+
+<script src="../kit/pixel52.js"></script><script src="../kit/icones.js"></script><script src="../kit/contenu.js"></script><script src="../kit/kit.js"></script>
+<script>{
+const C = Contenu, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const html = document.documentElement, fmt = () => html.dataset.format;
+const BLANC = '#FFFFFF';
+const SURCORAIL = { 1: '#22092D', 2: '#FFFFFF', 3: '#DC3F4B', 4: '#FFFFFF', 5: '#FFFFFF', 6: '#7a1f3d', 7: '#5c1638' };
+const SURBLANC = { 1: '#22092D', 2: '#FFFFFF', 3: '#FF5A5F', 4: '#FFB52B', 5: '#3FA7FF', 6: '#c9b8d0', 7: '#8a7492' };
+const FLECHE = '<svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#22092D" d="M3 0h2v1H4v1H3v1h5v2H3v1h1v1h1v1H3V7H2V6H1V5H0V3h1V2h1V1h1z"/></svg>';
+
+function faceCarte(nom, icone, info) {
+  const f = document.createElement('span'); f.className = 'face';
+  f.innerHTML = `<span class="art"></span><span class="nom">${nom}</span><span class="info">${info}</span>`;
+  $('.art', f).append(Kit.icone(icone, 112)); return f;
+}
+
+/* ---------- minuteries ---------- */
+let attentes = [];
+const apres = (ms, fn) => attentes.push(setTimeout(fn, ms));
+const oublier = () => { attentes.forEach(clearTimeout); attentes = []; };
+const visages = {};
+for (const [k, s, c] of [['table', '#table .visage canvas', SURCORAIL], ['menu', '#table .pop canvas', SURCORAIL], ['ecole', '#ecole .pop canvas', SURBLANC], ['exo', '#exo .pop canvas', SURBLANC], ['pixel', '#pixel .grand canvas', SURBLANC], ['alerte', '.alerte .tete canvas', SURCORAIL]]) visages[k] = Kit.visage($(s), { couleurs: c, arrondi: ['menu', 'ecole', 'exo'].includes(k) ? 0 : .18, espace: ['menu', 'ecole', 'exo'].includes(k) ? 0 : .08 });
+
+/* Pixel vient, dit une phrase, et repart au bout de 3 s */
+const fins = new Map();
+function parler(boite, texte, el) {
+  const b = el || $('.bulle', boite); b.textContent = texte; boite.classList.remove('non'); b.classList.remove('non');
+  clearTimeout(fins.get(boite)); fins.set(boite, setTimeout(() => (el ? b : boite).classList.add('non'), 3000));
+}
+const taire = () => { fins.forEach(clearTimeout); fins.clear(); $$('.pop,.bulle.accroche,#pixel>.bulle').forEach(e => e.classList.add('non')); };
+
+/* ---------- la table : accueil et menu ---------- */
+const table = $('#table'), main = $('.main', table), P = C.portes;
+let pos = 2, etat = 'accueil';
+const cartes = P.map(p => {
+  const b = document.createElement('button'); b.className = 'carte'; b.setAttribute('aria-label', p.nom);
+  b.append(faceCarte(p.nom, p.icone, p.info)); main.append(b); return b;
+});
+function placer() {
+  const f = fmt(), W = innerWidth, menu = etat === 'menu';
+  table.dataset.etat = etat;
+  cartes.forEach((c, i) => {
+    let x, y, r, s, z, o = 1;
+    if (!menu) {                                        // trois cartes rangées derrière « Mes cartes »
+      const d = i - 3, p = { pi: [156, 392], couche: [156, 330], debout: [206, 794] }[f];
+      s = 1; x = p[0] + Kit.clamp(d, -1, 1) * 22; r = Kit.clamp(d, -1, 1) * 12; y = p[1] + 130 + Math.abs(Kit.clamp(d, -1, 1)) * 2; z = 10 - Math.abs(d); o = Math.abs(d) > 1 ? 0 : 1;
+      c.style.transitionDelay = i * 20 + 'ms';
+    } else {
+      const d = i - pos, a = Math.abs(d), w = Math.max(0, 1 - a), q = Math.min(a, 1), sg = Math.sign(d); z = 100 - Math.round(a * 10);
+      if (f === 'debout') { s = .8 + w * .65; x = W / 2 + d * 102; y = 712 - w * 356; r = sg * q * 5; }
+      else { const P2 = f === 'pi'; s = (P2 ? .86 : .82) + w * (P2 ? .52 : .38); x = W / 2 + sg * q * (P2 ? 244 : 248) + sg * Math.max(0, a - 1) * 190; r = sg * q * 6; y = (P2 ? 268 : 218) + q * (P2 ? 22 : 18); }
+      o = a > 1.45 ? 0 : 1;
+      c.style.transitionDelay = table.classList.contains('glisse') ? '0ms' : Math.min(a, 2) * 45 + 'ms';
+    }
+    c.classList.toggle('pris', menu && i === Math.round(pos));
+    c.style.transform = `translate(${x - 100}px,${y - 140}px) rotate(${r}deg) scale(${s})`; c.style.zIndex = z; c.style.opacity = o; c.style.visibility = o ? '' : 'hidden';
+    c.tabIndex = menu && o ? 0 : -1; c.dataset.s = s; c.dataset.r = r; c.dataset.x = x; c.dataset.y = y;
+  });
+  const bus = $('.bus'), paquet = $('.paquet');
+  bus.style.transform = menu ? 'translate(330px,-420px) rotate(24deg)' : `scale(${{ pi: 1, couche: 1, debout: 1 }[f]})`;
+  const bs = { pi: 1.36, couche: 1.2, debout: 1.24 }[f];
+  bus.dataset.s = bs; if (!menu) bus.style.transform = `translate(${{ pi: 36, couche: 20, debout: 0 }[f]}px,${{ pi: 50, couche: 28, debout: 34 }[f]}px) scale(${bs})`;
+  bus.style.opacity = paquet.style.opacity = menu ? 0 : 1;
+  bus.style.visibility = paquet.style.visibility = menu ? 'hidden' : '';
+  paquet.style.transform = menu ? 'translateY(130px)' : '';
+  const v = $('#table .visage');
+  const [vx, vy, vs] = { pi: [52, 164, 1.08], couche: [150, 134, .92], debout: [52, 164, .9] }[f];
+  v.style.transform = `translate(${vx}px,${vy}px) scale(${vs})`;
+  const B = $('.accroche'), bp = { pi: [200, 40], couche: [200, 34], debout: [190, 34] }[f];
+  B.style.left = bp[0] + 'px'; B.style.top = bp[1] + 'px'; B.style.maxWidth = f === 'debout' ? '200px' : '270px'; B.style.fontSize = f === 'debout' ? '18px' : '';
+}
+/* accueil : la date et Maths n'arrivent qu'en touchant l'heure ou le bus */
+const heure = $('.heure'); heure.textContent = C.heure;
+$('.jour').textContent = C.jour;
+$('.maths').append(Kit.icone('maths', 32), `${C.cours[0].nom} à ${C.cours[0].h}`);
+const plus = on => $$('.plus').forEach(e => e.classList.toggle('non', !on));
+heure.onclick = () => { taire(); plus($('.jour').classList.contains('non')); };
+const bus = $('.bus'); bus.append(faceCarte(C.bus.dans + ' min', 'bus', 'Bus ' + C.bus.ligne));
+$('.face', bus).insertAdjacentHTML('beforeend', `<span class="detail"><span>Passe à</span><b>${C.bus.heure}</b><span>${C.bus.arret}</span></span>`);
+bus.setAttribute('aria-label', `Bus ${C.bus.ligne} dans ${C.bus.dans} minutes`);
+const retourne = el => { if (!Kit.calme) el.animate([{ scale: '1 1' }, { scale: '.04 1.06', offset: .5 }, { scale: '1 1' }], { duration: 380, easing: 'ease-in-out' }); };
+bus.onclick = () => { retourne($('.face', bus)); setTimeout(() => bus.classList.toggle('vu'), Kit.calme ? 0 : 190); plus(true); visages.table.joue('idee'); };
+$('.maths').onclick = e => ouvrirEcran('ecole', e.currentTarget);
+$('#table .visage').setAttribute('aria-label', 'Pixel');
+$('#table .visage').onclick = () => { plus(false); visages.table.joue('rire'); parler($('#table'), C.phrases.matin, $('.accroche')); };
+$('.paquet').onclick = () => { etat = 'menu'; pos = 2; taire(); plus(false); bus.classList.remove('vu'); placer(); Kit.ici('menu'); };
+
+/* le doigt sur les cartes */
+let geste = null;
+table.addEventListener('pointerdown', e => { if (e.target.closest('.retour,.bus,.maths,.paquet,.heure,.visage')) return; geste = { x: e.clientX, y: e.clientY, p: pos, c: e.target.closest('.carte'), bouge: false }; });
+addEventListener('pointermove', e => {
+  if (!geste) return; const dx = e.clientX - geste.x, dy = e.clientY - geste.y;
+  if (!geste.bouge && Math.hypot(dx, dy) > 10) { geste.bouge = true; if (etat === 'menu') table.classList.add('glisse'); }
+  if (!geste.bouge) return;
+  if (etat === 'accueil') { if (dy < -30) { geste = null; $('.paquet').click(); } return; }
+  pos = Kit.clamp(geste.p - dx / (fmt() === 'debout' ? 170 : 220), -.3, cartes.length - .7); placer();
+});
+function lacher(e) {
+  if (!geste) return; const g = geste; geste = null; table.classList.remove('glisse');
+  if (g.bouge) { pos = Kit.clamp(Math.round(pos), 0, cartes.length - 1); placer(); return; }
+  if (!g.c || e.type === 'pointercancel') return;
+  if (etat === 'accueil') { $('.paquet').click(); return; }
+  toucher(cartes.indexOf(g.c));
+}
+addEventListener('pointerup', lacher); addEventListener('pointercancel', lacher);
+cartes.forEach((c, i) => c.addEventListener('click', e => { if (e.detail === 0) etat === 'menu' ? toucher(i) : $('.paquet').click(); }));
+function toucher(i) {
+  if (i < 0 || enVol) return; const porte = P[i], c = cartes[i], autre = Math.round(pos) !== i; pos = i; oublier(); taire(); placer();
+  if (['ecole', 'exo', 'pixel'].includes(porte.id)) { apres(autre && !Kit.calme ? 450 : 0, () => ouvrirEcran(porte.id, c)); return; }
+  if (!Kit.calme) $('.face', c).animate([{ transform: 'none' }, { transform: 'translateY(-22px) rotate(-6deg)' }, { transform: 'translateY(-10px) rotate(4deg)' }, { transform: 'none' }], { duration: 480, easing: 'ease-out', delay: autre ? 250 : 0 });
+  parler($('#table .pop'), C.phrases.bientot); visages.menu.joue('surpris');
+}
+/* ---------- la signature : la carte se soulève, se retourne et devient l'écran ---------- */
+let enVol = false, origine = {};
+function geometrie(el) { const r = el.getBoundingClientRect(), s = +el.dataset.s || Math.min(1, Math.max(r.width / 200, .5)); return { x: r.left + r.width / 2, y: r.top + r.height / 2, s, r: +el.dataset.r || 0 }; }
+function fabriquerVol(g, face, retourne = false) {
+  const vol = document.createElement('div'); vol.className = 'vol'; const piv = document.createElement('div'); piv.className = 'pivot';
+  piv.style.left = g.x - 100 + 'px'; piv.style.top = g.y - 140 + 'px';
+  const recto = face.cloneNode(true); recto.classList.remove('tour'); const verso = document.createElement('div'); verso.className = 'verso';
+  const embleme = Kit.icone('pixel', 96); verso.append(embleme);
+  embleme.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: 520, direction: retourne ? 'reverse' : 'normal', fill: 'forwards' });
+  piv.append(recto, verso); vol.append(piv); document.body.append(vol);
+  const S = Math.max(innerWidth / 184, innerHeight / 264) * 1.14, dx = innerWidth / 2 - g.x, dy = innerHeight / 2 - g.y;
+  return { vol, piv, k: [{ transform: `translate(0px,0px) rotate(${g.r}deg) scale(${g.s}) rotateY(0deg)` }, { transform: `translate(${dx * .25}px,${dy * .25 - 36}px) rotate(0deg) scale(${g.s * 1.22}) rotateY(40deg)`, offset: .3 }, { transform: `translate(${dx}px,${dy}px) rotate(0deg) scale(${S}) rotateY(180deg)` }] };
+}
+function faceDe(el, ecran) {
+  if (el.classList.contains('carte')) return $('.face', el);
+  const i = P.findIndex(p => p.id === ecran); return $('.face', cartes[i]);
+}
+function ouvrirEcran(ecran, el) {
+  if (enVol) return; if (Kit.calme) { Kit.aller(ecran); return; }
+  const g = geometrie(el), face = faceDe(el, ecran); if (!el.classList.contains('carte')) { g.s = .6; g.r = 0; }
+  origine = { ecran, g, face, depuis: etat }; enVol = true;
+  const v = fabriquerVol(g, face); el.style.visibility = 'hidden';
+  v.piv.animate(v.k, { duration: 520, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'forwards' }).onfinish = () => {
+    el.style.visibility = ''; Kit.aller(ecran);
+    v.vol.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).onfinish = () => { v.vol.remove(); enVol = false; };
+  };
+}
+function revenir(ecran) {
+  if (enVol) return; if (Kit.calme) { Kit.aller('menu'); return; }
+  const i = P.findIndex(p => p.id === ecran); enVol = true;
+  const cache = document.createElement('div'); cache.style.cssText = `position:fixed;inset:0;z-index:590;background:${BLANC}`; document.body.append(cache);
+  cache.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, fill: 'forwards' }).onfinish = () => {
+    Kit.aller('menu'); pos = i; table.classList.add('glisse'); placer(); const c = cartes[i];
+    const g = { x: +c.dataset.x, y: +c.dataset.y, s: +c.dataset.s, r: +c.dataset.r }; c.style.opacity = 0; void c.offsetWidth; table.classList.remove('glisse'); enVol = true;
+    const v = fabriquerVol(g, $('.face', c), true); cache.remove();
+    v.piv.animate(v.k, { duration: 480, easing: 'cubic-bezier(.45,.05,.2,1)', direction: 'reverse', fill: 'both' }).onfinish = () => { c.style.transition = 'none'; c.style.opacity = 1; void c.offsetWidth; c.style.transition = ''; v.vol.remove(); enVol = false; };
+  };
+}
+$$('.retour').forEach(b => {
+  b.innerHTML = FLECHE + 'Retour';
+  b.onclick = () => { const s = b.closest('.ecran').id; oublier(); taire(); if (s === 'table') { etat = 'accueil'; placer(); Kit.ici('accueil'); visages.table.joue('salut'); } else revenir(s); };
+});
+
+/* ---------- école : 2 devoirs, le prochain cours, le reste d'un geste ---------- */
+const ec = $('#ecole');
+function ecole() {
+  ec.classList.remove('tout'); const z = $('.zone', ec), c0 = C.cours[0];
+  z.innerHTML = `<div class="devoirs"></div><button class="prochain entre" style="--i:1"></button><div class="tous"></div><button class="liste rose entre" style="--i:4">${C.cours.length} cours</button>`;
+  let reste = C.devoirs.filter(d => !d.fait).length;
+  [...C.devoirs].sort((a, b) => a.fait - b.fait).forEach((d, i) => {
+    const a = document.createElement('div'); a.className = 'devoir entre' + (d.fait ? ' fait' : ''); a.style.setProperty('--i', i + 2);
+    a.innerHTML = `<button class="lire"><i data-icone="${d.icone}" data-taille="48"></i><span><span class="mat">${d.matiere}</span><span class="mot"><i data-icone="coche" data-taille="32" data-couleur="#22092D"></i>${d.court}</span><span class="long">${d.detail}</span></span></button><button class="cocher" aria-label="Cocher ${d.matiere}">Fini ?</button>`;
+    $('.lire', a).onclick = () => { if (!a.classList.contains('fait')) a.classList.toggle('vu'); };
+    $('.cocher', a).onclick = e => {
+      const k = e.currentTarget; k.textContent = ''; k.append(Kit.icone('coche', 48, BLANC)); k.disabled = true; reste--;
+      if (!Kit.calme) k.animate([{ scale: '.7' }, { scale: '1.15' }, { scale: '1' }], { duration: 360, easing: 'ease-out' });
+      apres(Kit.calme ? 0 : 500, () => { a.classList.remove('entre', 'vu'); a.classList.add('fait'); if (!Kit.calme) a.animate([{ opacity: 0, translate: '-24px 0' }, { opacity: 1, translate: '0 0' }], { duration: 350, easing: 'ease-out' }); });
+      visages.ecole.joue(reste ? 'succes' : 'fier'); parler($('.pop', ec), C.phrases.juste);
+    };
+    $('.devoirs', z).append(a);
+  });
+  const pr = $('.prochain', z), dessus = () => { pr.innerHTML = ''; pr.append(Kit.icone(c0.icone, 96)); pr.insertAdjacentHTML('beforeend', `<b>${c0.h}</b><span>${c0.nom}</span>`); };
+  dessus(); let vu = false;
+  pr.onclick = () => { vu = !vu; retourne(pr); setTimeout(() => { if (vu) pr.innerHTML = `<span>Salle</span><b>${c0.salle}</b>`; else dessus(); }, Kit.calme ? 0 : 190); };
+  C.cours.forEach((c, i) => {
+    const b = document.createElement('button'); b.className = 'cours rose'; b.style.setProperty('--i', i);
+    b.innerHTML = `<b>${c.h}</b><i data-icone="${c.icone}" data-taille="32"></i><span>${c.nom}</span><em></em>`;
+    b.onclick = () => { const s = $('em', b); s.textContent = s.textContent ? '' : /^\d+$/.test(c.salle) ? 'Salle ' + c.salle : c.salle; retourne(b); };
+    $('.tous', z).append(b);
+  });
+  const l = $('.liste', z);
+  l.onclick = () => { const on = ec.classList.toggle('tout'); l.textContent = on ? 'Devoirs' : C.cours.length + ' cours'; $$('.cours', z).forEach(b => { b.classList.remove('entre'); void b.offsetWidth; if (on) b.classList.add('entre'); }); $$('.devoir,.prochain', z).forEach(e => e.classList.remove('entre')); };
+  Kit.poserIcones(z);
+}
+
+/* ---------- exos ---------- */
+let q = 0, occupe = false;
+function question(anime = true) {
+  const e = C.exos[q], z = $('#exo .zone'); z.innerHTML = ''; occupe = false;
+  const bloc = document.createElement('div'); bloc.className = 'question';
+  bloc.innerHTML = `<div class="q">${e.question}</div><div class="c" aria-live="polite">${e.consigne}</div>`; z.append(bloc);
+  const t = $('.q', bloc); if (e.question.length > 8) t.style.fontSize = fmt() === 'debout' ? '52px' : '80px';
+  if (anime && !Kit.calme) bloc.animate([{ opacity: 0, transform: 'translateX(80px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.34,1.4,.64,1)' });
+  $$('#exo .pips i').forEach((p, i) => p.className = i < q ? 'gagne' : i === q ? 'ici' : '');
+  e.choix.forEach((t, i) => {
+    const b = document.createElement('button'); b.className = 'rep entre'; b.style.cssText = `--i:${i + 1};--n:${i};--x:${i % 2};--y:${i / 2 | 0}`;
+    b.textContent = t; b.onclick = () => repondre(i, b, bloc); z.append(b);
+  });
+}
+function repondre(i, b, bloc) {
+  if (occupe || b.disabled) return; const e = C.exos[q];
+  b.classList.remove('entre');
+  if (i !== e.bon) {
+    b.disabled = true; const c = $('.c', bloc); c.textContent = e.indice; c.classList.remove('indice'); void c.offsetWidth; c.classList.add('indice');
+    if (!Kit.calme) b.animate([{ translate: '0 0' }, { translate: '-12px 0' }, { translate: '10px 0' }, { translate: '-5px 0' }, { translate: '0 0' }], { duration: 340 });
+    visages.exo.joue('confus'); parler($('#exo .pop'), C.phrases.faux); return;
+  }
+  occupe = true; visages.exo.joue('succes'); parler($('#exo .pop'), C.phrases.juste);
+  if (!Kit.calme) b.animate([{ scale: '1' }, { scale: '1.1' }, { scale: '1' }], { duration: 380, easing: 'ease-out' });
+  $$('#exo .pips i')[q].className = 'gagne';
+  const o = b.getBoundingClientRect(), g = document.createElement('div'); g.className = 'gain'; g.textContent = '+' + C.serie.gain; g.style.left = o.left + o.width / 2 - 45 + 'px'; g.style.top = o.top - 40 + 'px'; $('#exo .zone').append(g);
+  if (!Kit.calme) g.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: 'translateY(-20px) scale(1.15)', offset: .35 }, { transform: 'translateY(-130px)', opacity: 0 }], { duration: 900, fill: 'forwards' });
+  apres(1300, () => { if (q < C.exos.length - 1) { q++; question(); } else finir(); });
+}
+function finir() {
+  const f = $('#exo .fete'); taire();
+  f.innerHTML = `<div class="tete"><canvas></canvas></div><div class="lot"><i data-icone="etoile" data-taille="80"></i><b>+${C.exos.length * C.serie.gain}</b><span>pièces</span></div>`;
+  Kit.poserIcones(f); f.classList.add('on'); Kit.visage($('canvas', f), { couleurs: SURCORAIL, arrondi: .18 }).joue('fier', true);
+  if (!Kit.calme) for (let i = 0; i < 12; i++) {
+    const k = document.createElement('i'); k.className = 'conf'; k.style.background = [BLANC, '#22092D', '#FFC53D'][i % 3]; f.append(k);
+    const a = i / 12 * 2 * Math.PI, R = 170 + (i % 3) * 50;
+    k.animate([{ opacity: 1, transform: 'none' }, { opacity: 1, offset: .7 }, { opacity: 0, transform: `translate(${Math.cos(a) * R * 1.3}px,${Math.sin(a) * R + 60}px) rotate(${i * 80}deg)` }], { duration: 1000, delay: 200, easing: 'cubic-bezier(.16,1,.3,1)' });
+  }
+  apres(3200, () => revenir('exo'));
+}
+function exo() {
+  q = 0; $('#exo .fete').className = 'fete'; $('#exo .fete').innerHTML = ''; $('#exo .pips').innerHTML = '<i></i>'.repeat(C.exos.length); question(false);
+}
+
+/* ---------- mon Pixel ---------- */
+let ventre = C.pixel.ventre, pieces = C.pixel.pieces, decale = 0;
+function jauge(neuf = -1) { $('#pixel .ventre2').innerHTML = '<b>Ventre</b>' + Array.from({ length: C.pixel.ventreMax }, (_, i) => `<i class="${i < ventre ? 'plein' : ''} ${i === neuf ? 'neuf' : ''}"></i>`).join(''); $('#pixel .ventre2').setAttribute('aria-label', `Ventre : ${ventre} sur ${C.pixel.ventreMax}`); }
+const grand = $('#pixel .grand'); grand.setAttribute('aria-label', 'Pixel');
+grand.onclick = () => { visages.pixel.joue('rire'); parler($('#pixel'), `Niveau ${C.pixel.niveau} · ${pieces} pièces`, $('#pixel>.bulle')); };
+function nourrir(b) {
+  const v = visages.pixel;
+  if (ventre >= C.pixel.ventreMax) { v.joue('repu'); if (!Kit.calme) b.animate([{ rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '7deg' }, { rotate: '0deg' }], { duration: 320 }); b.style.translate = ''; return; }
+  const a = b.getBoundingClientRect(), c = grand.getBoundingClientRect(), t = b.style.translate || '0px 0px', [tx, ty = '0'] = t.split(' ');
+  const dx = parseFloat(tx) + c.left + c.width / 2 - a.left - a.width / 2, dy = parseFloat(ty) + c.top + c.height * .7 - a.top - a.height / 2;
+  b.style.translate = ''; b.style.zIndex = 300;
+  if (!Kit.calme) b.animate([{ translate: t }, { translate: `${dx}px ${dy}px`, scale: '.4', offset: .65 }, { translate: `${dx}px ${dy}px`, scale: '0', offset: .78 }, { translate: '0px 0px', scale: '0', offset: .8 }, { translate: '0px 0px', scale: '1' }], { duration: 900, easing: 'ease-in-out' }).onfinish = () => b.style.zIndex = '';
+  apres(Kit.calme ? 0 : 500, () => {
+    if (ventre >= C.pixel.ventreMax) return;
+    ventre++; jauge(ventre - 1); v.joue('mange');
+    if (!Kit.calme) grand.animate([{ scale: '1' }, { scale: '1.08 .94' }, { scale: '1' }], { duration: 360, easing: 'ease-out' });
+    if (ventre === C.pixel.ventreMax) apres(1500, () => { v.joue('amoureux'); parler($('#pixel'), C.phrases.juste, $('#pixel>.bulle')); });
+  });
+}
+function monPixel() {
+  ventre = C.pixel.ventre; decale = 0; jauge();
+  const z = $('#pixel .bande'); z.innerHTML = '';
+  const gauche = b => b.offsetLeft - parseFloat(getComputedStyle(b).marginLeft);
+  const rangee = () => { const plats = $$('.plat', z); plats.forEach((b, i) => { b.classList.toggle('hors', gauche(b) + decale + b.offsetWidth > innerWidth + 1 || gauche(b) + decale < -1); }); };
+  const borne = () => { const d = $$('.plat', z).at(-1); return Math.min(0, innerWidth - 20 - gauche(d) - d.offsetWidth); };
+  const glisser = x => { decale = x; $$('.plat', z).forEach(b => b.style.marginLeft = x + 'px'); };
+  C.pixel.plats.forEach((id, i) => {
+    const b = document.createElement('button'); b.className = 'plat entre'; b.style.setProperty('--i', i);
+    b.append(Kit.plat(id, 72)); b.insertAdjacentHTML('beforeend', `<span>${PixelPlats[id].label}</span>`); let d = null;
+    b.onpointerdown = e => { d = { x: e.clientX, y: e.clientY, sens: '', base: decale }; b.setPointerCapture(e.pointerId); b.classList.remove('entre'); };
+    b.onpointermove = e => { if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y;
+      if (!d.sens && Math.hypot(x, y) > 10) d.sens = Math.abs(x) > Math.abs(y) * 1.2 ? 'rangee' : 'plat';
+      if (d.sens === 'rangee') { $$('.plat', z).forEach(p => p.style.transition = 'none'); glisser(Kit.clamp(d.base + x, borne() - 30, 30)); }
+      else if (d.sens === 'plat') { b.classList.add('tire'); b.style.translate = `${x}px ${y}px`; } };
+    b.onpointerup = e => { if (!d) return; const s = d.sens; d = null; b.classList.remove('tire'); $$('.plat', z).forEach(p => p.style.transition = 'margin .35s var(--sortie)');
+      if (s === 'rangee') { glisser(Kit.clamp(decale, borne(), 0)); rangee(); return; }
+      if (s === 'plat' && e.clientY > z.getBoundingClientRect().top) { if (!Kit.calme) b.animate([{ translate: b.style.translate }, { translate: '0px 0px' }], { duration: 350, easing: 'cubic-bezier(.34,1.56,.64,1)' }); b.style.translate = ''; return; }
+      nourrir(b); };
+    b.onpointercancel = () => { d = null; b.style.translate = ''; b.classList.remove('tire'); };
+    b.onclick = e => { if (e.detail === 0) nourrir(b); };
+    z.append(b);
+  });
+  rangee(); visages.pixel.joue('petit-creux');
+}
+
+/* ---------- alerte ---------- */
+const alerte = $('.alerte');
+$('.geante .tourne').append(faceCarte(C.bus.dans + ' min', 'bus', 'Bus ' + C.bus.ligne));
+function sonner() {
+  alerte.classList.add('on'); Kit.ici('alerte'); visages.alerte.joue('notification'); apres(1300, () => visages.alerte.joue('trepigne', true));
+}
+function ranger(vers) {
+  const g = $('.geante');
+  if (vers === 'go') g.animate([{ translate: '0 0' }, { translate: '-60px 0', rotate: '-6deg', offset: .3 }, { translate: '1100px -80px', rotate: '30deg' }], { duration: 600, easing: 'ease-in', fill: 'forwards' });
+  else { const r = g.getBoundingClientRect(), o = bus.getBoundingClientRect(); g.animate([{ translate: '0 0', scale: '1' }, { translate: `${o.left - r.left}px ${o.top - r.top}px`, scale: String(o.width / r.width) }], { duration: 400, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }); }
+  alerte.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: vers === 'go' ? 450 : 100, fill: 'forwards' });
+}
+function finAlerte(vers) {
+  alerte.getAnimations({ subtree: true }).forEach(a => { if (a.constructor.name === 'Animation') a.cancel(); }); alerte.classList.remove('on'); Kit.ici('accueil');
+  visages.table.joue(vers === 'go' ? 'salut' : 'content'); if (vers === 'go') parler($('#table'), C.phrases.juste, $('.accroche'));
+}
+$$('.choix', alerte).forEach(b => b.onclick = () => {
+  const vers = b.classList.contains('go') ? 'go' : 'tard';
+  if (Kit.calme) return finAlerte(vers);
+  ranger(vers); apres(vers === 'go' ? 760 : 420, () => finAlerte(vers));
+});
+
+
+/* ---------- aller ---------- */
+function aller(ecran) {
+  oublier(); taire();
+  if (!enVol) $$('.vol').forEach(v => v.remove());
+  geste = null; table.classList.remove('glisse');
+  alerte.getAnimations({ subtree: true }).forEach(a => { if (a.constructor.name === 'Animation') a.cancel(); }); alerte.classList.remove('on');
+  const id = ['ecole', 'exo', 'pixel'].includes(ecran) ? ecran : 'table';
+  $$('.ecran').forEach(s => s.classList.toggle('on', s.id === id));
+  cartes.forEach(c => c.style.visibility = ''); $('.maths').style.visibility = '';
+  bus.classList.remove('vu'); plus(false);
+  if (id === 'table') {
+    etat = ecran === 'menu' ? 'menu' : 'accueil'; pos = 2; placer();
+    visages.table.joue(etat === 'accueil' ? 'salut' : 'content');
+    if (ecran === 'alerte') { if (Kit.calme) sonner(); else apres(650, sonner); }
+  } else ({ ecole, exo, pixel: monPixel })[id]();
+}
+Kit.surFormat(() => { if ($('#table').classList.contains('on')) placer(); });
+addEventListener('resize', () => { if ($('#table').classList.contains('on')) placer(); });
+Kit.pret(aller);
+}</script>
+</body>
+</html>
