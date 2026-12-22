@@ -89,7 +89,10 @@ Pont.pret.then(() => {
   if (Pont.refus) annoncer('Scanne le code dans Réglages, sur l’écran de Pixel.', 9000); guetterBus();
 });
 /* dans un navigateur : installée sur l'écran d'accueil, la page est gardée par sw.js, et « Partager → Pixel » revient ici avec ?cast= */
-if (Pont.ici === 'web' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (Pont.code) r.active?.postMessage({ token: Pont.code }); }).catch(() => {});
+if (Pont.ici === 'web' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(async r => {
+  if (Pont.code) r.active?.postMessage({ token: Pont.code });
+  await Pont.pret; await troisD.pret; setTimeout(() => r.active?.postMessage({ garde: performance.getEntriesByType('resource').map(e => e.name) }), 3000);      // Pixel en 3D et ses images : gardés aussi, pour rouvrir la page loin du Pi
+}).catch(() => {});
 const PARTAGE = { ok: 'C’est sur l’écran de Pixel.', acces: 'Ouvre d’abord Pixel avec son QR code.', 'trop-gros': 'Ce fichier est trop gros.', format: 'Pixel ne sait pas lire ce fichier.', vide: 'Il n’y a rien à montrer.', lien: 'Ce lien ne marche pas.', 'hors-ligne': 'Pixel ne répond pas.' };
 { const u = new URL(location.href), c = u.searchParams.get('cast'); if (c && Pont.ici !== 'local') { u.searchParams.delete('cast'); history.replaceState(null, '', u.pathname + u.search); Pont.pret.then(() => annoncer(PARTAGE[c] || 'Pixel n’a pas pu l’afficher.', 6000)); } }
 if (window.Allure) troisD.pret.then(() => window.Allure.suivre(Kit.pixel));

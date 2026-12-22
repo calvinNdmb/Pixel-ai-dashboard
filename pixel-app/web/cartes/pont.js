@@ -47,7 +47,7 @@ window.Pont = (() => {
     prise.onopen = () => { ouvert = enLigne = true; attente = 500; if (!local) app({ pi: true }); liaison(); };
     prise.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.type === 'state') { recu(m.data); garder(); } };
     prise.onclose = () => {
-      const avant = enLigne; enLigne = false; if (!local) app({ pi: false }); if (avant) liaison(); if (!ouvert) refuse();
+      const avant = enLigne; enLigne = false; if (!local) app({ pi: false }); if (avant) { garder(true); liaison(); } if (!ouvert) refuse();
       clearTimeout(retour); retour = setTimeout(brancher, attente = Math.min(attente * 2, 8000));
     };
   }
