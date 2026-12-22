@@ -116,7 +116,7 @@ async def run(tmp, log_path):
         check("GET /nfc: the page, its settings in window.PIXEL_NFC", st == 200 and "window.PIXEL_NFC" in page and "/app/nfc.js" in page, st)
         check("…no access code in it", token not in page)
         cfg = json.loads(re.search(r"window\.PIXEL_NFC = (\{.*?\});", page).group(1))
-        check("…the app's link when pixel.apk is on the Pi, no « go » without the code", cfg == {"apk": True, "go": ""}, cfg)
+        check("…the app's link when pixel.apk is on the Pi, no « go » without the code", cfg == {"apk": True, "go": "", "ici": False}, cfg)
         st, page = await ph.get(f"/nfc?t={token}")
         check("an old tag with the access code: Pixel opens with it", f'"go": "/?t={token}"' in page)
         st, page = await ph.get("/nfc?t=pas-le-bon-code")
@@ -206,6 +206,29 @@ async def run(tmp, log_path):
         check("no key without the session (401)", st == 401, (st, j))
         st, j = await ph.post("/api/nfc/key", {"key": KEY}, headers={"X-Pixel-Session": sess, "Origin": "http://evil.example"})
         check("…nor from a page of another site, even with it", st == 403, (st, j))
+
+        # ---- on Pixel's own Wi-Fi (pixel/borne.py): no code, and his Wi-Fi alone ----
+        st, j = await ph.post("/api/nfc/ici")
+        check("his own Wi-Fi closed: no session without the code (403)", st == 403 and "session" not in j, (st, j))
+        async with http.get(BASE + "/api/nfc/tag") as r:
+            tag = await r.json()
+        w = (await ph.snap())["wifi"]
+        check("the tag's address: his page and his own Wi-Fi, for the app", tag["ok"] and re.fullmatch(r"http://pixel\.local:\d+/nfc\?w=Pixel-\w{4}&p=\w{10}", tag["url"]), tag)
+        check("…that Wi-Fi's password is not in the snapshot while it is closed", w["borne"] is None and tag["url"].split("&p=")[1] not in json.dumps(w), w)
+        await ph.act("borne.ouvrir")
+        check("open: the page knows the phone came by it", '"ici": true' in (await ph.get("/nfc"))[1])
+        st, j = await ph.post("/api/nfc/ici")
+        check("…a session at once, without the access code in it", st == 200 and j["session"] and "token" not in j and token not in json.dumps(j), (st, j))
+        ph.session = j["session"]
+        st, text = await ph.get("/api/nfc/state")
+        check("…it sees the networks around, nothing of the API key", st == 200 and len(json.loads(text)["wifi"]["nets"]) == 5 and json.loads(text)["key"] is None, text[:200])
+        st, j = await ph.post("/api/nfc/key", {"key": KEY})
+        check("…and cannot give a key (403)", st == 403, (st, j))
+        st, j = await ph.post("/api/nfc/wifi/join", {"ssid": "Les voisins:5G", "password": "voisins123"})
+        await asyncio.sleep(0.4)
+        w = (await ph.snap())["wifi"]
+        check("the network chosen there: joined, his own Wi-Fi closed", st == 200 and w["ssid"] == "Les voisins:5G" and w["borne"] is None, (st, j, w))
+        ph.session = None
 
         # ---- too many wrong codes from one device ----
         locked = False

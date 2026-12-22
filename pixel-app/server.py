@@ -49,6 +49,7 @@ from pixel import boutique, cartes      # his coins; « Cartes 3D », the new ap
 from pixel.budget import Budget          # what Claude costs this month, and its ceiling
 from pixel import habitudes              # his habits: his day (wake-up, nap, bedtime), games, laughs, fears, his phrases
 from pixel import wifi                   # his Wi-Fi: the networks around him, joining one from his own screen (web/wifi.js)
+from pixel import borne                  # his own Wi-Fi, for a phone to give him the house's when he is on no network
 from pixel import nfc                    # the NFC tag's page (/nfc): a code on his screen, then the Wi-Fi and Claude's API key
 from pixel import voix                   # his ears: the microphone, words heard on the Pi (Vosk), then a command or Claude
 
@@ -244,6 +245,7 @@ async def serve(args, cfg, datadir, token):
     agenda = Agenda(hub, cfg.get("agenda", {}))
     system = System(hub)
     wf = optional(hub, "wifi", wifi.setup, hub, cfg.get("wifi", {}))     # wifi.scan, wifi.connect; NetworkManager through nmcli
+    ap = optional(hub, "borne", borne.setup, hub, wf, datadir, qr_rows, port, cfg.get("wifi", {})) if wf else None   # borne.*: his own Wi-Fi
     hub.budget = Budget(datadir / "budget.json", cfg.get("claude", {}))     # [claude] budget_eur: the month's ceiling with an API key
     hub.budget.on_warn = lambda msg: hub.toast(msg, 8000)
     claude = Claude(hub, cfg.get("claude", {}))
@@ -359,6 +361,8 @@ async def serve(args, cfg, datadir, token):
         jobs.append(hub.every(1, alarm.tick))
     if wf:
         jobs.append(hub.every(10, wf.poll))             # is a network up, which Wi-Fi, the networks around him
+    if ap:
+        jobs.append(hub.every(5, ap.tick))              # no network: his own Wi-Fi opens, and closes when no phone comes
     log.info("Pixel prêt. Écran : http://localhost:%s/?kiosk=1   Téléphone : %s", port, url)
     hub.s["boot_at"] = 0
     hub.mark()

@@ -144,7 +144,7 @@
       const c = T.dessin(COCHE, 40, 'currentColor'); c.classList.add('oui'); b.append(signal(forceDe(n.signal), 48), nom, c); b.setAttribute('aria-pressed', !!n.on && !lie); b.onclick = () => choisir(n); z.append(b);
     });
     const bas = document.createElement('div'); bas.className = 'bas';
-    for (const [nom, fn] of [[w.scanning ? 'Je cherche…' : 'Chercher', chercher], ...(pages > 1 ? [['Autres ' + (page + 1) + '/' + pages, () => { page = (page + 1) % pages; wifi(); }]] : [])]) { const b = document.createElement('button'); b.className = 'touche'; b.textContent = nom; b.onclick = fn; bas.append(b); }
+    for (const [nom, fn] of [[w.scanning ? 'Je cherche…' : 'Chercher', chercher], ...(window.Carton && w.perm !== false ? [['Avec l’appli', () => { if (!Carton.wifi()) PERDU(); }]] : []), ...(pages > 1 ? [['Autres', () => { page = (page + 1) % pages; wifi(); }]] : [])]) { const b = document.createElement('button'); b.className = 'touche'; b.textContent = nom; b.onclick = fn; bas.append(b); }
     z.append(bas);
   }
   function chercher() { if (!T.agir('wifi.scan')) PERDU(); else joue('reglages-cherche'); }
@@ -244,7 +244,7 @@
       #reglages .reseau{position:absolute;left:392px;top:calc(40px + var(--i)*108px);width:376px;height:96px;display:flex;align-items:center;gap:18px;padding:0 24px;font-size:var(--g);font-weight:700;text-align:left}
       #reglages .nomr{flex:1;font-size:var(--p);min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
       #reglages .bas{position:absolute;left:392px;top:374px;width:376px;height:64px;display:flex;gap:12px}
-      #reglages .bas button{flex:1;border-radius:26px;font-weight:700;font-size:var(--p);white-space:nowrap}
+      #reglages .bas button{flex:1 1 auto;border-radius:26px;font-weight:700;font-size:var(--p);white-space:nowrap}
       #reglages .vide{position:absolute;left:392px;width:376px;top:150px;text-align:center;font-size:var(--g)}
       #reglages .seul{position:absolute;left:460px;width:240px;top:220px;height:72px;border-radius:36px;font-weight:700;font-size:var(--g)}
       #reglages .clavier{position:absolute;inset:0;z-index:320;background:var(--c);display:flex;flex-direction:column;gap:6px;padding:8px}

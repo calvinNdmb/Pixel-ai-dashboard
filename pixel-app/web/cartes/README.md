@@ -13,7 +13,8 @@ Il n'y a rien à compiler. Ce sont des scripts classiques, chargés dans l'ordre
 | `ecole.js`, `exo.js`, `monpixel.js`, `couleurs.js`, `alerte.js` | École, Exos, Mon Pixel (repas, skins, habits), les thèmes, l'alerte du bus |
 | `ecrans/` | Jeux (quatre), Parler, Lumières, Minuteur, Météo, Réglages, Nuit et Réveil : un fichier par écran. `themes.js` : les couleurs des six thèmes |
 | `aller.js` | Passer d'un écran à l'autre, ce que dit Pixel, le Stream Deck, l'appli Android, le démarrage |
-| `ancien.js` | L'ancienne page dans un cadre, pour ce que les cartes ne montrent pas (photo ou vidéo envoyée, partage d'écran, Codex, ses souvenirs…). Sur le Pi, il s'ouvre et se ferme tout seul |
+| `ancien.js` | L'ancienne page dans un cadre, pour ce que les cartes ne montrent pas (vidéo envoyée, partage d'écran, Codex, ses souvenirs…). Sur le Pi, il s'ouvre et se ferme tout seul |
+| `carton.js` | Sur le Pi, ce qui prend tout l'écran un moment : le code pour relier un téléphone, un texte, une photo, un lien, son code d'ami, et le code à scanner de son propre Wi-Fi |
 | `allure.js` | Allège le dessin de Pixel quand le Pi peine. `?allure=1` affiche ce qu'il mesure |
 | `local-cartes.js` | Sans Pi : les actions `cartes.*` et les pièces, dans la page |
 | `kit/pixel3d.js` | Pixel dans la page : ses skins, ses gestes, et l'appui long qui le passe en 2D ou en 3D (l'écran s'en souvient) |
@@ -40,5 +41,6 @@ node tests/test_cartes_moments.js   # le week-end, la nuit jusqu'à son lever, l
 node tests/test_cartes_loin.js      # le navigateur d'un téléphone, le Pi éteint puis rallumé
 node tests/test_cartes_local.js     # le fichier hors ligne de l'appli
 node tests/test_cartes_ancien.js    # l'ancienne page dans son cadre
+node tests/test_cartes_carton.js    # les cartons, et la page du téléphone sur le Wi-Fi de Pixel
 node tools/mesure_cartes.js         # la vitesse, processeur ralenti quatre fois
 ```

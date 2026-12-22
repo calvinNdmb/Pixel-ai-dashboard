@@ -13,10 +13,10 @@
   /* ce qui se passe et que seule l'ancienne page montre : une clé par chose, qui change quand la chose change */
   function raisons() {
     const S = etat(), t = maintenant(), l = [], c = S.cast, a = S.airplay, m = S.amis;
-    // cast : photo, texte, lien, vidéo, code YouTube ('ytcode'), code et partage d'écran, carte AirPlay. S.ytcast.code, lui, existe tout le temps : pas lui.
-    if (c && c.id && (!c.until || t < c.until)) l.push('cast:' + c.id);
+    // cast : vidéo, partage d'écran, carte AirPlay ; le reste (code, texte, lien, photo) est pour carton.js, quand il est là. S.ytcast.code, lui, existe tout le temps : pas lui.
+    if (c && c.id && !window.Carton?.montre(c) && (!c.until || t < c.until)) l.push('cast:' + c.id);
     if (a && a.status === 'connecte') l.push('airplay:' + (a.client || ''));
-    if (m && m.code && m.montre > t) l.push('amis:' + m.code.code);       // le code d'ami, seulement quand on a demandé à le montrer
+    if (m && m.code && m.montre > t && !window.Carton) l.push('amis:' + m.code.code);       // le code d'ami, seulement quand on a demandé à le montrer
     if (S.screen === 'codex') l.push('ecran:codex');      // le Stream Deck ; Claude, lui, répond dans Parler (aller.js)
     return l;
   }

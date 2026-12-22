@@ -180,7 +180,9 @@ window.Kit.pixel3d = (o = {}) => {
     large = boite.offsetWidth; if (px) { habiller(v); px.resize(); } else if (window.P3 && window.P3.Pixel) naitre();
   }
   return {
-    pret, SKINS, changer, get skin() { return skin; }, basculer, get plat() { return enPlat(); },
+    pret, SKINS, changer, get skin() { return skin; },
+    /** The place where he is now (what poser gave), null once he has left. */
+    get hote() { return parti ? null : hote; }, basculer, get plat() { return enPlat(); },
     /** What he can wear, what he wears, and to put it on (null: nothing). */
     HABITS, habiller: habillerDe, get habit() { return habit; },
     /** Other inks for the flat skin: fn(the box he is in) gives four colours, or nothing for his greens. Called again when the page has new colours: his shadow follows too. */

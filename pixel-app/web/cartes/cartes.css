@@ -197,6 +197,37 @@ html[data-format=pi] #pixel .grandface{left:48px}
 .choix.go{left:32px;width:456px;background:var(--encre);color:var(--c)}
 .choix.tard{left:504px;width:264px;background:var(--cl);box-shadow:var(--lisere)}
 
+/* ---------- un carton (carton.js) : un code, un texte, un lien, une photo ---------- */
+#carton{position:fixed;inset:0;z-index:940;border:0 solid transparent;border-width:var(--ch) var(--cd) var(--cb) var(--cg);background:var(--c);color:var(--encre)}
+#carton.non{display:none}
+#carton .grandface{position:absolute;left:auto!important;top:auto!important;right:28px;bottom:0;width:184px;height:230px}
+#carton .fin{position:absolute;left:36px;bottom:32px;height:80px;min-width:220px;padding:0 34px;border-radius:26px;background:var(--cl);box-shadow:var(--lisere);font-weight:700;font-size:var(--g);transition:transform .12s}
+#carton .fin:active{transform:scale(.94)}
+#carton .dit{position:absolute;left:36px;right:36px;top:30px;bottom:236px;display:flex;flex-direction:column;gap:18px}
+#carton p{margin:0;font-weight:700;overflow-wrap:anywhere}
+#carton .titre{font-size:38px;line-height:44px}
+#carton .aide{font-size:26px;line-height:32px}
+#carton .donne{display:flex;gap:12px}
+#carton .donne b{flex:1;display:grid;place-items:center;height:138px;border-radius:24px;background:var(--cl);box-shadow:var(--lisere);font-size:104px;font-weight:900;line-height:1;animation:donne .45s var(--ressort) calc(var(--i)*55ms) backwards}
+#carton .chiffres b:nth-child(3){margin-right:20px}
+#carton .groupes{font-size:58px}#carton .groupes b{font-size:inherit;height:96px;flex:1 1 auto;padding:0 18px}
+@keyframes donne{from{transform:translateY(70px) rotate(9deg);opacity:0}}
+#carton[data-genre=code] .aide,#carton[data-genre=ytcode] .aide{margin-top:4px}
+#carton[data-genre=amis] .dit{bottom:120px;gap:12px}#carton[data-genre=amis] .groupes b{height:84px}#carton[data-genre=amis] .groupes+.groupes{width:280px}
+#carton[data-genre=text] .dit,#carton[data-genre=wifi] .dit:not(:has(.qr)){bottom:136px;right:220px;justify-content:center}
+#carton .mot{line-height:1.08;white-space:pre-line}
+#carton .qr{position:absolute;left:0;top:0;width:304px;height:304px;padding:22px;border-radius:26px;background:#fff;color:#1A1020}
+#carton .dit:has(.qr){bottom:120px;padding-left:336px;justify-content:center}
+#carton[data-genre=link] .titre{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#carton .photo{display:none}
+#carton[data-genre=photo]{background:#000}#carton[data-genre=photo] :is(.dit,.grandface){display:none}
+#carton[data-genre=photo] .photo{display:block;position:absolute;inset:0}#carton .photo img{width:100%;height:100%;object-fit:contain;display:block}
+#carton[data-genre=photo] .fin{left:auto;right:16px;top:16px;bottom:auto;width:64px;height:64px;min-width:0;padding:0;background:#0009;color:#fff;box-shadow:none}
+html[data-format=couche] #carton .dit{top:22px}html[data-format=couche] #carton .donne b{height:112px;font-size:84px}html[data-format=couche] #carton .fin{bottom:20px;height:68px}html[data-format=couche] #carton .grandface{width:152px;height:190px}
+html[data-format=couche] #carton .groupes b{height:72px;font-size:inherit}html[data-format=couche] #carton .qr{width:276px;height:276px}html[data-format=couche] #carton .dit:has(.qr){bottom:104px;padding-left:306px}
+html[data-format=debout] #carton .dit{left:24px;right:24px;top:56px;bottom:300px}html[data-format=debout] #carton .donne{flex-wrap:wrap}html[data-format=debout] #carton .chiffres b{flex:1 1 30%;margin:0}
+html[data-format=debout] #carton .fin{left:24px}html[data-format=debout] #carton .qr{position:static;width:300px;height:300px}html[data-format=debout] #carton .dit:has(.qr){padding:0;bottom:150px;justify-content:flex-start}
+
 /* ---------- la signature ---------- */
 .vol{position:fixed;inset:0;z-index:600;perspective:1800px;overflow:hidden}
 .pivot{position:absolute;width:200px;height:280px;transform-style:preserve-3d}

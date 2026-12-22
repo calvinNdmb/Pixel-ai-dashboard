@@ -15,6 +15,7 @@ The snapshot's "wifi":
   scan_at     when they were last read (server ms); scanning: a scan runs now
   job         the last join asked: {id, ssid, state: "connecting" | "ok" | "fail", code, msg, t0}; code says why it failed:
               "password", "absent", "timeout", "perm", "dhcp", "lock", "busy", "other"
+  borne       his own Wi-Fi while it is open, for a phone to give him the house's (pixel/borne.py); droit: he may open it
 The password goes to NetworkManager only, which keeps it in the network's profile (root's, like the desktop menu's): never
 in the snapshot, the log, a toast, nor a file of Pixel's. nmcli gets it as an argument, for the second it runs, as when
 nmcli is typed by hand on the Pi.
@@ -170,6 +171,7 @@ class Wifi:
         self.scan_t = 0.0
         self.jobs = 0
         self.tasks = set()
+        self.borne = None                                # his own Wi-Fi (pixel/borne.py puts itself here)
 
         @hub.action("wifi.scan")
         async def scan():
@@ -189,6 +191,17 @@ class Wifi:
             return 3, "", "Error: Timeout expired."
         except (FileNotFoundError, PermissionError) as e:
             return 127, "", f"nmcli: {e}"
+
+    @staticmethod
+    def uuid_dans(out):
+        """The new profile's uuid, in what « connection add » says."""
+        m = UUID_RE.search(out or "")
+        return m.group(1) if m else ""
+
+    @property
+    def occupee(self):
+        """The radio is taken by his own Wi-Fi: no other network can be seen nor joined."""
+        return self.borne is not None and self.borne.ouverte
 
     def spawn(self, coro):
         t = asyncio.ensure_future(coro)
@@ -220,6 +233,7 @@ class Wifi:
             if len(f) >= 2 and f[1].startswith("connected"):
                 eth = eth or f[0] == "ethernet"
                 wifi = wifi or f[0] == "wifi"
+        wifi = wifi and not self.occupee                 # his own Wi-Fi leads nowhere
         online = eth or wifi
         self.s["offline_at"] = 0 if online else (self.s["offline_at"] or ms())
         self.s.update(online=online, eth=eth)
@@ -228,6 +242,8 @@ class Wifi:
 
     async def read_nets(self, rescan="no"):
         """The networks around him: NetworkManager's last scan ("no"), or a new one it waits for ("yes")."""
+        if self.occupee:
+            return True                                  # as they were when it opened
         rc, out, _ = await self.nm("-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", rescan,
                                    timeout=35)
         if rc:
@@ -310,6 +326,7 @@ class Wifi:
         return self.spawn(self._join(self.s["job"], ssid, password))
 
     async def _join(self, job, ssid, password):
+        borne = await self.borne.laisser() if self.borne else None
         try:
             code, msg = await self._steps(ssid, password)
         except Exception:                                # noqa: BLE001 - the screen must hear how it ended
@@ -325,6 +342,8 @@ class Wifi:
             await self.read_devices()
             await self.read_known()
             await self.read_nets("no")
+        if code != "ok" and self.borne:
+            await self.borne.reprendre(borne)
         self.hub.mark()
 
     async def _steps(self, ssid, password):
@@ -365,10 +384,9 @@ class Wifi:
         if lock:
             args += ["wifi-sec.key-mgmt", "sae" if lock == "wpa3" else "wpa-psk", "wifi-sec.psk", password]
         rc, out, err = await self.nm(*args)
-        m = UUID_RE.search(out or "")
-        if rc or not m:
+        new = self.uuid_dans(out)
+        if rc or not new:
             return explain(rc or 1, err or out, ssid)
-        new = m.group(1)
         rc, out, err = await self.up(new)
         if rc:
             await self.nm("connection", "delete", "uuid", new)          # no wrong password left for the next boot
@@ -415,7 +433,8 @@ class DemoNM:
             a = a[2:]
         if a[-2:] == ["general", "permissions"]:
             v = "yes" if self.perm else "auth"
-            return 0, "".join(f"{p}:{v}\n" for p in NEED + ("org.freedesktop.NetworkManager.enable-disable-wifi",)), ""
+            return 0, "".join(f"{p}:{v}\n" for p in NEED + ("org.freedesktop.NetworkManager.enable-disable-wifi",
+                                                                "org.freedesktop.NetworkManager.wifi.share.protected")), ""
         if a[-1:] == ["device"] and "TYPE,STATE" in a:
             return 0, (f"wifi:{'connected' if act else 'disconnected'}\nethernet:{'connected' if self.eth else 'unavailable'}\n"
                        "loopback:connected (externally)\n"), ""
@@ -442,19 +461,32 @@ class DemoNM:
             o = dict(zip(a[2::2], a[3::2]))
             if o.get("wifi-sec.key-mgmt") == "wpa-psk" and not 8 <= len(o.get("wifi-sec.psk", "")) <= 63:
                 return 2, "", "Error: 802-11-wireless-security.psk: property is invalid.\n"
-            u = self.add(o["con-name"], o["ssid"], o.get("wifi-sec.psk"))
+            u = self.add(o["con-name"], o["ssid"], o.get("wifi-sec.psk"), o.get("802-11-wireless.mode", "infrastructure"))
             return 0, f"Connection '{o['con-name']}' ({u}) successfully added.\n", ""
         if a[:3] == ["connection", "up", "uuid"]:
             p = self.profiles.get(a[3])
             if not p:
                 return 10, "", f"Error: unknown connection '{a[3]}'.\n"
             n = self.nets.get(p["ssid"])
+            if p["mode"] == "ap":
+                self.active = a[3]
+                return 0, "Connection successfully activated\n", ""
+            if act and act["mode"] == "ap":                  # one radio
+                return 4, "", "Error: Connection activation failed: The Wi-Fi network could not be found.\n"
             if not n:
                 return 4, "", "Error: Connection activation failed: The Wi-Fi network could not be found.\n"
             if n["pw"] and p["psk"] != n["pw"]:
                 return 4, "", "Error: Connection activation failed: Secrets were required, but not provided.\n"
             self.active = a[3]
             return 0, "Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/7)\n", ""
+        if a[:3] == ["connection", "down", "uuid"]:
+            self.active = None if self.active == a[3] else self.active
+            return 0, "Connection successfully deactivated\n", ""
+        if a[:3] == ["connection", "delete", "id"]:
+            u = next((u for u, p in self.profiles.items() if p["name"] == a[3]), None)
+            if not u:
+                return 10, "", f"Error: unknown connection '{a[3]}'.\n"
+            a = ["connection", "delete", "uuid", u]
         if a[:3] == ["connection", "delete", "uuid"]:
             p = self.profiles.pop(a[3], None)
             if self.active == a[3]:

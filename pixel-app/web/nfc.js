@@ -1,6 +1,9 @@
 /* Pixel's NFC tag page (web/nfc.html, pixel/nfc.py): the phone pairs with the code Pixel shows on his screen, then gets his
    settings for 15 minutes: open Pixel (the access code, kept like the QR code's), his Wi-Fi, and Claude's API key (a new
    one can be given; the one kept is never shown). A page of its own, without the app's scripts.
+   On Pixel's own Wi-Fi (pixel/borne.py: he is on no network, the phone came with his QR code or his tag), CFG.ici: no code
+   to type, and only the Wi-Fi to choose. The network goes when he leaves for the one chosen: the page says so, tells the app
+   ({wifi_parti}), and waits for him to come back if the password was wrong.
    The session lives in this tab (sessionStorage); the server forgets it when Pixel starts again (a new key: it does). */
 (() => {
 const $ = id => document.getElementById(id);
@@ -11,7 +14,8 @@ const tab = {
   del(k) { try { sessionStorage.removeItem(k); } catch (e) { /* nothing kept */ } },
 };
 let session = tab.get('pixel_nfc_s'), until = Number(tab.get('pixel_nfc_u')) || 0;
-let poll = 0, picked = null, baseJob = -1, restarting = false;
+let poll = 0, picked = null, baseJob = -1, restarting = false, parti = 0;
+const ici = !!CFG.ici;
 
 function say(id, text, kind) { const e = $(id); e.textContent = text || ''; e.className = 'msg' + (kind ? ' ' + kind : ''); }
 const paired = () => !!session && Date.now() < until;
@@ -23,12 +27,17 @@ async function call(path, body) {
   let r, j = {};
   try { r = await fetch(path, opt); } catch (e) { return { ok: false, error: 'Pixel ne répond pas. Ton téléphone est-il sur le Wi-Fi de la maison ?' }; }
   try { j = await r.json(); } catch (e) { /* not JSON: its status says it */ }
-  if (r.status === 401 && session) lose("L'accès aux réglages est fini : demande un nouveau code à Pixel.");
+  if (r.status === 401 && ici && path !== '/api/nfc/ici') chezLui();
+  else if (r.status === 401 && session) lose("L'accès aux réglages est fini : demande un nouveau code à Pixel.");
   return { ...j, ok: r.ok && j.ok !== false, error: j.error || (r.ok ? '' : `Pixel a répondu ${r.status}.`) };
 }
 
 function show() {
   const p = paired();
+  if (ici) {
+    for (const id of ['pair', 'cle', 'app', 'sessionNote', 'wifiNow', 'wifiNote', 'scan']) $(id).hidden = true;
+    $('wifiTitre').textContent = 'Quel est ton Wi-Fi ?'; $('wifi').hidden = !p || !!parti; $('parti').hidden = !parti; return;
+  }
   $('pair').hidden = p;
   for (const id of ['wifi', 'cle', 'sessionNote']) $(id).hidden = !p;
   const go = p ? $('open').dataset.go : CFG.go;              // after the code: Pixel with the access code; an old tag's own link
@@ -78,7 +87,7 @@ function wifiRender(w) {
     $('wifiNow').textContent = "Pixel ne peut pas changer de Wi-Fi d'ici (pas de NetworkManager sur le Pi).";
     $('nets').replaceChildren(); $('scan').hidden = true; return;
   }
-  $('scan').hidden = false;
+  $('scan').hidden = ici;
   $('wifiNow').textContent = w.ssid ? `Connecté à « ${w.ssid} » (signal ${w.signal} %).` : w.eth ? 'Pas de Wi-Fi : un câble réseau est branché.' : 'Pas de Wi-Fi.';
   $('nets').replaceChildren(...(w.nets || []).map(n => {
     const b = document.createElement('button'), off = n.lock === 'entreprise' || n.lock === 'wep';
@@ -91,7 +100,7 @@ function wifiRender(w) {
     return b;
   }));
   const j = w.job;                      // a join asked since this page opened: how it goes
-  if (baseJob < 0) baseJob = j ? j.id : 0;
+  if (baseJob < 0) baseJob = j && !ici ? j.id : 0;      // on his own Wi-Fi, the last try is the one that failed: it is said
   if (j && j.id > baseJob) {
     if (j.state === 'connecting') say('wifiMsg', `Connexion à « ${j.ssid} »…`);
     else say('wifiMsg', j.msg || (j.state === 'ok' ? `Pixel est sur « ${j.ssid} ».` : 'Pas connecté.'), j.state === 'ok' ? 'ok' : 'err');
@@ -107,6 +116,11 @@ function pick(n) {
 }
 async function join(ssid, password) {
   const r = await call('/api/nfc/wifi/join', password == null ? { ssid } : { ssid, password });
+  if (ici && r.ok) {
+    parti = Date.now(); $('partiTitre').textContent = `Pixel rejoint « ${ssid} »…`; show(); scrollTo(0, 0);
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ wifi_parti: ssid }));
+    return;
+  }
   say('wifiMsg', r.ok ? `Connexion à « ${ssid} »…` : r.error, r.ok ? '' : 'err');
   setTimeout(refresh, 1500);
 }
@@ -152,17 +166,29 @@ async function refresh() {
   if (!paired() || restarting) return;
   const r = await call('/api/nfc/state');
   if (!r.ok) return;
+  if (parti) {                          // he answers again: still trying, or back because it did not work
+    if (Date.now() - parti < 4000 || r.wifi?.job?.state === 'connecting') return;
+    parti = 0; show();
+  }
   wifiRender(r.wifi); keyRender(r.key);
 }
 function startPoll() {
   clearInterval(poll);
-  poll = setInterval(() => { if (!paired()) lose("L'accès aux réglages est fini : demande un nouveau code à Pixel."); else if (!document.hidden) refresh(); }, 3000);
+  poll = setInterval(() => { if (!paired() && ici) chezLui(); else if (!paired()) lose("L'accès aux réglages est fini : demande un nouveau code à Pixel."); else if (!document.hidden) refresh(); }, 3000);
+}
+
+async function chezLui() {
+  const r = await call('/api/nfc/ici', {});
+  if (!r.ok) return setTimeout(chezLui, 3000);
+  session = r.session; until = Date.now() + (r.ttl || 900) * 1000;
+  show(); refresh(); if (!poll) startPoll();
 }
 
 /* ---------- the page opens ---------- */
 const kept = tab.get('pixel_nfc_go');
 if (kept) $('open').dataset.go = kept;
 show();
-if (paired()) { refresh(); startPoll(); }
+if (ici) { session = null; chezLui(); }
+else if (paired()) { refresh(); startPoll(); }
 else if (!CFG.go) askCode();            // the phone touched the tag: the code comes at once (an old tag with the access code: Pixel first)
 })();

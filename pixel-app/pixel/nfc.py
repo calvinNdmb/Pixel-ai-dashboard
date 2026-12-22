@@ -15,6 +15,10 @@ Routes (server.py adds them; its home_only middleware already keeps them to the 
   GET  /api/nfc/state       (session) the Wi-Fi, and whether there is an API key: never the key itself
   POST /api/nfc/wifi/scan   (session)
   POST /api/nfc/wifi/join   (session) {ssid, password?}
+  POST /api/nfc/ici         from a phone on Pixel's own Wi-Fi (pixel/borne.py) -> {session, ttl}: no code to type, since that
+                            Wi-Fi's password is only on his screen and on his tag; for the Wi-Fi alone, never the key nor
+                            the access code
+  GET  /api/nfc/tag         (the access code) {url}: what to write on the NFC tag, his own Wi-Fi with it (the app writes it)
   POST /api/nfc/key         (session) {key}: asked of Anthropic first (the Models API: no token spent), kept in
                             data_dir/claude.env (0600: the Pi's user only), then Pixel starts again to use it
 The session travels in the X-Pixel-Session header; every POST is JSON and, when the browser says where it comes from
@@ -35,6 +39,7 @@ from urllib.parse import urlsplit
 from aiohttp import web
 
 from .abonnement import wanted
+from .cast import has_access
 from .ecran import device
 
 log = logging.getLogger("pixel")
@@ -131,6 +136,8 @@ class Nfc:
         router.add_get("/nfc", self.page)
         router.add_post("/api/nfc/code", self.ask_code)
         router.add_post("/api/nfc/pair", self.pair)
+        router.add_post("/api/nfc/ici", self.ici)
+        router.add_get("/api/nfc/tag", self.tag)
         router.add_get("/api/nfc/state", self.state)
         router.add_post("/api/nfc/wifi/scan", self.wifi_scan)
         router.add_post("/api/nfc/wifi/join", self.wifi_join)
@@ -228,10 +235,7 @@ class Nfc:
         if given and secrets.compare_digest(given.encode(), self.code["code"].encode()):
             self._drop_card()
             self.code = None
-            sid = secrets.token_urlsafe(24)
-            self.sessions[sid] = {"until": time.time() + SESSION_S, "who": who}
-            for old in sorted(self.sessions, key=lambda k: self.sessions[k]["until"])[:-MAX_SESSIONS]:
-                del self.sessions[old]
+            sid = self._ouvre(who)
             self.hub.toast("TÉLÉPHONE RELIÉ", 3000)
             log.info("nfc : téléphone relié (%s)", who)
             return web.json_response({"ok": True, "session": sid, "token": self.token, "ttl": SESSION_S})
@@ -244,11 +248,37 @@ class Nfc:
         self.code = None
         raise no(403, "Trop d'essais : demande un nouveau code.")
 
+    def _dedans(self, request):
+        b = getattr(self.wifi, "borne", None)
+        return bool(b and b.dedans(request.remote))
+
+    def _ouvre(self, who, **plus):
+        """A new session, the oldest ones gone."""
+        sid = secrets.token_urlsafe(24)
+        self.sessions[sid] = {"until": time.time() + SESSION_S, "who": who, **plus}
+        for old in sorted(self.sessions, key=lambda k: self.sessions[k]["until"])[:-MAX_SESSIONS]:
+            del self.sessions[old]
+        return sid
+
+    async def ici(self, request):
+        await self._body(request)
+        if not self._dedans(request):
+            raise no(403, "Ce téléphone n'est pas sur le Wi-Fi de Pixel.")
+        return web.json_response({"ok": True, "session": self._ouvre(device(request.remote), wifi=True), "ttl": SESSION_S})
+
+    async def tag(self, request):
+        if not has_access(request, self.token):
+            raise no(403, "Il faut le code d'accès de Pixel.")
+        b = getattr(self.wifi, "borne", None)
+        if not b:
+            raise no(409, "Le Wi-Fi ne se règle pas d'ici sur ce Pixel.")
+        return web.json_response({"ok": True, "url": b.adresse_du_tag()}, headers={"Cache-Control": "no-store"})
+
     # ---- the page and the settings ----
     async def page(self, request):
         t = request.query.get("t", "")
         go = "/?t=" + self.token if t and secrets.compare_digest(t.encode(), self.token.encode()) else ""
-        cfg = json.dumps({"apk": (self.datadir / "pixel.apk").exists(), "go": go}, ensure_ascii=False).replace("</", "<\\/")
+        cfg = json.dumps({"apk": (self.datadir / "pixel.apk").exists(), "go": go, "ici": self._dedans(request)}, ensure_ascii=False).replace("</", "<\\/")
         html = self.page_file.read_text(encoding="utf-8").replace("<!-- PIXEL:NFC -->", f"<script>window.PIXEL_NFC = {cfg};</script>", 1)
         return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
 
@@ -258,9 +288,10 @@ class Nfc:
         return {"set": has, "mode": mode}
 
     async def state(self, request):
-        self._session(request)
+        ici = self._session(request).get("wifi")
+        self._dedans(request)                                    # a phone is there: his own Wi-Fi stays open
         w = self.hub.s.get("wifi")
-        return web.json_response({"ok": True, "wifi": {k: w.get(k) for k in WIFI_KEYS} if w else None, "key": self.key_state()})
+        return web.json_response({"ok": True, "wifi": {k: w.get(k) for k in WIFI_KEYS} if w else None, "key": None if ici else self.key_state()})
 
     async def wifi_scan(self, request):
         await self._body(request)
@@ -283,7 +314,8 @@ class Nfc:
 
     async def set_key(self, request):
         data = await self._body(request)
-        self._session(request)
+        if self._session(request).get("wifi"):
+            raise no(403, "Sur le Wi-Fi de Pixel, on ne règle que son Wi-Fi.")
         key = str(data.get("key") or "").strip()
         if not KEY_RE.fullmatch(key):
             raise no(400, "Ce n'est pas une clé API de Claude : elle commence par sk-ant- (copie-la depuis la console Anthropic).")

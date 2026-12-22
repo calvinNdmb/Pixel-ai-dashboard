@@ -3,29 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#141713">
+<meta name="theme-color" content="#2B1136">
 <meta name="referrer" content="no-referrer">
 <title>Pixel</title>
 <!-- PIXEL:NFC -->
 <style>
-:root{--bg:#141713;--card:#1b1f1a;--fg:#d9d2bd;--dim:#a79f86;--line:#7c745c;--hi:#46ff82;--warn:#ffb347;--edge:#2d332b}
+/* les couleurs de « Cartes » (cartes/ecrans/themes.js, prune) */
+@font-face{font-family:Rubik;src:url(/app/cartes/polices/rubik-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--bg:#2B1136;--card:#3D1D4B;--fg:#FFF6E6;--dim:#CBB6D3;--line:#8A6B97;--hi:#8EDB4B;--warn:#FFB08A;--edge:#54305F}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 Rubik,system-ui,sans-serif;font-weight:700}
 main{max-width:440px;margin:0 auto;padding:22px 16px 40px}
-h1{font:700 28px monospace;letter-spacing:8px;color:var(--hi);text-align:center;margin:6px 0 0}
-h2{font-size:18px;margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;text-align:center;margin:6px 0 0}
+h2{font-size:21px;margin:0 0 6px}
 p{margin:6px 0}
 .s{color:var(--dim);font-size:14px}
 .c{text-align:center}
-section{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:16px;margin:16px 0}
-.b{display:block;width:100%;min-height:48px;margin:10px 0 0;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);font:600 16px system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
-.main{background:var(--fg);color:var(--bg);border:0}
-input{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#0d0f0c;color:var(--fg);font:18px system-ui,sans-serif}
-#code{font:700 30px monospace;letter-spacing:10px;text-align:center}
+section{background:var(--card);border-radius:26px;padding:16px;margin:16px 0}
+.b{display:block;width:100%;min-height:48px;margin:10px 0 0;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;text-align:center;text-decoration:none;cursor:pointer}
+.main{background:#FFCB2B;color:#22092D;border:0}
+input{width:100%;min-height:52px;padding:10px 14px;border-radius:18px;border:1px solid var(--line);background:#22092D;color:var(--fg);font:18px system-ui,sans-serif}
+#code{font:700 32px Rubik,system-ui,sans-serif;letter-spacing:10px;text-align:center}
 .msg{min-height:1.5em;margin:8px 0 0;font-size:15px}
 .err{color:var(--warn)}
 .ok{color:var(--hi)}
-.net{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 12px;margin:6px 0 0;border:1px solid var(--edge);border-radius:12px;background:transparent;color:var(--fg);font:16px system-ui,sans-serif;text-align:left;cursor:pointer}
+.net{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 12px;margin:8px 0 0;border:2px solid transparent;border-radius:18px;background:var(--edge);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
 .net.on{border-color:var(--hi)}
 .net.off{color:var(--dim)}
 .net .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -36,8 +38,7 @@ input{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px
 </head>
 <body>
 <main>
-  <h1>PIXEL</h1>
-  <p class="s c">Coucou ! Je suis Pixel.</p>
+  <h1>Coucou, c’est Pixel !</h1>
 
   <section id="pair">
     <h2>Relier ce téléphone</h2>
@@ -57,7 +58,7 @@ input{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px
   </section>
 
   <section id="wifi" hidden>
-    <h2>Le Wi-Fi de Pixel</h2>
+    <h2 id="wifiTitre">Le Wi-Fi de Pixel</h2>
     <p id="wifiNow"></p>
     <div id="nets"></div>
     <form id="joinForm" autocomplete="off" hidden>
@@ -68,7 +69,13 @@ input{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px
     </form>
     <button class="b" type="button" id="scan">Actualiser</button>
     <p class="msg" id="wifiMsg" role="status" aria-live="polite"></p>
-    <p class="s">Si Pixel change de réseau, ce téléphone peut le perdre de vue : regarde l’écran de Pixel.</p>
+    <p class="s" id="wifiNote">Si Pixel change de réseau, ce téléphone peut le perdre de vue : regarde l’écran de Pixel.</p>
+  </section>
+
+  <section id="parti" hidden>
+    <h2 id="partiTitre"></h2>
+    <p>Son petit Wi-Fi se coupe, c’est normal. Regarde son écran : il te dit s’il est connecté.</p>
+    <p class="s">Mot de passe refusé ? Son Wi-Fi revient : ton téléphone le retrouve, et tu peux réessayer ici.</p>
   </section>
 
   <section id="cle" hidden>
