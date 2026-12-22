@@ -56,14 +56,14 @@ const SKIN = 'float flood = smoothstep(-0.35, 0.35, vFlood); vec3 shine = mix(ri
 const EDGES = [                                                       // how much an edge shines, from the way it faces on the screen (measured on the four sides of the picture)
   'float lit = max(max(smoothstep(0.45, 0.7, -n.x), smoothstep(0.2, 0.42, n.y)), max(smoothstep(0.2, 0.75, -n.y), 0.05 + 0.35 * smoothstep(0.0, 0.7, n.x) * smoothstep(0.35, 0.7, n.z)));',
   'glow = shine * (vRim.x * lit + vRim.y);'].join('\n  ');
-const ROUND = [                                                       // the same light on something round (his gloves): it shines where the surface turns away from us
-  'float turn = 1.0 - clamp(n.z, 0.0, 1.0);',
-  'float lit = max(max(smoothstep(0.1, 0.75, -n.x), smoothstep(0.05, 0.7, n.y)), max(0.75 * smoothstep(0.2, 0.8, -n.y), 0.22 + 0.2 * smoothstep(0.0, 0.8, n.x)));',
-  'glow = shine * (0.045 + (0.07 * turn + 0.62 * pow(turn, 2.4)) * lit) * vShade;'].join('\n  ');
 const HALO = 'float h = texture2D(halo, vAt2).r; glow += shine * h * h; dull = 1.0 - 0.92 * smoothstep(0.0, 0.28, -n.y) * (1.0 - smoothstep(0.0, 0.25, vRim.x));';      // the light of his edges runs into his front; and when his belly swells, the lime light from below must not leave a stain on it
 const MIRROR = 'max(max(smoothstep(0.5, 0.72, -n.x), smoothstep(0.16, 0.24, n.x)), smoothstep(0.16, 0.3, n.y))';      // the directions in which he is a mirror for a lamp: a flat part would become a grey sheet, and a swollen one would have a white stain
 const VARNISH = 'tint = mix(vec3(1.0), 0.22 * shine, ' + MIRROR, OFF_EDGE = '(1.0 - smoothstep(0.0, 0.25, vRim.x))';      // so there he reflects them in the colour of his edges, as if he were varnished; the edges keep their white glint
 const PLAIN = `${VARNISH} * ${OFF_EDGE});`, MATT = `${VARNISH} * max(vBack, smoothstep(0.45, 0.6, n.z)) * ${OFF_EDGE});`;      // on his front; on his back; and on his hands and his sides, when they face us (never at rest)
+const GLOVE = [                                                       // his gloves turn every way. Only what faces us and the edges shine: a flat part never becomes a mirror. Where a folded finger turns over, its top has the same line of light as an edge
+  'dull *= 1.0 - smoothstep(0.1, 0.25, length(n.xy)) * (1.0 - smoothstep(0.15, 0.4, vRim.x));',
+  'glow += shine * 0.6 * smoothstep(0.75, 0.95, 1.0 - n.z) * smoothstep(0.2, 0.42, n.y) * (1.0 - vRim.x);',
+  'n = normalize(vec3(n.xy, max(n.z, 0.15)));'].join('\n  ');         // and what hardly turns away from us is not a black line
 const FACE_F = 'uniform sampler2D halo, face;\nuniform vec4 spot[5], tile[5], gleam[5];\nuniform vec3 lamps[3], lampTint;\nvarying vec2 vAt2, vRest;\nvarying vec3 vWorld;';
 const FACE_V = 'uniform vec4 sheet;\nvarying vec2 vAt2, vRest;\nvarying vec3 vWorld;', FACE_P = 'vAt2 = uv; vRest = sheet.xy + uv * sheet.zw; vWorld = (modelMatrix * vec4(pos, 1.0)).xyz;';
 const FACE_P5 = [                                                     // his cheeks, his mouth, his eyes: five small drawings laid on his front (visage.js), sharp at any size, each with a soft glow around what is lit
@@ -81,7 +81,7 @@ const LAMPS = [                                                       // three s
   'vec3 v = normalize(cameraPosition - vWorld); float lamp = 0.0, gloss = 0.0;',
   'for (int k = 0; k < 3; k++) { vec3 l = lamps[k] - vWorld; float d = dot(l, l); l *= inversesqrt(d); float nl = dot(n, l), nh = dot(n, normalize(l + v)), q = 1.0 - nh * nh * 0.99895; if (nl > 0.0) { lamp += nl / d; gloss += 0.00105 / (q * q * d); } }',
   'glow += colour * lampTint * lamp * 0.3183; more = lampTint * gloss * 0.003183 / max(n.z, 0.1) * dull;'].join('\n  ');
-/** His three skins: his front (the face is drawn on it), the rest of him and his pixel hands, his round gloves. face: the uniforms of visage.js. flood: the colour that rises in him. */
+/** His three skins: his front (the face is drawn on it), the rest of him and his pixel hands, his gloves. face: the uniforms of visage.js. flood: the colour that rises in him. */
 function makeSkins(face) {
   const lin = (hex) => { const c = new T.Color(hex); return new T.Vector3(c.r, c.g, c.b); }, v3 = (x, y, z) => ({ value: new T.Vector3(x, y, z) });
   const flood = { skin: v3(0, 0, 0), rim: v3(0, 0, 0), at: { value: new T.Vector2(-60, 0) } }, lamps = { value: [0, 1, 2].map(() => new T.Vector3()) }, lampTint = v3(0, 0, 0);
@@ -90,7 +90,7 @@ function makeSkins(face) {
     flood, lamps, lampTint,
     front: P3.matter('front', { vertex: SKIN_V + '\n' + FACE_V, place: SKIN_P + FACE_P, fragment: SKIN_F + '\n' + FACE_F, paint: [SKIN, EDGES, HALO, PLAIN, FACE_P5, LAMPS].join('\n  '), uniforms: { ...own, ...face, lamps, lampTint, sheet: { value: new T.Vector4(BOX.x0, BOX.y0, BOX.w, BOX.h) } } }),
     skin: P3.matter('peau', { vertex: SKIN_V + '\nvarying float vBack;', place: SKIN_P + ' vBack = step(0.5, -normal.z);', fragment: SKIN_F + '\nvarying float vBack;', paint: [SKIN, EDGES, MATT].join('\n  '), uniforms: own }),
-    glove: P3.matter('peau', { vertex: SKIN_V.replace('attribute vec2 rim;', '').replace('varying vec2 vRim;', ''), place: SKIN_P.replace('vRim = rim;', ''), fragment: SKIN_F.replace('varying vec2 vRim;', ''), paint: SKIN + '\n  ' + ROUND, uniforms: own }),
+    glove: P3.matter('peau', { vertex: SKIN_V, place: SKIN_P, fragment: SKIN_F, paint: [SKIN, EDGES, GLOVE].join('\n  '), uniforms: own }),
   };
 }
 

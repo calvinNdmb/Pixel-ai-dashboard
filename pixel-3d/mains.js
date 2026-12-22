@@ -1,92 +1,68 @@
-/* mains.js: his hands. At rest, each one is the small pixel mitten of the picture. When an animation needs fingers, the mitten
-   swells into a round cartoon glove (three fingers and a thumb, in the same green), and it goes back to its pixels afterwards. */
+/* mains.js: his hands. At rest, each one is the small pixel mitten of the picture. When an animation needs fingers, they
+   come out of the mitten, and it becomes a plump cartoon glove (three fingers and a thumb) drawn in the same pixels as him; it goes back afterwards. */
 ((P3, T) => {
 'use strict';
-const { clamp, sm, Spring, Solid, HANDS, DEPTH, HAND, LIT, SLANT } = P3;
+const { clamp, sm, Spring, Solid, HANDS, DEPTH, HAND, LIT, SLANT } = P3, DEG = Math.PI / 180;
 
-/* ---------- the glove at rest: one smooth skin around a palm, a cuff and four fingers ----------
-   Drawn for the hand on the right of the screen, open, palm towards us, fingers up: the thumb is on the left. The other hand is its mirror. */
-const DEG = Math.PI / 180;
-const FINGERS = [                                                     // where a finger starts, its angle from straight up (towards the thumb), its length, its thickness, and the side it folds to
-  { b: [-1.35, -0.55, 0.2], a: 64, L: 2.35, r: 0.74, n: [0.5, 0.35, 0.79] },
-  { b: [-1.28, 1.0, 0], a: 21, L: 2.75, r: 0.7, n: [0, 0, 1] },
-  { b: [0.03, 1.25, 0], a: 0, L: 3.05, r: 0.73, n: [0, 0, 1] },
-  { b: [1.32, 0.95, 0], a: -21, L: 2.65, r: 0.69, n: [0, 0, 1] },
-].map((f) => {
-  const d = new T.Vector3(-Math.sin(f.a * DEG), Math.cos(f.a * DEG), 0), n = new T.Vector3(...f.n); n.addScaledVector(d, -n.dot(d)).normalize();
-  return { ...f, b: new T.Vector3(...f.b), d, n, l: new T.Vector3().crossVectors(d, n) };      // d: along the finger, n: towards the palm, l: sideways
-});
-const NATURAL = [58, 9, 0, -9];                                       // the angles of an open hand that is not stretched
-const len2 = (x, y) => Math.hypot(x, y);
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };      // the smaller of two distances, rounded where they meet
-const along = (f, x, y, z) => clamp((x - f.b.x) * f.d.x + (y - f.b.y) * f.d.y + (z - f.b.z) * f.d.z, 0, f.L);
-function finger(f, x, y, z) {                                         // how far a point is from a finger: a sausage, a little fatter at the tip
-  const s = along(f, x, y, z);
-  return Math.hypot(x - f.b.x - f.d.x * s, y - f.b.y - f.d.y * s, z - f.b.z - f.d.z * s) - f.r * (1 + 0.16 * sm(0.2, 1, s / f.L));
-}
-function gloveAt(x, y, z) {
-  const w = 1 + 0.07 * y, qx = Math.abs(x) / w - 0.86, qy = Math.abs(y + 0.12) - 0.72, qz = Math.abs(z) - 0.1;
-  const palm = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 1.06;
-  let d = palm; for (const f of FINGERS) d = Math.min(d, smin(palm, finger(f, x, y, z), 0.55));
-  const zz = z / 0.84, ring = len2(len2(x, zz) - 1.02, y + 2.16) - 0.5, wrist = Math.hypot(x, (y + 2.1) * 1.5, zz) - 1.12;      // the rolled cuff, and what closes it
-  return Math.min(smin(d, wrist, 0.3), ring);
-}
-/** The surface where a distance is 0, as a mesh ("surface nets": one point per small box the surface goes through). */
-function skinOf(dist, lo, hi, cell) {
-  const n = [0, 1, 2].map((k) => Math.ceil((hi[k] - lo[k]) / cell) + 1), at = (i, j, k) => i + n[0] * (j + n[1] * k), D = new Float32Array(n[0] * n[1] * n[2]);
-  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) D[at(i, j, k)] = dist(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
-  const id = new Int32Array(D.length).fill(-1), pos = [], idx = [];
-  for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
-    let x = 0, y = 0, z = 0, m = 0;
-    for (let e = 0; e < 12; e++) {                                    // the 12 edges of the box: where the surface crosses them
-      const ax = e >> 2, u = e & 1, v = (e >> 1) & 1, c = [0, 0, 0]; c[(ax + 1) % 3] = u; c[(ax + 2) % 3] = v;
-      const a = D[at(i + c[0], j + c[1], k + c[2])], o = c.slice(); o[ax] = 1; const b = D[at(i + o[0], j + o[1], k + o[2])];
-      if ((a < 0) === (b < 0)) continue; const t = a / (a - b); m++;
-      x += c[0] + (ax === 0 ? t : 0); y += c[1] + (ax === 1 ? t : 0); z += c[2] + (ax === 2 ? t : 0);
+/* ---------- a slab of pixels ----------
+   Every part of the glove is, like him, a small pixel drawing with a thickness: a pile of layers from the bottom to the top. Where two layers meet, the outline makes a step.
+   The edge between the faces and the sides is rounded, and it carries the line of light. */
+const SHINE = [0, 0.52, 0.76, 0.1], RINGS = SHINE.length - 1;         // the shine of the rounded edge, ring after ring, from the face to the side (LIT does the same for his body)
+const CORNER = 0.35, BEND = CORNER + (1 - CORNER) * Math.SQRT1_2;     // how square the corners of the drawing stay (1: sharp, 0: as round as the edge), and where their middle is
+const order = (back, list) => (back ? list.reverse() : list);
+/** layers: [its top, its left side, its right side, how many more lines of points cross it]. base: where the first one starts; half(y): half the thickness; edge, deep: how far the rounded edge
+    goes on the face and into the thickness; mids: the upright lines of points of the faces; open: its foot is hidden; grows: is each layer narrower than the next one? (given to make the same slab
+    again with other sizes, point for point). Gives the heights of its lines; its points: their line, how far they are from it (e), across (a), in the thickness (b), the way they face, their light; and its triangles. */
+function slab(layers, { base, half, edge = 0.26, deep = 0.48, mids = [0], open = false, grows = layers.map((l, i) => i + 1 < layers.length && layers[i + 1][2] > l[2]) }) {
+  const pts = [], tri = [], ys = [], light = [], right = [], left = [], foot = [], head = [];
+  const put = (row, a, e, b, na, ne, nb, rim, shade, halo = 0) => pts.push({ row, a, e, b, na, ne, nb, rim, shade, halo }) - 1;
+  const line = (y, xs, lit = 1) => { const row = ys.push(y) - 1, h = half(y); light.push(lit); return xs.map((x) => { const halo = mids.includes(x) ? 0 : 1, k = put(row, x, 0, h, 0, 0, 1, 0, 1, halo); put(row, x, 0, -h, 0, 0, -1, 0, 1, halo); return k; }); };      // a line of points across the front face; each one is followed by its twin on the back
+  const column = (k, oa, oe, na, ne, shade = 1) => {                  // from a point of the front face, over the rounded edge, along the side, to the back
+    const { row, a, b: h } = pts[k], v = [k];
+    for (const z of [1, -1]) for (let q = 1; q <= RINGS; q++) {
+      const r = z > 0 ? q : RINGS + 1 - q, t = r / RINGS * Math.PI / 2, s = Math.sin(t), c = Math.cos(t); v.push(put(row, a + oa * edge * s, oe * edge * s, z * (h - deep * (1 - c)), na * s, ne * s, z * c, SHINE[r] * shade * light[row], shade));
     }
-    if (m) { id[at(i, j, k)] = pos.length / 3; pos.push(lo[0] + (i + x / m) * cell, lo[1] + (j + y / m) * cell, lo[2] + (k + z / m) * cell); }
-  }
-  const step = [1, n[0], n[0] * n[1]];
-  for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) for (let ax = 0; ax < 3; ax++) {
-    const a = at(i, j, k), inA = D[a] < 0; if (inA === (D[a + step[ax]] < 0)) continue;
-    const u = step[(ax + 1) % 3], v = step[(ax + 2) % 3], q = [id[a], id[a - u], id[a - u - v], id[a - v]]; if (!inA) q.reverse();
-    idx.push(q[0], q[1], q[2], q[0], q[2], q[3]);
-  }
-  return { pos, idx };
-}
-/** Where the pixel mitten is, seen from its middle in a given direction. */
-function mittenAt(outline) {
-  const n = outline.length, R = 0.5, half = HAND / 2;
-  const dist = (x, y, z) => {
-    let d = 1e9, inside = false;
-    for (let i = 0, j = n - 1; i < n; j = i++) {
-      const [ax, ay] = outline[j], [bx, by] = outline[i], ex = bx - ax, ey = by - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey), 0, 1);
-      d = Math.min(d, Math.hypot(x - ax - ex * t, y - ay - ey * t)); if ((ay > y) !== (by > y) && x < ex * (y - ay) / ey + ax) inside = !inside;
-    }
-    const a = (inside ? -d : d) + R, b = Math.abs(z) - half + R;
-    return Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - R;
+    return [...v, k + 1];
   };
-  return (x, y, z) => { const l = Math.hypot(x, y, z) || 1; let t = 0.3; for (let i = 0; i < 60; i++) { const d = dist(x / l * t, y / l * t, z / l * t); if (d > -0.004) break; t += Math.max(0.006, -d); } return [x / l * t, y / l * t, z / l * t]; };
+  // an outer corner is round (three columns), an inner one is a sharp crease with less light in it (two columns); big: how big the step is, when it is smaller than the rounding (0: no step at all, the side is flat)
+  const corner = (list, k, s, up, big = 1) => list.push(...order(up < 0, [[1, CORNER, 0], [BEND, BEND, 1], [CORNER, 1, 2]].map(([oa, oe, t]) => column(k, s * Math.max(oa, 1 - big), up * oe, s * Math.cos(t * big * Math.PI / 4), up * Math.sin(t * big * Math.PI / 4)))));
+  const crease = (list, k, s, up, big) => list.push(...order(up > 0, [0, big].map((t) => column(k, s, up, s * Math.cos(t * Math.PI / 2), up * Math.sin(t * Math.PI / 2), 1 - 0.4 * big))));
+  const inner = (l) => [l[1] + edge, l[2] - edge], full = (l) => { const [a, b] = inner(l); return [a, ...mids, b]; };
+  const ends = (y, l, up, list) => { const p = line(y, full(l), l[4]); corner(left, p[0], -1, up); corner(right, p[p.length - 1], 1, up); for (const k of p.slice(1, -1)) list.push(column(k, 0, up, 0, up)); return p; };
+  const plain = (y, l) => { const p = line(y, full(l)); left.push(column(p[0], -1, 0, -1, 0)); right.push(column(p[p.length - 1], 1, 0, 1, 0)); return p; };
+  const zip = (p, q) => { for (let i = 0, j = 0; i < p.length - 1 || j < q.length - 1;) { const low = j === q.length - 1 || (i < p.length - 1 && pts[p[i + 1]].a <= pts[q[j + 1]].a), a = p[i], c = q[j], b = low ? p[++i] : q[++j]; tri.push(a, b, c, a + 1, c + 1, b + 1); } };      // the triangles between two lines of the faces
+  let under = open ? plain(base, layers[0]) : ends(base + edge, layers[0], -1, foot);
+  layers.forEach((l, i) => {
+    const next = layers[i + 1], up = grows[i] ? -1 : 1, y0 = ys[ys.length - 1], y1 = l[0] - up * edge;
+    for (let j = 1; j <= l[3]; j++) { const p = plain(y0 + (y1 - y0) * j / (l[3] + 1), l); zip(under, p); under = p; }
+    if (!next) { zip(under, ends(y1, l, 1, head)); return; }
+    const [thin, wide] = up < 0 ? [l, next] : [next, l], t = inner(thin), w = inner(wide), all = line(y1, [w[0], t[0], ...mids, t[1], w[1]], l[4]), most = all.slice(1, -1), n = all.length;
+    for (const [list, a, b, s] of [[left, all[1], all[0], -1], [right, all[n - 2], all[n - 1], 1]]) { const big = clamp((pts[b].a - pts[a].a) * s / edge, 0, 1); if (up < 0) crease(list, a, s, up, big); corner(list, b, s, up, big); if (up > 0) crease(list, a, s, up, big); }
+    zip(under, up < 0 ? most : all); under = up < 0 ? all : most;
+  });
+  const loop = [...foot, ...right, ...head.reverse(), ...left.reverse()];      // all the way round the outline
+  loop.forEach((p, i) => { const q = loop[(i + 1) % loop.length]; if (open && i === loop.length - 1) return; for (let r = 0; r < p.length - 1; r++) { if (p[r] !== q[r]) tri.push(p[r], q[r + 1], q[r]); if (p[r + 1] !== q[r + 1]) tri.push(p[r], p[r + 1], q[r + 1]); } });
+  return { pts, tri, ys, grows };
 }
-let MODEL = null;
-/** The glove, once for all: its points, which finger each one belongs to, and how dark the creases are. */
-function model() {
-  if (MODEL) return MODEL;
-  const { pos, idx } = skinOf(gloveAt, [-5, -3.1, -1.9], [3.4, 5.6, 2], 0.27), N = pos.length / 3, e = 0.02;
-  const fin = new Int8Array(N), S = new Float32Array(N), A = new Float32Array(N), B = new Float32Array(N), W = new Float32Array(N), dark = new Float32Array(N);
-  for (let v = 0; v < N; v++) {
-    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2]; let best = 0.4; fin[v] = -1;
-    FINGERS.forEach((f, k) => { const d = Math.abs(finger(f, x, y, z)); if (d < best) { best = d; fin[v] = k; } });
-    if (fin[v] >= 0) {
-      const f = FINGERS[fin[v]], dx = x - f.b.x, dy = y - f.b.y, dz = z - f.b.z;
-      S[v] = dx * f.d.x + dy * f.d.y + dz * f.d.z; A[v] = dx * f.l.x + dy * f.l.y + dz * f.l.z; B[v] = dx * f.n.x + dy * f.n.y + dz * f.n.z; W[v] = sm(-0.35, 0.95, S[v]);
-      if (W[v] === 0) fin[v] = -1;
-    }
-    const nx = gloveAt(x + e, y, z) - gloveAt(x - e, y, z), ny = gloveAt(x, y + e, z) - gloveAt(x, y - e, z), nz = gloveAt(x, y, z + e) - gloveAt(x, y, z - e), l = Math.hypot(nx, ny, nz) || 1;
-    dark[v] = 0.42 + 0.58 * clamp(gloveAt(x + nx / l * 0.6, y + ny / l * 0.6, z + nz / l * 0.6) / 0.6, 0, 1);      // a point with skin close in front of it gets less light
-  }
-  return (MODEL = { N, pos: new Float32Array(pos), idx: new Uint16Array(idx), fin, S, A, B, W, dark });
-}
+
+/* ---------- the glove at rest ----------
+   Drawn for the hand on the right of the screen, open, palm towards us, fingers up: the thumb is on the left. The other hand is its mirror. */
+const TIP = 0.85, IN = 0.9, LIFT = 0.045;                             // how far a finger goes beyond its length, how deep it starts inside the palm; and how much the whole of it is lighter (as the mitten)
+/* Where a finger starts, its length, where it bends (up to which part of its length, and how much more than the others), and half its width: at its root, at its knuckle, at its end, then the two steps of its round tip; "fist": the same when it is folded (the thumb keeps its own). */
+const FINGERS = [
+  { x: -1.3, y: -0.55, L: 2.35, arc: 0.68, gain: 1.3, lean: 0, open: [0.82, 0.82, 1, 0.76, 0.48] },
+  { x: -1.45, y: 0.98, L: 2.75, arc: 1, gain: 1, lean: 2.5, open: [0.76, 0.76, 0.89, 0.67, 0.42], fist: [0.76, 0.56, 0.76, 0.6, 0.38] },
+  { x: 0, y: 1.22, L: 3.05, arc: 1, gain: 1, lean: 0, open: [0.76, 0.76, 0.91, 0.68, 0.42], fist: [0.76, 0.56, 0.76, 0.6, 0.38] },
+  { x: 1.45, y: 0.94, L: 2.65, arc: 1, gain: 1, lean: -2.5, open: [0.76, 0.76, 0.89, 0.67, 0.42], fist: [0.76, 0.56, 0.76, 0.6, 0.38] },
+];
+const STEPS = [[0.2, 0, 4], [0.42, 0, 3], [1, 0.24, 2, 0.5], [1, 0.55, 0, 0.5], [1, TIP, 0, 0.8]], FOLDED = [[0.3, 0, 4], [0.55, 0, 3], ...STEPS.slice(2)];      // where its layers end (a share of its length, and more), how many more lines of points cross them, and the light of the small steps; when it is folded, its knuckle is the second one
+const NATURAL = [58, 9, 0, -9];                                       // the angles of an open hand that is not stretched
+const PALM = [[-1.5, -1.2, 1.2, 0], [-1, -1.75, 1.75, 0], [0.95, -2.05, 2.25, 3], [1.1, -1.95, 1.95, 0], [1.25, -1.8, 1.8, 0]], CUFF = [[-1.68, -1.58, 1.58, 0]];
+/** The layers of the pixel mitten: from its outline, at each height, how far it goes on each side. */
+const layersOf = (outline) => {
+  const ys = [...new Set(outline.map((p) => p[1]))].sort((a, b) => a - b), at = (y) => outline.flatMap(([x0, y0], i) => { const [x1, y1] = outline[(i + 1) % outline.length]; return x0 === x1 && y > Math.min(y0, y1) && y < Math.max(y0, y1) ? [x0] : []; });
+  return ys.slice(1).map((y, i) => { const xs = at((y + ys[i]) / 2); return [y, Math.min(...xs), Math.max(...xs)]; });
+};
 
 /** A turn that behaves like a spring: it overshoots, then settles. */
 class Turner {
@@ -100,43 +76,64 @@ class Turner {
 }
 class Glove {
   constructor(side, outline, mat, high) {
-    const m = model(), g = new T.BufferGeometry(); this.side = side; this.m = m;
-    this.rest = new Float32Array(m.pos); this.pos = new Float32Array(m.N * 3); this.nor = new Float32Array(m.N * 3);
-    const idx = new Uint16Array(m.idx), hit = mittenAt(side > 0 ? outline : outline.map(([x, y]) => [-x, y])); this.box = new Float32Array(m.N * 3);
-    for (let v = 0, j = 0; v < m.N; v++, j += 3) { this.box.set(hit(m.pos[j], m.pos[j + 1], m.pos[j + 2]), j); }
-    if (side < 0) for (let k = 0; k < idx.length; k += 3) { const a = idx[k]; idx[k] = idx[k + 1]; idx[k + 1] = a; }      // a mirror turns the triangles inside out
-    this.idx = idx; this.aPos = new T.BufferAttribute(this.pos, 3); this.aPos.setUsage(T.DynamicDrawUsage); this.aNor = new T.BufferAttribute(this.nor, 3); this.aNor.setUsage(T.DynamicDrawUsage);
-    g.setAttribute('position', this.aPos); g.setAttribute('normal', this.aNor); g.setAttribute('shade', new T.BufferAttribute(m.dark, 1)); g.setAttribute('high', new T.BufferAttribute(new Float32Array(m.N).fill(high), 1)); g.setIndex(new T.BufferAttribute(idx, 1));
-    this.mesh = new T.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.visible = false;
+    const parts = [], g = new T.BufferGeometry(), mitten = layersOf(side > 0 ? outline : outline.map(([x, y]) => [-x, y])), PH = 1.12;
+    // the palm is the mitten itself, whose steps slide; the cuff comes out of it
+    const both = (now, o, was, p) => { const A = slab(now, o), B = slab(was.map((l, i) => [...l, now[i][3]]), { ...o, ...p, grows: A.grows }); parts.push({ A, B }); };
+    both(PALM, { base: -1.95, half: () => PH, mids: [-0.75, 0, 0.75] }, mitten, { base: Math.min(...outline.map((p) => p[1])), half: () => HAND / 2, edge: 0.5, deep: 0.5 });
+    both(CUFF, { base: -2.75, half: () => 1.26, mids: [-0.8, 0, 0.8] }, [[-1.1, -1.2, 1.2]], { base: -1.95, half: () => 0.9 });
+    for (const f of FINGERS) {
+      const L = f.L, fat = (s) => 1.04 - 0.2 * sm(f.arc < 1 ? 0.8 : 0.2, 1.8, s) - 0.14 * sm(L, L + 0.6, s);      // half its thickness: that of the palm where it leaves it, then thinner
+      const make = (w, steps, grows) => slab(steps.map(([a, b, ...more], i) => [a * L + b, -w[i], w[i], ...more]), { base: -IN, half: fat, open: true, grows }), A = make(f.open, STEPS, STEPS.map((_, i) => i === 1)); parts.push({ A, B: make(f.fist || f.open, f.fist ? FOLDED : STEPS, A.grows), f });
+    }
+    const N = parts.reduce((n, p) => n + p.A.pts.length, 0), idx = [], arr = (k) => new Float32Array(N * k);
+    this.side = side; this.pos = arr(3); this.nor = arr(3); this.rim = arr(2); this.now = arr(8); this.was = arr(8); this.rows = new Uint8Array(N); this.parts = [];      // now: the glove, or the open finger; was: the mitten, or the folded finger
+    const shade = arr(1); let v = 0;
+    for (const { A, B, f } of parts) {
+      const from = v; for (let k = 0; k < A.tri.length; k += 3) idx.push(v + A.tri[k], v + A.tri[k + (side > 0 ? 1 : 2)], v + A.tri[k + (side > 0 ? 2 : 1)]);      // a mirror turns the triangles inside out
+      A.pts.forEach((p, i) => {
+        const q = B.pts[i]; shade[v] = p.shade; this.rim[v * 2] = p.rim; this.rim[v * 2 + 1] = LIFT;
+        if (f) { this.now.set([p.a, p.e, p.b, p.na, p.ne, p.nb], v * 8); this.was.set([q.a - p.a, q.e, q.b, q.na - p.na, q.ne - p.ne], v * 8); this.rows[v++] = p.row; return; }
+        const x = p.a, y = A.ys[p.row] + p.e; let { b, rim } = p;
+        if (y > -1.6) FINGERS.forEach((g, k) => {                     // under the root of a finger, the palm goes down a little and loses its light: the finger comes out of it without a seam
+          const a = (NATURAL[k] + g.lean) * DEG, dx = x - g.x, dy = y - g.y; if (Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) < g.open[0] + 0.06 && dy * Math.cos(a) - dx * Math.sin(a) > (k ? -0.4 : 0.1)) { b = clamp(b, -0.97, 0.97); if (k) rim = 0; }
+        });
+        this.now.set([x * side, y, b, p.na * side, p.ne, p.nb, rim, LIFT], v * 8); this.was.set([q.a * side, B.ys[q.row] + q.e + SLANT * q.b, q.b, q.na * side, q.ne, q.nb, q.rim, LIFT + q.halo * (q.a * side < 0 ? 0.42 : 0.1)], v * 8); v++;
+      });
+      if (f) this.parts.push({ f, from, to: v, ys: Float32Array.from(A.ys), folds: Float32Array.from(B.ys, (y, i) => y - A.ys[i]), frame: new Float32Array(A.ys.length * 6), was: [9, 9, 9] }); else this.fixed = v;
+    }
+    this.aPos = new T.BufferAttribute(this.pos, 3); this.aPos.setUsage(T.DynamicDrawUsage); this.aNor = new T.BufferAttribute(this.nor, 3); this.aNor.setUsage(T.DynamicDrawUsage);
+    g.setAttribute('position', this.aPos); g.setAttribute('normal', this.aNor); g.setAttribute('rim', (this.aRim = new T.BufferAttribute(this.rim, 2))); g.setAttribute('shade', new T.BufferAttribute(shade, 1)); g.setAttribute('high', new T.BufferAttribute(new Float32Array(N).fill(high), 1)); g.setIndex(idx);
+    this.mesh = new T.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.visible = false; this.round = 9;
   }
-  /** Writes the glove: round (0 = the pixel mitten, 1 = the glove), and for each finger its length, its curl (radians) and its angle (degrees). */
+  /** Writes the glove: round (0 = the pixel mitten, 1 = the glove), and for each finger its length, its curl (radians) and its angle (degrees). What has not moved is not written again. */
   shape(round, fingers) {
-    const was = this.was || (this.was = new Float64Array(13).fill(9)); let moved = Math.abs(was[12] - round); for (let k = 0; k < 4; k++) { const f = fingers[k]; moved = Math.max(moved, Math.abs(was[k * 3] - f.len.x), Math.abs(was[k * 3 + 1] - f.curl.x), Math.abs(was[k * 3 + 2] - f.ang.x) * DEG); }
-    if (moved < 0.004) return; was[12] = round; for (let k = 0; k < 4; k++) { const f = fingers[k]; was[k * 3] = f.len.x; was[k * 3 + 1] = f.curl.x; was[k * 3 + 2] = f.ang.x; }      // his fingers have not moved: nothing to write
-    const { N, pos: P, fin, S, A, B, W } = this.m, { pos, nor, box, idx, side } = this, out = sm(0.25, 1, round);
-    const F = FINGERS.map((f, k) => {
-      const w = fingers[k], len = Math.max(0, w.len.x) * out, L = Math.max(0.02, f.L * len), a = (w.ang.x - f.a) * DEG;
-      return { f, len, L, fat: sm(0, 0.4, len) * clamp(1.12 - 0.12 * len, 0.8, 1.1), curl: w.curl.x, a };
-    });
-    for (let v = 0, j = 0; v < N; v++, j += 3) {
-      let x = P[j], y = P[j + 1], z = P[j + 2]; const k = fin[v];
-      if (k >= 0) {
-        const { f, len, L, fat, curl, a } = F[k], w = W[v], s = S[v], over = Math.max(0, s - f.L), st = s < 0 ? s : Math.min(s, f.L) * len, th = curl * clamp(st / L, 0, 1);
-        const flat = Math.abs(curl) < 1e-3, along = flat ? st : (st < 0 ? st : Math.sin(th) * L / curl), rise = flat || st < 0 ? 0 : (1 - Math.cos(th)) * L / curl;
-        const c = Math.cos(th), sn = Math.sin(th), e = over * fat, r1 = along + e * c - B[v] * fat * sn, r2 = rise + e * sn + B[v] * fat * c, r0 = A[v] * fat;
-        const ca = Math.cos(a * w), sa = Math.sin(a * w), d1 = r1 * ca + r0 * sa, l1 = r0 * ca - r1 * sa;                   // the finger turned on its root; the turn fades out in the palm
-        x += (f.b.x + f.d.x * d1 + f.l.x * l1 + f.n.x * r2 - x) * w; y += (f.b.y + f.d.y * d1 + f.l.y * l1 + f.n.y * r2 - y) * w; z += (f.b.z + f.d.z * d1 + f.l.z * l1 + f.n.z * r2 - z) * w;
-      }
-      pos[j] = (box[j] + (x - box[j]) * round) * side; pos[j + 1] = box[j + 1] + (y - box[j + 1]) * round; pos[j + 2] = box[j + 2] + (z - box[j + 2]) * round;
+    const { pos, nor, rim, now, was } = this, out = sm(0.25, 1, round), turned = Math.abs(round - this.round) > 0.003; let wrote = turned;
+    if (turned) {                                                     // the shape may go a little too far, as a spring does; the light may not
+      const mix = Math.max(round, sm(0, 0.75, round)); this.round = round;
+      for (let v = 0, j = 0, q = 0; v < this.fixed; v++, j += 3, q += 8) { for (let i = 0; i < 3; i++) { pos[j + i] = was[q + i] + (now[q + i] - was[q + i]) * mix; nor[j + i] = was[q + 3 + i] + (now[q + 3 + i] - was[q + 3 + i]) * mix; } for (let i = 0; i < 2; i++) rim[v * 2 + i] = was[q + 6 + i] + (now[q + 6 + i] - was[q + 6 + i]) * Math.min(1, mix); }
+      this.aRim.needsUpdate = true;
     }
-    nor.fill(0);
-    for (let k = 0, m = idx.length; k < m; k += 3) {
-      const a = idx[k] * 3, b = idx[k + 1] * 3, c = idx[k + 2] * 3, e1x = pos[b] - pos[a], e1y = pos[b + 1] - pos[a + 1], e1z = pos[b + 2] - pos[a + 2], e2x = pos[c] - pos[a], e2y = pos[c + 1] - pos[a + 1], e2z = pos[c + 2] - pos[a + 2];
-      const nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
-      nor[a] += nx; nor[a + 1] += ny; nor[a + 2] += nz; nor[b] += nx; nor[b + 1] += ny; nor[b + 2] += nz; nor[c] += nx; nor[c + 1] += ny; nor[c + 2] += nz;
+    for (let k = 0; k < 4; k++) {
+      const p = this.parts[k], g = fingers[k], old = p.was, len = Math.max(0, g.len.x) * out;
+      if (Math.max(Math.abs(old[0] - len), Math.abs(old[1] - g.curl.x), Math.abs(old[2] - g.ang.x) * DEG) < 0.004) continue;
+      old[0] = len; old[1] = g.curl.x; old[2] = g.ang.x; this.finger(p, len, g.curl.x, g.ang.x * DEG); wrote = true;
     }
-    for (let j = 0, m = N * 3; j < m; j += 3) { const x = nor[j], y = nor[j + 1], z = nor[j + 2], l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); nor[j] = x * l; nor[j + 1] = y * l; nor[j + 2] = z * l; }
-    this.aPos.needsUpdate = true; this.aNor.needsUpdate = true;
+    if (wrote) { this.aPos.needsUpdate = true; this.aNor.needsUpdate = true; }
+  }
+  /** One finger: first its lines of points, which follow an arc of circle, then its points. */
+  finger({ f, from, to, ys, folds, frame }, len, bend, ang) {
+    const { pos, nor, now, was, rows, side } = this, thumb = f.arc < 1;
+    const curl = bend * f.gain * sm(0.1, 0.6, len), L = f.L * len, arc = Math.max(0.05, L * f.arc), K = curl / arc, fold = sm(1.8, 3.2, curl), fat = clamp(1.12 - 0.12 * len, 0.8, 1), fist = thumb ? 0 : fold;
+    const a = thumb ? ang + (95 * DEG - ang) * sm(1.2, 2.6, curl) : ang + f.lean * DEG * (1 - fold), lift = thumb ? 0.3 * fold : 0, dx = -Math.sin(a), dy = Math.cos(a), hidden = -1.9 * (1 - sm(0, 0.6, len)), thin = fat * (0.86 + 0.14 * sm(0.55, 0.85, len));      // hardly out: its tip is still inside the palm, and it is thinner than the palm, so as not to show through it
+    for (let i = 0, j = 0; i < ys.length; i++, j += 6) {
+      const y = ys[i] + folds[i] * fist, s = Math.max(-IN, (y < 0 ? y : y < f.L ? y * len : L + (y - f.L) * fat) + hidden), t = clamp(s, 0, arc), th = K * t, c = Math.cos(th), n = Math.sin(th), flat = Math.abs(K) < 1e-3;
+      frame[j] = (flat ? t : n / K) + (s - t) * c; frame[j + 1] = (flat ? 0 : (1 - c) / K) + (s - t) * n; frame[j + 2] = c; frame[j + 3] = n; frame[j + 4] = s < 0 || s > arc ? 0 : K; frame[j + 5] = K > 0.01 && frame[j + 4] ? 0.97 / K : 9;      // where it is along the finger and in front of it, which way it goes, how much it bends there, and how deep a point may be before it crosses the middle of the bend
+    }
+    for (let v = from, j = from * 3, q = from * 8; v < to; v++, j += 3, q += 8) {
+      const r = rows[v] * 6, c = frame[r + 2], n = frame[r + 3], b = Math.min(now[q + 2] * thin, frame[r + 5]), e = now[q + 1] * (1 - b * frame[r + 4]) * fat, x = (now[q] + was[q] * fist) * fat, u = frame[r] + e * c - b * n;
+      pos[j] = (f.x + dx * u + dy * x) * side; pos[j + 1] = f.y + dy * u - dx * x; pos[j + 2] = frame[r + 1] + e * n + b * c + lift;
+      const na = now[q + 3] + was[q + 3] * fist, ne = now[q + 4] + was[q + 4] * fist, nb = now[q + 5], w = ne * c - nb * n; nor[j] = (dx * w + dy * na) * side; nor[j + 1] = dy * w - dx * na; nor[j + 2] = ne * n + nb * c;
+    }
   }
 }
 
