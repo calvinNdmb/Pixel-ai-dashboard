@@ -20,8 +20,8 @@ const OTHERS = {                                                      // these d
   ecran: [0, 46, 1], brouille: [0, 120, 1],      // how far he has gone into the old screen (0: he is in 3D, 1: he is inside, in 2D; in between: the height of its surface), and how scrambled its picture is
   open: [1, 1400, 0.8], lookX: [0, 260, 0.7], lookY: [0, 260, 0.7], cheek: [1, 300, 0.35],
 };
-const EYE = { on: [0, 700, 1], w: [FACE.eyeW, 420, 0.42], h: [FACE.eyeH, 420, 0.42], pop: [0, 330, 0.3], ang: [0, 300, 0.6], arch: [0, 500, 0.8], chev: [0, 600, 0.9], squint: [0, 300, 0.7], roll: [0, 200, 0.5], bx: [0, 160, 0.25], by: [0, 160, 0.25], garde: [0, 300, 1], dx: [0, 300, 0.6], dy: [0, 300, 0.6], signOn: [0, 420, 0.6] };
-const LIPS = { on: [0, 900, 1], x: [0, 300, 0.6], y: [0, 300, 0.6], w: [1.45, 420, 0.4], up: [0, 420, 0.42], down: [0, 380, 0.4], smile: [0.55, 300, 0.45], n: [2.4, 300, 1], teeth: [0, 400, 0.8], tongue: [0, 190, 0.35], wag: [0, 120, 0.2], wave: [0, 300, 0.9], lip: [0.27, 300, 0.7] };
+const EYE = { on: [0, 700, 1], w: [FACE.eyeW, 190, 0.62], h: [FACE.eyeH, 190, 0.62], pop: [0, 190, 0.5], ang: [0, 300, 0.6], arch: [0, 500, 0.8], chev: [0, 600, 0.9], squint: [0, 300, 0.7], roll: [0, 200, 0.5], bx: [0, 160, 0.25], by: [0, 160, 0.25], garde: [0, 300, 1], dx: [0, 300, 0.6], dy: [0, 300, 0.6], signOn: [0, 420, 0.6] };
+const LIPS = { on: [0, 900, 1], x: [0, 300, 0.6], y: [0, 300, 0.6], w: [1.45, 190, 0.62], up: [0, 190, 0.62], down: [0, 180, 0.62], smile: [0.55, 180, 0.65], n: [2.4, 300, 1], teeth: [0, 400, 0.8], tongue: [0, 190, 0.35], wag: [0, 120, 0.2], wave: [0, 300, 0.9], lip: [0.27, 300, 0.7] };
 const HAND1 = { round: 0, turn: 0, size: 1, out: null, up: null, front: null, dir: 'haut', palm: 'avant', len: null, curl: null, ang: null, libre: 0, rel: 0, fixe: 0 };      // libre 1: placed from the middle of him, whatever shape he has; rel 1: placed from where the hand is at rest; fixe 1: placed in the picture (he can move, turn or leave: the hand stays)
 const OPEN = { len: [1, 1, 1, 1], curl: [0.2, 0.12, 0.06, 0.12], ang: NATURAL };
 
@@ -29,7 +29,7 @@ const CHANNELS = {};                                                  // the ful
 for (const part of ['oeilg', 'oeild', 'bouche', 'g', 'd']) { CHANNELS[part] = { sign: part + '.sign', colour: part + '.colour' }; for (const n in part === 'bouche' ? LIPS : part.length > 1 ? EYE : HAND1) CHANNELS[part][n] = part + '.' + n; }
 
 /* ---------- from words to numbers ----------
-   An animation is a list of moments: [time, ...things]. A thing is a word ("inspire", "yeux:jaillis", "d:haut+pouce", "fx:vapeur", "~sec"), or an
+   An animation is a list of moments: [time, ...things]. A thing is a word ("inspire", "yeux:jaillis", "d:leve+pouce", "fx:vapeur", "~sec"), or an
    object of numbers. Each moment changes only what it names; null puts everything back to rest. All of it is read once, when the page loads: a word
    that does not exist is reported at once, with the list of those that do. */
 const ONCE = ['jolt', 'air', 'tour', 'roule', 'pousse', 'coupe', 'minois', 'monde'];           // what happens once: a push, a jump, turns on himself (tour) or head over heels (roule), a kick to some springs, a cut (he is there at once), a pixel face for a while, the world he lives in from now on (monde: '2d' or '3d')
@@ -38,6 +38,15 @@ const BOTH = { yeux: ['oeilg', 'oeild'], mains: ['g', 'd'] };         // a word 
 const GROUPS = { oeilg: 'eye', oeild: 'eye', bouche: 'lips', g: 'hand', d: 'hand' };
 const eyeRest = Object.fromEntries(Object.entries(EYE).filter(([k]) => k !== 'on' && k !== 'signOn').map(([k, v]) => [k, v[0]])), lipRest = Object.fromEntries(Object.entries(LIPS).filter(([k]) => k !== 'on' && k !== 'lip').map(([k, v]) => [k, v[0]]));
 const pick = (table, word, what) => { if (Object.prototype.hasOwnProperty.call(table, word)) return table[word]; throw new Error(`${what} inconnu : « ${word} ». Il existe : ${Object.keys(table).join(', ')}`); };
+const num = (v) => typeof v === 'number' && Number.isFinite(v), shakes = (v) => Array.isArray(v) && v.length > 2 && v.every(num), need = (ok, k, text) => { if (!ok) throw new Error(`« ${k} » : il faut ${text}`); };
+const number = (k, v) => need(num(v) || shakes(v), k, 'un nombre, ou [milieu, amplitude, fois par seconde]');
+const SPRINGS = { ...BODILY, ...OTHERS }; for (const part of ['oeilg', 'oeild', 'bouche']) for (const n in part === 'bouche' ? LIPS : EYE) SPRINGS[part + '.' + n] = 1;
+const each = (k, v, table) => { for (const n in v) { pick(table, n, `${k} : ressort`); need(num(v[n]), `${k} ${n}`, 'un nombre'); } };
+const CHECK = {                                                       // what is not a number on a spring is checked here: a wrong word or a wrong shape would only be seen, or break him, when he plays it
+  jolt: (v) => need(Array.isArray(v) && v.length === 2 && v.every(num), 'jolt', 'deux nombres : [vers la droite, vers le haut]'), pousse: (v) => each('pousse', v, SPRINGS), coupe: (v) => each('coupe', v, { ...SPRINGS, mains: 1 }),
+  minois: (v) => { need(Array.isArray(v) && num(v[1]), 'minois', '[humeur, secondes]'); pick(P3.HUMEURS, v[0], 'humeur'); }, monde: (v) => pick({ '2d': 1, '3d': 1 }, v, 'monde'), tient: (v) => v && pick({ g: 1, d: 1 }, v, 'main'),
+};
+const GROUPES = { gestes: 1, emotions: 1, gags: 1, ecran: 1 };          // the tabs of the page (page.js)
 class Moment {
   constructor(t) { this.t = t; this.set = {}; this.once = {}; this.clear = false; this.feel = null; this.elan = 0; this.fx = []; }
   add(it) {
@@ -57,11 +66,13 @@ class Moment {
     if (k === 'fx') { for (const f of Array.isArray(v) ? v : [v]) { if (typeof f === 'function') { this.fx.push([f, []]); continue; } const [name, ...args] = f.split(':'); this.fx.push([pick(P3.FX, name, 'effet'), args]); } return; }
     if (k === 'elan') { this.elan = v; return; }
     if (GROUPS[k]) { this.part(k, GROUPS[k], v); return; }
+    if (CHECK[k]) CHECK[k](v);
     if (ONCE.includes(k)) { this.once[k] = v; return; }
+    if (k === 'allure' || k === 'pas') number(k, v); if (k === 'encre' && v) pick(P3.COLOURS, v, 'encre'); if (k === 'tient' && v) pick({ g: 1, d: 1 }, v, 'tient');
     if (STATES.includes(k)) { this.set[k] = v; return; }
     if (k === 'teinte') { pick(TINTS, v, 'teinte'); this.set.teinte = v; return; }
     if (!(k in BODILY) && !(k in OTHERS)) throw new Error(`« ${k} » n’est pas quelque chose qui bouge. Il existe : ${[...Object.keys(BODILY), ...Object.keys(OTHERS), 'yeux', 'oeilg', 'oeild', 'bouche', 'mains', 'g', 'd', 'visage', 'fx', 'elan', 'teinte', ...STATES, ...ONCE].join(', ')}`);
-    this.set[k] = v;
+    number(k, v); this.set[k] = v;
   }
   part(k, kind, v) {                                                  // an eye, the mouth or a hand
     const put = (o) => { for (const n in o) this.set[k + '.' + n] = o[n]; };
@@ -77,12 +88,17 @@ class Moment {
       }
       const o = { ...v }; if (o.at) { [o.out, o.up, o.front] = o.at; o.rel = 0; o.fixe = 0; delete o.at; } if (o.de) { [o.out, o.up, o.front] = o.de; o.rel = 1; o.fixe = 0; delete o.de; } if (o.la) { [o.out, o.up, o.front = 2] = o.la; if (k === 'g') o.out = Array.isArray(o.out) ? [-o.out[0], -o.out[1], ...o.out.slice(2)] : -o.out; o.rel = 0; o.libre = 0; o.fixe = 1; delete o.la; } if (o.vers) { o.dir = o.vers; delete o.vers; } if (o.doigts) { const w = pick(DOIGTS, o.doigts, 'doigts'); delete o.doigts; for (const [n, d] of Object.entries({ round: 1, ...OPEN, ...w })) if (!(n in o)) o[n] = d; }      // what is written beside "doigts" wins over it
       for (const n in o) if (!(n in HAND1)) throw new Error(`main : « ${n} » n’existe pas. Il existe : at, de, la, vers, doigts, ${Object.keys(HAND1).join(', ')}`);
+      for (const n of ['dir', 'palm']) if (typeof o[n] === 'string') pick(P3.WAYS, o[n], 'sens'); else if (o[n]) need(o[n].length === 3 && o[n].every(num), n, 'un mot ou trois nombres');
+      for (const n of ['len', 'curl', 'ang']) if (o[n]) { if (num(o[n])) o[n] = [o[n], o[n], o[n], o[n]]; need(o[n].length === 4 && o[n].every((v) => num(v) || (n !== 'len' && shakes(v))), n, 'un nombre, ou quatre : un par doigt'); }
+      for (const n of ['turn', 'size', 'out', 'up', 'front']) if (o[n] !== undefined && o[n] !== null) number(n, o[n]);
       put(o); return;
     }
     const table = kind === 'eye' ? YEUX : BOUCHES, all = kind === 'eye' ? EYE : LIPS;
     const o = typeof v === 'string' ? { ...(kind === 'eye' ? eyeRest : { ...lipRest, lip: 0.36 }), sign: undefined, colour: undefined, ...pick(table, v, kind === 'eye' ? 'œil' : 'bouche') } : v;
     for (const n in o) if (!(n in all) && n !== 'sign' && n !== 'colour') throw new Error(`${kind === 'eye' ? 'œil' : 'bouche'} : « ${n} » n’existe pas. Il existe : ${Object.keys(all).join(', ')}, sign, colour`);
+    for (const n in o) if (n in all) number(k + '.' + n, o[n]);
     if (o.colour) pick(COULEURS, o.colour, 'couleur'); if (o.sign) pick(P3.SIGNS, o.sign, 'signe');
+    for (const n in o) if (n in all) number(n, o[n]);
     put({ on: 1, ...o }); if (kind === 'eye' && 'sign' in o) this.set[k + '.signOn'] = o.sign ? 1 : 0;
   }
 }
@@ -91,6 +107,7 @@ const first = (v) => (Array.isArray(v) ? v[0] : v);
 function read(name, clip) {
   const list = [], now = {};
   try {
+    if (clip.monde) pick({ ecran: 1 }, clip.monde, 'monde'); if (clip.groupe) pick(GROUPES, clip.groupe, 'groupe');
     for (const [t, ...things] of clip.temps) {
       const m = new Moment(t); for (const it of things) m.add(it);
       if (m.elan) {

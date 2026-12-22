@@ -12,28 +12,34 @@ const { ANIMATIONS, HUMEURS } = window.P3;
 const button = (group, id, text, data, value) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = text; b.dataset[data] = value; $(group).append(b); return b; };
 for (const name in HUMEURS) button('#g-humeur', 'h-' + name, HUMEURS[name].nom, 'humeur', name).setAttribute('aria-pressed', String(name === 'content'));
 const PLACES = { gestes: '#g-geste', emotions: '#g-emotions', gags: '#g-gags', ecran: '#g-ecran' };
-for (const name in ANIMATIONS) if (PLACES[ANIMATIONS[name].groupe]) button(PLACES[ANIMATIONS[name].groupe], 'a-' + name, ANIMATIONS[name].nom, 'geste', name);
+for (const name in ANIMATIONS) { const { groupe, nom } = ANIMATIONS[name]; if (PLACES[groupe]) button(PLACES[groupe], 'a-' + name, nom, 'geste', name); else if (groupe) fail(`Animation « ${name} » : groupe inconnu : « ${groupe} ». Il existe : ${Object.keys(PLACES).join(', ')}`); }
 
 /* ---------- him ---------- */
 const HELP = { '3d': 'Touche-le · fais-le tourner au doigt', '2d': 'Touche-le pour qu’il sorte' }, DOOR = { '3d': ANIMATIONS.entre.nom, '2d': ANIMATIONS.sort.nom };      // the button of the old screen: he goes in, or comes out
+const LABEL = { '3d': $('#scene').getAttribute('aria-label'), '2d': 'Pixel, un petit fantôme vert en pixel art, dans un vieil écran. Entrée : le toucher pour qu’il sorte.' };
+const world = (w) => {                                                // where he lives now. No 3D, or not for the moment (the graphics chip was reset): nothing calls him out
+  const stuck = !!pixel && pixel.only2d; body.classList.toggle('dedans', w === '2d'); $('#aide').textContent = stuck ? 'Pas de 3D ici : il vit dans l’écran' : HELP[w]; $('#a-entre').hidden = stuck; $('#a-entre').textContent = DOOR[w]; $('h1').textContent = 'PIXEL EN ' + w.toUpperCase(); $('#scene').setAttribute('aria-label', LABEL[w]);
+};
 let pixel;
 try {
   pixel = new window.P3.Pixel($('#scene'), {
     ecran: $('#ecran'), veille: number('veille'), eco: options.has('eco') ? options.get('eco') !== '0' : undefined,
-    onplay: (name) => $$('[data-geste]').forEach((b) => b.classList.toggle('joue', b.dataset.geste === name)),
-    onworld: (world) => { body.classList.toggle('dedans', world === '2d'); $('#aide').textContent = HELP[world]; $('#a-entre').textContent = DOOR[world]; $('h1').textContent = 'PIXEL EN ' + world.toUpperCase(); },
+    onplay: (name) => { body.classList.toggle('passe', name === 'entre'); $$('[data-geste]').forEach((b) => b.classList.toggle('joue', b.dataset.geste === name)); },
+    onworld: world,
   });
 } catch (e) { fail('Pixel n’a pas pu démarrer sur cet appareil : ' + e.message); throw e; }
 window.pixel = pixel;
-if (pixel.only2d) { $('#aide').textContent = 'Pas de 3D sur cet appareil : il vit dans l’écran'; $('#a-entre').hidden = true; }
+if (pixel.only2d) world('2d');
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { pixel.touched = pixel.time; }, true);      // whatever is used on the page, somebody is there
 
 /* ---------- what the buttons do ---------- */
 const choose = (data, value) => $$(`[data-${data}]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[data] === value)));
 const mood = (name) => { if (!HUMEURS[name]) return; pixel.mood(name); choose('humeur', name); };
 const decor = (name) => { if (!$(`[data-decor="${CSS.escape(name)}"]`)) return; body.classList.toggle('appli', name === 'appli'); pixel.decor(name); choose('decor', name); };
+const show = () => { if (pixel.away()) pixel.leave(); };              // this setting is only seen in 3D
 const on = (data, act) => $$(`[data-${data}]`).forEach((b) => b.addEventListener('click', () => act(b.dataset[data])));
-on('humeur', mood); on('geste', (name) => pixel.play(name)); on('decor', decor);
-on('bordures', (name) => { pixel.borders(name); choose('bordures', name); });
+on('humeur', mood); on('geste', (name) => pixel.play(name)); on('decor', (name) => { decor(name); show(); });
+on('bordures', (name) => { pixel.borders(name); choose('bordures', name); show(); });
 on('ressort', (name) => { pixel.feel(name); choose('ressort', name); pixel.hop(); });
 
 const tabs = $$('[role="tab"]');

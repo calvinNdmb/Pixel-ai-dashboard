@@ -4,7 +4,7 @@
      node outils/verifie.js fierte danse        these ones        --avec essai.js: another file with animations */
 const { open, LEFT } = require('./scene.js');
 const args = process.argv.slice(2), files = [], only = []; for (let i = 0; i < args.length; i++) { if (args[i] === '--avec') files.push(args[++i]); else only.push(args[i]); }
-const CASES = [['3D', {}], ['3D, ressort mou', { feel: 'mou' }], ['3D, ressort vif', { feel: 'vif' }], ['3D, mouvement réduit', { calm: true }], ['écran', { flat: true }]];
+const CASES = [['3D', {}], ['3D, ressort mou', { feel: 'mou' }], ['3D, ressort vif', { feel: 'vif' }], ['3D, mouvement réduit', { calm: true }], ['écran', { flat: true }], ['écran, ressort vif', { flat: true, feel: 'vif' }]];
 (async () => {
   let bad = 0, count = 0;
   await Promise.all(CASES.map(async ([title, o]) => {
@@ -17,5 +17,6 @@ const CASES = [['3D', {}], ['3D, ressort mou', { feel: 'mou' }], ['3D, ressort v
     }
     await k.browser.close();
   }));
+  if (!count) { console.log('Aucune animation de ce nom.'); process.exitCode = 1; return; }
   console.log(bad ? `${bad} problèmes sur ${count} essais.` : `${count} essais, tout va bien.`); process.exitCode = bad ? 1 : 0;
 })().catch((e) => { console.error(e.message); process.exit(1); });

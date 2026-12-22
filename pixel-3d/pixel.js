@@ -14,6 +14,7 @@ const BORDERS = {                                                     // how far
   folles: { wave: 1, speed: 2.4, jolt: 1.7, spit: [0.25, 0.7] },
 };
 const FEELS = { mou: [0.42, 0.62], moyen: [1, 1], vif: [2.3, 1.25] };
+const TEMPO = 0.8;                                                   // how fast he plays an animation: 1 is exactly as it is written, less is calmer. Everything slows down together, so nothing comes apart
 const VIEW = { cx: 1.16, cy: -1.4, halfH: 25.08, halfW: 19.8 };       // the frame of the picture, in his units
 const SHINE = [[454, 370], [485, 352], [515, 334]].map(([x, y]) => [ux(x), uy(y)]);      // three small lamps close to him lay the long soft shine on the top left of his face
 const BENDS = ['lean', 'bow', 'twist', 'tip', 'nod', 'sway', 'swish', 'flare', 'step', 'lobeg', 'lobec', 'lobed', 'curl', 'meche', 'tirex', 'tirey', 'prop', 'chest', 'belly', 'cheeks', 'round', 'waist', 'head', 'long', 'pend', 'jaw', 'bosse', 'bossex', 'bossey', 'jelly'];      // what goes straight from his springs to his body
@@ -28,13 +29,14 @@ class Pixel {
   /** o.ecran: the canvas of the old screen. o.veille: after how many seconds without anybody he goes into it (300; 0: never). o.eco: true or false, to decide in place of "small".
       o.onplay(name or null): told when an animation starts and when it ends. o.onworld('2d' or '3d'): told when he goes in or comes out. */
   constructor(canvas, o = {}) {
+    if (P3.twice) throw new Error(P3.twice);
     this.canvas = canvas; this.onplay = o.onplay || NOTHING; this.onworld = o.onworld || NOTHING; this.veille = o.veille === undefined ? 300 : o.veille;
     let renderer = null; try { renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { if (!o.ecran) throw e; }
-    this.renderer = renderer; this.only2d = !renderer; this.lost = false; this.eco = o.eco === undefined ? !!renderer && small(renderer.getContext()) : !!o.eco;      // no 3D on this machine: he lives in the old screen
+    this.renderer = renderer; this.only2d = !renderer; this.lost = false; this.auto = o.eco === undefined; this.eco = this.auto ? !!renderer && small(renderer.getContext()) : !!o.eco;      // no 3D on this machine: he lives in the old screen
     if (renderer) {
       renderer.setClearColor(0x000000, 0); renderer.toneMapping = T.LinearToneMapping;          // no film curve: the lime stays lime
-      canvas.addEventListener('webglcontextlost', () => { this.lost = true; if (this.ecran) { this.back = !this.world; this.stop(); this.cut(1); this.only2d = true; } });      // the graphics chip was reset: he lives in the old screen until it is back
-      canvas.addEventListener('webglcontextrestored', () => { this.lost = this.only2d = false; this.light.renew(); this.light.use(this.decorName); if (this.back) this.leave(); });
+      canvas.addEventListener('webglcontextlost', () => { this.lost = true; if (this.ecran) { this.only2d = true; this.back = !this.world; this.stop(); this.cut(1); if (!this.back) this.onworld('2d'); } });      // the graphics chip was reset: he lives in the old screen until it is back
+      canvas.addEventListener('webglcontextrestored', () => { this.lost = this.only2d = false; this.light.renew(); this.light.use(this.decorName); if (this.back) this.leave(); else if (this.ecran) this.onworld('2d'); });
     }
     this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(8, 1, 10, 2000);          // a long lens, far away: almost no perspective, as in the picture
     this.light = renderer ? P3.makeLight(renderer) : null; this.face = new P3.Face(); const skins = this.skins = P3.makeSkins(this.face.uniforms); this.ecran = o.ecran ? new P3.Ecran(o.ecran) : null;
@@ -63,7 +65,7 @@ class Pixel {
     this.time = 0; this.name = 'content'; this.pose = {}; this.clip = null; this.turns = 0; this.dragYaw = 0; this.dragPitch = 0; this.stride = 0; this.minois = null; this.minoisEnd = 0; this.air = false; this.drag = null; this.calm = false; this.life = 0; this.rolls = 0; this.snap = false; this.hold = { x: 0, y: 0 }; this.frameBox = { x0: -18, x1: 20, y0: -26, y1: 23 };
     this.feelName = 'moyen'; this.clipFeel = RESSORTS.normal; this.borderName = 'vivantes'; this.edge = { k: 150, z: 0.26 }; this.ripples = [];
     this.blinkAt = 2.5; this.glanceAt = 5; this.spitAt = 3; this.lifeAt = 0; this.last = performance.now(); this.was = new T.Vector3();
-    this.world = 0; this.touched = 0; this.boredAt = 0; this.busyUntil = 2; this.after = null; this.did = ''; this.odd = false; this.pace = 16.7; this.tick = 0; this.shown = ''; this.stats = { images: 0, ms: 0 }; this.count = [0, 0, 0];
+    this.world = 0; this.touched = 0; this.boredAt = 0; this.busyUntil = 2; this.after = null; this.did = ''; this.odd = false; this.tempo = TEMPO; this.pace = 16.7; this.tick = 0; this.shown = ''; this.stats = { images: 0, ms: 0 }; this.count = [0, 0, 0];
     this.cubes = new P3.Cubes(this, this.scene);
     this.decor('studio'); this.feel('moyen'); this.touch(); this.resize();
     if (window.ResizeObserver) { const o = new ResizeObserver(() => this.resize()); o.observe(canvas); if (this.ecran) o.observe(this.ecran.canvas.parentElement); }
@@ -76,12 +78,13 @@ class Pixel {
      computer), about ten inside the old screen, none at all when nobody can see the page. */
   busy() { return !!this.clip || !!this.drag || this.time < this.busyUntil; }
   run() {
+    const draw = (now) => { try { this.frame(now); } catch (e) { console.error(e); this.stop(); } };      // an animation that breaks is given up: he must go on for months
     const again = () => {
       if (document.hidden) { this.asleep = true; return; }
-      if (this.flat()) setTimeout(() => { this.frame(performance.now()); again(); }, this.busy() ? 72 : 125);
+      if (this.flat()) setTimeout(() => { draw(performance.now()); again(); }, this.busy() ? 72 : 125);
       else requestAnimationFrame((now) => {
-        const busy = this.busy(), d = now - this.tick; this.tick = now; if (busy && !this.eco && d < 100) { this.pace += (d - this.pace) * 0.02; if (this.pace > 23) { this.eco = true; this.resize(); } }      // 60 are too many for this machine: 30 even ones look better
-        if (now - this.last > (busy && !this.eco ? 12 : 28)) this.frame(now); again();
+        const busy = this.busy(), d = now - this.tick; this.tick = now; if (busy && this.auto && !this.eco && d < 100) { this.pace += (d - this.pace) * 0.004; if (this.pace > 23) { this.eco = true; this.resize(); } }      // 60 are too many for this machine: 30 even ones look better
+        if (now - this.last > (busy && !this.eco ? 12 : 28)) draw(now); again();
       });
     };
     document.addEventListener('visibilitychange', () => { if (!document.hidden && this.asleep) { this.asleep = false; this.last = performance.now(); again(); } }); again();
@@ -96,19 +99,19 @@ class Pixel {
   cut(world) { this.live2d(world); const e = this.s.ecran; e.x = e.t = world; e.v = 0; const y = this.s.yaw; y.x = y.t = YAW + this.rest.yaw; y.v = 0; }
   live2d(world) { if (this.world === world) return; this.world = world; this.rest.ecran = world; this.rest.yaw = world ? -YAW : 0; this.boredAt = this.time + rnd(4, 7); this.touched = this.time; this.onworld(world ? '2d' : '3d'); }      // inside, he faces us
   /** He comes out of the old screen; then: the animation to play once he is out. */
-  leave(then) { if (then) this.after = then; if (this.clip && this.clip.name === 'sort') return; const after = this.after; this.begin(this.calm ? 'sort-calme' : 'sort'); this.after = after; }
+  leave(then) { if (this.clip && this.clip.name === 'sort') { if (then) this.after = then; return; } this.begin(this.calm ? 'sort-calme' : 'sort'); this.after = then || null; }
 
   /* ---------- what a page can ask him ---------- */
   /** Plays an animation of animations.js. If it belongs to the other world, he goes there first. */
   play(name) {
     const c = this.clips[name]; if (!c) throw new Error(`« ${name} » n’est pas une animation. Il existe : ${Object.keys(this.clips).join(', ')}`); this.touched = this.time;
     if (/^entre|^sort/.test(name)) { if (this.only2d) return 0; if (this.away()) this.leave(); else if (name[0] === 'e') this.enter(); return c.length; }      // the same button sends him in and calls him out
-    if (!this.only2d) { if (this.away() && !c.screen) { this.leave(name); return c.length; } if (c.screen && !this.world) { this.enter(name); return c.length; } }
+    if (!this.only2d) { if (this.away() && !c.screen) { this.leave(name); return c.length; } if (c.screen && !this.world) { if (this.clip && /^entre/.test(this.clip.name)) this.after = name; else this.enter(name); return c.length; } }
     this.begin(name); return c.length;
   }
   begin(name) { this.stop(); this.clip = { ...this.clips[name], at: this.time, i: 0 }; this.onplay(name); }
   /** He goes into the old screen; then: what he does once inside. */
-  enter(then) { if (!this.ecran || this.world) return; this.begin(this.calm ? 'entre-calme' : 'entre'); this.after = then || null; }
+  enter(then) { if (!this.ecran || this.world) return; if (this.clip && this.clip.name === 'entre') { if (then) this.after = then; return; } this.begin(this.calm ? 'entre-calme' : 'entre'); this.after = then || null; }
   /** Back to rest. */
   stop() { this.pose = {}; this.clipFeel = RESSORTS.normal; this.tune(); this.turns = Math.round(this.turns); this.cubes.drop(); this.minois = null; this.air = false; this.rolls = Math.round(this.rolls); this.after = null; this.busyUntil = this.time + 1.5; if (this.clip) { this.clip = null; this.onplay(null); } }
   mood(name) {
@@ -136,7 +139,7 @@ class Pixel {
   /* ---------- the springs ---------- */
   tune() {
     const [k, z] = FEELS[this.feelName], [k2, z2] = this.clipFeel, calm = this.calm, least = this.clipFeel === RESSORTS.normal ? 0.2 : 0;      // with soft springs, his lock of hair would still swing long after the end
-    for (const s of this.springs) if (s.feel) { s.k = s.k0 * k * k2; s.z = calm ? 1 : Math.min(1, Math.max(least, s.z0 * z * z2)); }
+    for (const s of this.springs) if (s.feel) { s.k = Math.min(9000, s.k0 * k * k2); s.z = calm ? 1 : Math.min(1, Math.max(least, s.z0 * z * z2)); }
     this.edge.k = 150 * k; this.edge.z = calm ? 1 : Math.min(0.9, 0.26 * z);
   }
   /** What is asked for, in this order: by the animation, by his mood, else his rest. */
@@ -176,7 +179,7 @@ class Pixel {
 
   /* ---------- one frame ---------- */
   frame(clock) {
-    const from = performance.now(), real = clamp((clock - this.last) / 1000, 0.001, 0.13), flat = this.flat(); this.last = clock; const t = this.time += real;
+    const from = performance.now(), gone = clamp((clock - this.last) / 1000, 0.001, 0.13), real = gone * (this.clip ? this.tempo : 1), flat = this.flat(); this.last = clock; const t = this.time += real;
     if (this.ecran && !this.clip && !this.drag) { if (!this.world) { if (this.veille && t - this.touched > this.veille) this.enter(); } else if (t > this.boredAt) this.pastime(); }      // nobody has played with him for a while: he goes into the old screen; there, he finds something to do from time to time
     const { s, calm } = this, live = calm ? 0 : 1, m = this.moods[this.name], B = this.border();
     if (this.clip) {                                                  // the animation in progress says its next moment
@@ -225,6 +228,7 @@ class Pixel {
     if (!flat) { this.drive(this.body, s.x.a, s.y.a, spin, 1, 0); this.hands.forEach((h, k) => this.drive(h.mitt, h.x.a, h.y.a, 0, 0.8, 1 + k * 2.1)); }
     const n = Math.ceil(dt * (flat ? 120 : 240)), h = dt / n, { k, z } = this.edge;
     for (let i = 0; i < n; i++) { for (const q of this.springs) q.step(h); if (flat) continue; this.body.step(h, k, z); for (const hd of this.hands) hd.mitt.step(h, k * 1.3, z); }
+    for (const q of this.springs) if (Math.abs(q.x - q.t) < 1e-6 && Math.abs(q.v) < 1e-6) { q.x = q.t; q.v = 0; }      // it has arrived: an endless smaller and smaller number costs as much as a movement
     if (this.air && s.y.x < 0.4 && s.y.v < 0) { this.air = false; s.squash.v -= 7; s.flare.v += 5; this.cubes.pop(6, 0.7); }       // he lands: he flattens, his skirt opens, cubes fly
     if (Math.abs(s.yaw.x - s.yaw.t) < 0.01 && this.turns) { s.yaw.x -= this.turns * TAU; s.yaw.t -= this.turns * TAU; this.turns = 0; }
     if (this.rolls && Number.isInteger(this.rolls) && Math.abs(s.roll.x - s.roll.t) < 0.01) { s.roll.x -= this.rolls * TAU; s.roll.t -= this.rolls * TAU; this.rolls = 0; }
@@ -232,7 +236,7 @@ class Pixel {
     this.pose3d(live, going, dt); this.face.shape(this, face); if (!flat) this.face.show(this);
     const g = this.group.position, own = this.pose; this.cubes.signs = own.ecrit || m.signes || P3.CODE; this.cubes.dye = own.encre || m.teinte || 'lime';
     this.cubes.step(dt, this.now('flow'), this.now('course'), clamp((g.x - this.was.x) / real, -60, 60), clamp((g.y - this.was.y) / real, -60, 60)); this.was.copy(g);
-    this.picture(flat); const c = this.count; c[0]++; c[1] += performance.now() - from; c[2] += real; if (c[2] > 1) { this.stats.images = Math.round(c[0] / c[2]); this.stats.ms = c[1] / c[0]; c.fill(0); }
+    this.picture(flat); const c = this.count; c[0]++; c[1] += performance.now() - from; c[2] += gone; if (c[2] > 1) { this.stats.images = Math.round(c[0] / c[2]); this.stats.ms = c[1] / c[0]; c.fill(0); }
   }
   /** Something to do inside the old screen: one of the animations made for it, never the same twice in a row. */
   pastime() {
@@ -263,7 +267,7 @@ class Pixel {
     h.x.t = V.x; h.y.t = V.y; h.z.t = V.z; h.look(get('dir'), get('palm')); h.turn.t = wave('turn', get('turn')) * h.side + (away ? 0 : clamp(-vx * 0.012, -0.5, 0.5));
     h.round.t = get('round'); h.size.t = wave('size', get('size'));
     const glove = h.round.t > 0, len = get('len') || OPEN.len, curl = get('curl') || OPEN.curl, ang = get('ang') || OPEN.ang;
-    for (let i = 0; i < 4; i++) { const f = h.fingers[i]; f.len.t = glove ? len[i] : 0; f.curl.t = wave('curl', curl[i], i); f.ang.t = wave('ang', ang[i], i); }
+    for (let i = 0; i < 4; i++) { const f = h.fingers[i]; f.len.t = glove ? wave('len', len[i], i) : 0; f.curl.t = wave('curl', curl[i], i); f.ang.t = wave('ang', ang[i], i); }
   }
   /** His body, his hands, his shadow and the camera, where the springs have put them. */
   pose3d(live, going, dt) {
@@ -304,7 +308,7 @@ class Pixel {
     const t = Math.tan(T.MathUtils.degToRad(c.fov / 2)), d = this.far = Math.max(VIEW.halfH / t, VIEW.halfW / (t * w / h));
     c.aspect = w / h; c.position.set(VIEW.cx, VIEW.cy, d); c.lookAt(VIEW.cx, VIEW.cy, 0); c.updateProjectionMatrix(); this.aim();
     const hh = d * t, hw = hh * w / h; this.frameBox = { x0: VIEW.cx - hw, x1: VIEW.cx + hw, y0: VIEW.cy - hh, y1: VIEW.cy + hh };      // the edges of the picture, in the room
-    if (this.ecran) { const a = this.canvas.getBoundingClientRect(), b = this.ecran.canvas.parentElement.getBoundingClientRect(); this.above = a.top - b.top; this.ecran.size(b.width, b.height, a.left - b.left + w / 2, this.above + h / 2, VIEW, h / (2 * hh)); } this.shown = '';
+    if (this.ecran) { const a = this.canvas.getBoundingClientRect(), b = this.ecran.canvas.parentElement.getBoundingClientRect(); this.above = a.top - b.top; this.ecran.size(b.width, b.height, a.left - b.left + w / 2, this.above + h / 2, VIEW, h / (2 * hh)); } this.shown = ''; if (this.time) this.picture(this.flat());      // a canvas whose size has changed is empty: he is drawn again at once
   }
 
   /* ---------- the finger ---------- */
@@ -323,10 +327,10 @@ class Pixel {
     });
     const release = (e) => {
       const d = this.drag; this.drag = null; this.busyUntil = this.time + 1.5; if (e.pointerType !== 'mouse') this.finger = null; if (!d) return;
-      if (!d.moved) this.poke(e.type === 'pointerup' ? where(e) : null); else { this.turns += Math.round(this.dragYaw / TAU); this.dragYaw = 0; this.dragPitch = 0; }
+      if (!d.moved) this.poke(e.type === 'pointerup' ? where(e) : null); this.turns += Math.round(this.dragYaw / TAU); this.dragYaw = 0; this.dragPitch = 0;      // also when he was only touched: another finger may have turned him
     };
-    cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('pointerleave', () => { if (!this.drag) this.finger = null; });
-    cv.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.poke(null); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (this.away()) this.leave(); else { this.s.yaw.v += e.key === 'ArrowLeft' ? -6 : 6; this.busyUntil = this.time + 1.5; } } });
+    cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('pointerleave', () => { if (!this.drag) this.finger = null; }); cv.addEventListener('click', (e) => { if (!e.detail) this.poke(null); });      // a click without a finger: a screen reader
+    cv.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) this.poke(null); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { this.touched = this.time; if (this.away()) this.leave(); else { this.s.yaw.v += e.key === 'ArrowLeft' ? -6 : 6; this.busyUntil = this.time + 1.5; } } });
   }
 }
 const calmShake = (p) => (p.calm ? 0 : p.now('shake'));

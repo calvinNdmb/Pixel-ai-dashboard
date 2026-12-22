@@ -1,11 +1,12 @@
 /* style.css: one screen. The character fills the view; what he can do is in six tabs and the buttons of the open tab: under him on a phone held upright,
    on both sides when the screen is wide. The old screen he goes into when nobody plays with him lies behind everything, over the whole page. */
 @font-face { font-family: 'VT323'; src: url('VT323-Regular.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Secours'; src: local('Courier New'), local('Liberation Mono'), local('DejaVu Sans Mono'), local('Menlo'); size-adjust: 67%; }      /* as narrow as VT323, for when it cannot be loaded */
 :root {
   --fond: #ddc8c4; --fond-clair: #e6d5d0; --fond-bord: #bfafa8;      /* the studio backdrop of the reference picture */
   --panneau: #0b2116; --trait: #29794b; --haut: #43ae70; --bas: #17472f;
   --vert: #46ff82; --encre: #0e4426;
-  --pixel: 'VT323', 'Courier New', monospace;
+  --pixel: 'VT323', 'Secours', monospace;
   --ressort: linear(0, 0.38, 0.93, 1.21, 1.2, 1.09, 1.01, 0.98, 0.98, 0.99, 1, 1);
   color-scheme: light;
 }
@@ -26,7 +27,8 @@ body.dedans::after { content: none; }
 #scene:active { cursor: grabbing; }
 h1 { position: absolute; z-index: 2; left: 50%; top: calc(8px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); margin: 0; font: 400 22px/1 var(--pixel); letter-spacing: .1em; color: var(--encre); white-space: nowrap; pointer-events: none; }
 #aide { position: absolute; z-index: 2; left: 50%; bottom: 2px; transform: translateX(-50%); margin: 0; font: 400 19px/1 var(--pixel); color: var(--encre); white-space: nowrap; pointer-events: none; }
-body.dedans h1, body.dedans #aide { padding: 2px 6px; background: #020a05; }
+body.dedans h1, body.dedans #aide, body.passe #aide { padding: 2px 6px; background: #020a05; }
+body.passe #aide, body.passe .rang span { color: #78ff8c; }
 button {
   box-sizing: border-box; min-height: 44px; min-width: 0; padding: 0 6px; margin: 0; font: 400 24px/1 var(--pixel); white-space: nowrap;
   color: var(--vert); background: var(--panneau); border: 2px solid var(--trait); border-top-color: var(--haut); border-bottom: 4px solid var(--bas); border-radius: 5px;
@@ -36,34 +38,37 @@ button:active { transform: scale(.92); transition: transform 70ms ease-out; }
 button[aria-pressed="true"], button[aria-selected="true"] { color: #061009; background: var(--vert); border-color: #46ff82; border-top-color: #a5ffc4; border-bottom-color: #209655; }
 button.joue { background: #14492c; border-color: var(--vert); border-bottom-color: #209655; }      /* the animation he is playing */
 button:focus-visible { outline: 3px solid #ffffff; outline-offset: 1px; box-shadow: 0 0 0 6px #061009; }
-#scene:focus-visible { outline: 3px solid var(--encre); outline-offset: -5px; }
+#scene:focus-visible, body.dedans #vue:has(#scene:focus-visible) { outline: 3px solid var(--encre); outline-offset: -5px; }
 #onglets { grid-area: onglets; position: relative; z-index: 2; display: flex; gap: 4px; padding: 4px 6px 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 #onglets button { flex: 1 0 auto; min-width: 44px; font-size: 20px; padding: 0 3px; }
-#groupes { grid-area: groupes; position: relative; z-index: 2; display: grid; height: 144px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); min-width: 0; }
-.groupe { grid-area: 1 / 1; display: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; align-content: center; min-width: 0; }
+#groupes { grid-area: groupes; position: relative; z-index: 2; display: grid; min-height: 144px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); min-width: 0; }
+.groupe { grid-area: 1 / 1; display: grid; visibility: hidden; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; align-content: safe center; min-width: 0; }
 .groupe button { font-size: 21px; padding: 0 2px; }
 .groupe.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .groupe.trois button { font-size: 24px; }
-.groupe.actif { display: grid; }
+.groupe.actif { visibility: visible; }
 .groupe.reglages { grid-template-columns: minmax(0, 1fr); }
 .rang { display: grid; grid-template-columns: 76px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
 .rang.deux { grid-template-columns: 76px repeat(2, minmax(0, 1fr)); }
 .rang span { font-size: 21px; line-height: 1; color: var(--encre); }
-body.dedans .rang span { background: #020a05; }
+body.dedans .rang span, body.passe .rang span { background: #020a05; }
 #panne { position: fixed; z-index: 3; inset: 0; margin: auto; width: min(80%, 420px); height: max-content; padding: 16px; font: 400 24px/1.25 var(--pixel); color: var(--vert); background: var(--panneau); border: 2px solid var(--trait); border-radius: 5px; }
 #mesure { position: fixed; z-index: 3; left: 6px; top: 6px; margin: 0; padding: 4px 8px; font: 400 20px/1.1 var(--pixel); white-space: pre; color: var(--vert); background: #061009; pointer-events: none; }
 [hidden] { display: none !important; }
-body.seul { grid-template: "vue" minmax(0, 1fr) / minmax(0, 1fr); cursor: none; }      /* ?seul=1: nothing but him, for a screen that stays on */
+body.seul { grid-template: "vue" minmax(0, 1fr) / minmax(0, 1fr); cursor: none; } body.seul #scene { cursor: none; }      /* ?seul=1: nothing but him, for a screen that stays on */
 body.seul #onglets, body.seul #groupes, body.seul h1, body.seul #aide { display: none; }
 @media (max-width: 389px) { #onglets { gap: 3px; } #onglets button { font-size: 18px; } .groupe button { font-size: 19px; } .groupe.trois button { font-size: 21px; } }
+@media (max-width: 340px) { #onglets { gap: 2px; padding: 4px 4px 0; } #onglets button { font-size: 17px; padding: 0 1px; } }
 @media (orientation: landscape) and (min-width: 560px) {
-  body:not(.seul) { grid-template: "onglets vue groupes" minmax(0, 1fr) / 124px minmax(0, 1fr) 182px; }
-  #onglets { flex-direction: column; justify-content: center; gap: 6px; padding: 8px 0 8px 10px; overflow: visible; }
+  body:not(.seul) { grid-template: "onglets vue groupes" minmax(0, 1fr) / calc(124px + env(safe-area-inset-left, 0px)) minmax(0, 1fr) calc(182px + env(safe-area-inset-right, 0px)); }
+  #onglets { flex-direction: column; justify-content: center; gap: 6px; padding: 8px 0 8px calc(10px + env(safe-area-inset-left, 0px)); overflow: visible; }
   #onglets button { flex: 0 0 auto; font-size: 24px; }
-  #groupes { height: auto; padding: 8px 10px 8px 0; }
+  #groupes { min-height: 0; grid-template-rows: minmax(0, 1fr); padding: 8px calc(10px + env(safe-area-inset-right, 0px)) 8px 0; }
   .groupe, .rang, .rang.deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .groupe.trois, .groupe.reglages { grid-template-columns: minmax(0, 1fr); }
   .rang span { grid-column: 1 / -1; padding-top: 2px; justify-self: start; }
+  body.passe:not(.dedans) .rang span { color: var(--encre); background: none; }
 }
 @media (orientation: landscape) and (max-height: 350px) { button { min-height: 36px; font-size: 21px; } #onglets, .groupe, .rang { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+@media (forced-colors: active) { button[aria-pressed="true"], button[aria-selected="true"] { forced-color-adjust: none; color: HighlightText; background: Highlight; } }

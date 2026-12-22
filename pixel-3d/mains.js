@@ -184,5 +184,5 @@ class Hand {
     if (still) return; if (glove) this.glove.shape(clamp(r, 0, 1.12), this.fingers); else { this.mitt.hold(); this.mitt.refresh(); }      // still: only where it is has changed (or he is inside the old screen, which draws it in its own way)
   }
 }
-Object.assign(P3, { Hand, NATURAL, way });
+Object.assign(P3, { Hand, NATURAL, way, WAYS });
 })(window.P3, window.THREE);

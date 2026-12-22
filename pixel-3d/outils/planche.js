@@ -1,4 +1,4 @@
-/* planche.js: an animation, picture by picture, on one sheet. It is the way to see what has just been written in animations.js.
+/* planche.js: an animation, picture by picture, on one sheet. It is the way to see what has just been written in the folder "animations".
      node outils/planche.js fierte                                   12 pictures, in planche-fierte.png
      node outils/planche.js fierte sortie.png --temps 0.4,1.2,2      these moments only
      node outils/planche.js --pose '["visage:joie","mains:leve+ouverte",{"bow":0.2}]'      a pose that is held, to try words and numbers

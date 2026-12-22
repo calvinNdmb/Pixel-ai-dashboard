@@ -82,7 +82,7 @@ class Face {
   eye(d, side, key, P, mood, open, lx, ly) {
     const N = P3.CHANNELS[key], q = (n) => P.now(N[n]), wanted = (n) => P.s[N[n]].t > 0.5, on = clamp(q('on'), 0, 1); d.round = 0; d.out = 0; d.bx = 0; d.by = 0; d.keep = 0; d.x = FACE.axis + side * FACE.eyeDX + lx; d.y = FACE.eyeY + ly;
     const full = (w, h) => { d.size(w / C, h / C); for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) d.set(i, j, OWN); d.cw = w / d.w; d.ch = h / d.h; };
-    if (on < 0.02) {
+    if (on < 0.02) { d.drawn = false;
       const kind = mood.yeux === 'wink' ? (side > 0 ? 'arc' : 'rect') : mood.yeux; d.tint(kind === 'heart' ? ROSE : LIME);
       if (kind === 'heart') d.stamp(SIGNS.coeur, 0.55 * (0.9 + 0.1 * open), 0.55 * (0.9 + 0.1 * open));
       else if (kind === 'arc') { d.stamp(ARCH, C, C); d.y += 0.2; }
@@ -90,7 +90,8 @@ class Face {
       else { const h = FACE.eyeH * (mood.eh || 1) * open, w = FACE.eyeW * (mood.ew || 1) * (1 + (1 - Math.min(1, open)) * 0.25); full(w, h); d.round = Math.min(0.24, h / 2); }
       return;
     }
-    const w = Math.max(0.3, q('w')), h = Math.max(0.3, q('h')), sign = wanted('signOn') ? P.ask(N.sign) : null;      // what kind of eye it is changes at once, as pixels do; how big it is does not
+    const sign = wanted('signOn') ? P.ask(N.sign) : null, drawn = !!sign || wanted('arch') || wanted('chev'); if (d.drawn && !drawn) { const s = P.s[N.w]; s.x = s.t; s.v = 0; } d.drawn = drawn;      // a drawn eye is wide: when it opens again it does so upwards, or it would be a round dot for a moment
+    const w = Math.max(0.3, q('w')), h = Math.max(0.3, q('h'));      // what kind of eye it is changes at once, as pixels do; how big it is does not
     d.tint(P3.COULEURS[P.ask(N.colour)] || LIME); d.x += side * q('dx') + lx; d.y += q('dy') + ly; d.out = Math.max(0, q('pop')); d.keep = clamp(q('garde'), 0, 1);
     d.bx = q('bx') * side + clamp(-P.s.x.v * 0.03, -4, 4); d.by = q('by') + clamp(-P.s.y.v * 0.03, -4, 4);
     if (sign) { const s = SIGNS[sign], a = w / Math.max(s.length, s[0].length); d.stamp(s, a, a * h / w, Math.round(q('roll') / (Math.PI / 2))); return; }

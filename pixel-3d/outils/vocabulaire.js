@@ -6,7 +6,7 @@ const SHEETS = {
   corps: { view: [1.16, -1.4, 25], words: (P3) => Object.keys(P3.TENUES).map((n) => [n, [n]]) },
   visages: { view: [-0.2, 0.4, 14.5], words: (P3) => [...Object.keys(P3.YEUX).map((n) => ['yeux:' + n, ['yeux:' + n]]), ...Object.keys(P3.BOUCHES).map((n) => ['bouche:' + n, ['bouche:' + n]]), ...Object.keys(P3.VISAGES).map((n) => ['visage:' + n, ['visage:' + n]])] },
   mains: { view: [1.16, 1.5, 23], words: (P3) => [...Object.keys(P3.PLACES).map((n) => [n, ['mains:' + n + '+ouverte']]), ...Object.keys(P3.DOIGTS).map((n) => ['leve+' + n, ['mains:leve+' + n]])] },
-  effets: { view: [1.16, -1.4, 25], words: (P3) => { const at = { eclats: 0.35, confettis: 0.45, poussiere: 0.2, signe: 0.6, poids: 0.8, poc: 0.45, contour: 0.15, anneau: 0.5, etincelles: 0.2, chute: 0.3, dit: 0.5, bordures: 0.2, medaille: 0.8, crache: 0.25, aspire: 0.2, derape: 0.4, jet: 0.3 }, more = { mot: ':BRAVO', aspire: ':bouche:0.4:12', jet: ':0.5:8:0' }; return Object.keys(P3.FX).filter((n) => n !== 'lache').map((n) => [n, ['fx:' + n + (more[n] || '')], at[n] || 0.95]); } },
+  effets: { view: [1.16, -1.4, 25], words: (P3) => { const at = { eclats: 0.35, confettis: 0.45, poussiere: 0.2, signe: 0.6, poids: 0.8, poc: 0.45, contour: 0.15, anneau: 0.5, etincelles: 0.2, chute: 0.3, dit: 0.5, bordures: 0.2, medaille: 0.8, crache: 0.25, aspire: 0.2, derape: 0.4, jet: 0.3 }, more = { mot: ':BRAVO', aspire: ':bouche:0.4:12', jet: ':0.5:8:0' }; return P3.COMMUNS.filter((n) => n !== 'lache').map((n) => [n, ['fx:' + n + (more[n] || '')], at[n] || 0.95]); } },
 };
 const draw = async (name) => {
   const { view, words } = SHEETS[name], k = await open({ width: W, height: H }), { page } = k, shots = [];

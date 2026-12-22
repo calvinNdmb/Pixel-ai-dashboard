@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html; charset=
 function stage(extra) {
   const files = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((f) => f !== 'page.js');
   const tags = files.flatMap((f) => [f, ...(f === 'animations.js' ? extra.map((_, i) => `extra-${i}.js`) : [])]).map((f) => `<script src="${f}"></script>`).join('');
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>html,body{height:100%;margin:0;overflow:hidden;background:radial-gradient(115% 90% at 50% 40%,#e6d5d0 0%,#ddc8c4 46%,#bfafa8 100%)}body.appli{background:#08160d}#ecran{position:absolute;display:none;image-rendering:pixelated}#scene{position:absolute;inset:0;width:100%;height:100%}</style></head><body><canvas id="ecran"></canvas><canvas id="scene"></canvas>${tags}<script>window.pixel = new P3.Pixel(document.getElementById('scene'), { ecran: document.getElementById('ecran'), veille: 0, eco: false });</script></body></html>`;
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>html,body{height:100%;margin:0;overflow:hidden;background:radial-gradient(115% 90% at 50% 40%,#e6d5d0 0%,#ddc8c4 46%,#bfafa8 100%)}body.appli{background:#08160d}#ecran{position:absolute;display:none;image-rendering:pixelated}#scene{position:absolute;inset:0;width:100%;height:100%}</style></head><body><canvas id="ecran"></canvas><canvas id="scene"></canvas>${tags}<script>window.pixel = new P3.Pixel(document.getElementById('scene'), { ecran: document.getElementById('ecran'), veille: 0, eco: false }); window.pixel.tempo = 1;</script></body></html>`;
 }
 
 /** o: width, height, calm (reduced motion), extra (scripts), page (a file of the folder, instead of the stage), query, dpr, touch.
@@ -44,10 +44,10 @@ async function open(o = {}) {
 
 /** In the page, 2.5 seconds after the end of an animation: what has not come back to rest? */
 const LEFT = () => {
-  const p = window.pixel, P3 = window.P3, off = []; if (p.clip) off.push('l’animation dure encore');
-  for (const n in p.s) { const v = p.s[n].x; if (!Number.isFinite(v)) { off.push(n + ' n’est plus un nombre'); continue; } if (/look|open|cheek|flow|^oeil|^bouche/.test(n)) continue; const to = n === 'yaw' ? P3.YAW + p.rest.yaw : n === 'pitch' ? P3.PITCH : p.rest[n]; if (Math.abs(v - to) > (/yaw|pitch|roll|lean|bow|twist|tip|nod|sway|swish|curl|flare/.test(n) ? 0.12 : 0.06 + 0.02 * Math.abs(to))) off.push(`${n} = ${v.toFixed(2)}`); }
+  const p = window.pixel, P3 = window.P3, m = p.moods[p.name].pose, off = []; if (p.clip) off.push('l’animation dure encore');
+  for (const n in p.s) { const v = p.s[n].x; if (!Number.isFinite(v)) { off.push(n + ' n’est plus un nombre'); continue; } if (/look|open|cheek|flow|^oeil|^bouche/.test(n)) continue; const to = n === 'yaw' ? P3.YAW + p.rest.yaw : n === 'pitch' ? P3.PITCH : m[n] ?? p.rest[n]; if (Math.abs(v - to) > (/yaw|pitch|roll|lean|bow|twist|tip|nod|sway|swish|curl|flare/.test(n) ? 0.12 : 0.06 + 0.02 * Math.abs(to))) off.push(`${n} = ${v.toFixed(2)}`); }
   for (const n of ['oeilg.on', 'oeild.on', 'bouche.on']) if (Math.abs(p.s[n].x) > 0.02) off.push(n);
-  for (const h of p.hands) { if (Math.abs(h.round.x) > 0.02) off.push(`main ${h.key} encore en gant`); const x = p.world ? h.home[0] : h.still.x, y = p.world ? h.home[1] : h.still.y; if (Math.abs(h.x.x - x) > 1.2 || Math.abs(h.y.x - y) > 1.6) off.push(`main ${h.key} pas rentrée`); }
+  for (const h of p.hands) { if (h.springs.some((q) => !Number.isFinite(q.q ? q.q[0] : q.x))) off.push(`main ${h.key} n’est plus un nombre`); if (Math.abs(h.round.x) > 0.02) off.push(`main ${h.key} encore en gant`); const own = m[h.key + '.rel'], x = own ? h.x.t : p.world ? h.home[0] : h.still.x, y = own ? h.y.t : p.world ? h.home[1] : h.still.y; if (Math.abs(h.x.x - x) > 1.2 || Math.abs(h.y.x - y) > 1.6) off.push(`main ${h.key} pas rentrée`); }
   if (!p.body.group.visible) off.push('corps invisible'); return off;
 };
 module.exports = { open, LEFT, ROOT };

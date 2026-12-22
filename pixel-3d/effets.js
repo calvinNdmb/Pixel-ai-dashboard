@@ -79,6 +79,6 @@ const FX = {
   lache: (P) => P.cubes.drop(),
 };
 /** Adds effects to the table. A name can only be taken once: the second one would replace the first without a word. */
-const effets = (more) => { for (const n in more) { if (FX[n]) throw new Error(`L’effet « ${n} » existe déjà.`); FX[n] = more[n]; } };
-Object.assign(P3, { FX, effets });
+const effets = (more) => { for (const n in more) { if (FX[n]) P3.twice = `L’effet « ${n} » existe déjà.`; else FX[n] = more[n]; } };
+Object.assign(P3, { FX, effets, COMMUNS: Object.keys(FX) });          // COMMUNS: the effects of this file, those of the README
 })(window.P3, window.THREE);
