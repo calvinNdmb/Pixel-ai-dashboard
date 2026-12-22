@@ -8,6 +8,7 @@
 | [`pixel-app/`](pixel-app/) | **L'appli** sur le Raspberry Pi : écran, Stream Deck, Hue, Claude, Codex, météo, agenda. S'ouvre aussi sur téléphone et PC |
 | [`pixel-mobile/`](pixel-mobile/) | **L'appli Android** (version 1.2) : la page de Pixel en plein écran, avec les modes Pixel, Clavier et Les deux. Elle n'a pas besoin du Pi : sans lui, Pixel vit sur le téléphone (Expo, compilée sous Linux ou dans WSL) |
 | [`pixel-phone/`](pixel-phone/) | **Pixel Phone** : un petit moniteur beige qui fait de ton Galaxy S25 Ultra un mini Pixel. Charge sans fil (galette Qi2) et support du téléphone interchangeable |
+| [`pixel-3d/`](pixel-3d/) | **Pixel en 3D** : la mascotte en volume et en dessin animé (gants à doigts, torse qui gonfle, yeux qui jaillissent), qui se repose en pixel art dans un vieil écran vert. Une page web, prête pour un Raspberry Pi allumé jour et nuit |
 | [`cute-kit/`](cute-kit/) | Oreilles, joues et antenne à coller (première version, pour Tiny Engineer) |
 | [`stream-deck-dock/`](stream-deck-dock/) | Ancienne station pour poser le robot Tiny Engineer au-dessus d'un Stream Deck |
 | [`touch-head/`](touch-head/) | Ancienne tête 2" tactile pour Tiny Engineer (CERN-OHL-S-2.0) |

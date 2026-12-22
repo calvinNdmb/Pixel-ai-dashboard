@@ -1,0 +1,21 @@
+/* verifie.js: plays the animations everywhere they can be played (in 3D, in the old screen, with soft and hard springs, with reduced motion) and says what
+   went wrong: an error, a number that is not one, or something that has not come back to rest 2.5 seconds after the end.
+     node outils/verifie.js              all of them
+     node outils/verifie.js fierte danse        these ones        --avec essai.js: another file with animations */
+const { open, LEFT } = require('./scene.js');
+const args = process.argv.slice(2), files = [], only = []; for (let i = 0; i < args.length; i++) { if (args[i] === '--avec') files.push(args[++i]); else only.push(args[i]); }
+const CASES = [['3D', {}], ['3D, ressort mou', { feel: 'mou' }], ['3D, ressort vif', { feel: 'vif' }], ['3D, mouvement réduit', { calm: true }], ['écran', { flat: true }]];
+(async () => {
+  let bad = 0, count = 0;
+  await Promise.all(CASES.map(async ([title, o]) => {
+    const k = await open({ width: 200, height: 250, calm: o.calm, extra: files }), { page } = k; await page.evaluate((o) => { const p = window.pixel; p.busy = () => true; p.pastime = () => { p.boredAt = 1e9; }; p.renderer.render = () => {}; if (o.feel) p.feel(o.feel); if (o.flat) { p.cut(1); p.only2d = true; } }, o); await k.tick(1);
+    const names = await page.evaluate(() => Object.entries(window.pixel.clips).filter(([n]) => !/^(entre|sort)/.test(n)).map(([n, c]) => [n, c.length, c.screen]));
+    for (const [name, length, inside] of names) {
+      if ((only.length && !only.includes(name)) || (inside && !o.flat)) continue; const before = k.errors.length; count++;
+      await page.evaluate((n) => window.pixel.play(n), name); await k.tick(length + (o.feel === 'mou' ? 4 : 2.5)); const off = [...k.errors.slice(before), ...(await page.evaluate(LEFT))];
+      if (off.length) { bad++; console.log(`${name} (${title}) : ${off.slice(0, 5).join(', ')}`); }
+    }
+    await k.browser.close();
+  }));
+  console.log(bad ? `${bad} problèmes sur ${count} essais.` : `${count} essais, tout va bien.`); process.exitCode = bad ? 1 : 0;
+})().catch((e) => { console.error(e.message); process.exit(1); });

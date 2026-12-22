@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pixel en 3D</title>
+<meta name="claude:search" content="Pixel, la mascotte verte de l’appli, en volume : un fantôme de pixels brillant qui flotte au-dessus de ses cubes de code. On le touche, on le fait tourner au doigt, on choisit son humeur et on lance ses animations de dessin animé : ses mains deviennent des gants à doigts, son torse gonfle, ses yeux jaillissent. Laissé seul cinq minutes, il se faufile dans un vieil écran vert et y vit en pixel art, pour ne pas fatiguer l’ordinateur.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="ecran" aria-hidden="true"></canvas>
+<main id="vue">
+  <canvas id="scene" tabindex="0" role="img" aria-label="Pixel, un petit fantôme vert fait de pixels en volume. Il flotte, cligne des yeux, ses bordures ondulent et des cubes tombent sous lui. Touche-le ou fais-le tourner."></canvas>
+  <h1>PIXEL EN 3D</h1>
+  <p id="aide">Touche-le · fais-le tourner au doigt</p>
+</main>
+<nav id="onglets" role="tablist" aria-label="Ce que Pixel sait faire">
+  <button type="button" role="tab" id="o-humeur" aria-controls="g-humeur" aria-selected="true">Humeur</button>
+  <button type="button" role="tab" id="o-geste" aria-controls="g-geste" aria-selected="false" tabindex="-1">Gestes</button>
+  <button type="button" role="tab" id="o-emotions" aria-controls="g-emotions" aria-selected="false" tabindex="-1">Émotions</button>
+  <button type="button" role="tab" id="o-gags" aria-controls="g-gags" aria-selected="false" tabindex="-1">Gags</button>
+  <button type="button" role="tab" id="o-ecran" aria-controls="g-ecran" aria-selected="false" tabindex="-1">Écran</button>
+  <button type="button" role="tab" id="o-reglages" aria-controls="g-reglages" aria-selected="false" tabindex="-1">Réglages</button>
+</nav>
+<div id="groupes">
+  <div class="groupe trois actif" id="g-humeur" role="tabpanel" aria-labelledby="o-humeur"></div>
+  <div class="groupe" id="g-geste" role="tabpanel" aria-labelledby="o-geste"></div>
+  <div class="groupe" id="g-emotions" role="tabpanel" aria-labelledby="o-emotions"></div>
+  <div class="groupe" id="g-gags" role="tabpanel" aria-labelledby="o-gags"></div>
+  <div class="groupe" id="g-ecran" role="tabpanel" aria-labelledby="o-ecran"></div>
+  <div class="groupe reglages" id="g-reglages" role="tabpanel" aria-labelledby="o-reglages">
+    <div class="rang" role="group" aria-labelledby="t-bordures"><span id="t-bordures">Bordures</span>
+      <button type="button" id="b-fixes" data-bordures="fixes" aria-pressed="false">Fixes</button>
+      <button type="button" id="b-vivantes" data-bordures="vivantes" aria-pressed="true">Vivantes</button>
+      <button type="button" id="b-folles" data-bordures="folles" aria-pressed="false">Folles</button></div>
+    <div class="rang" role="group" aria-labelledby="t-ressort"><span id="t-ressort">Ressort</span>
+      <button type="button" id="r-mou" data-ressort="mou" aria-pressed="false">Mou</button>
+      <button type="button" id="r-moyen" data-ressort="moyen" aria-pressed="true">Moyen</button>
+      <button type="button" id="r-vif" data-ressort="vif" aria-pressed="false">Vif</button></div>
+    <div class="rang deux" role="group" aria-labelledby="t-decor"><span id="t-decor">Décor</span>
+      <button type="button" id="d-studio" data-decor="studio" aria-pressed="true">Studio</button>
+      <button type="button" id="d-appli" data-decor="appli" aria-pressed="false">Appli</button></div>
+  </div>
+</div>
+<p id="panne" role="alert" hidden></p>
+<p id="mesure" hidden></p>
+
+<script src="three.min.js"></script>
+<script src="solide.js"></script>
+<script src="lumiere.js"></script>
+<script src="corps.js"></script>
+<script src="mains.js"></script>
+<script src="visage.js"></script>
+<script src="cubes.js"></script>
+<script src="effets.js"></script>
+<script src="poses.js"></script>
+<script src="langage.js"></script>
+<script src="animations.js"></script>
+<script src="ecran.js"></script>
+<script src="pixel.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
