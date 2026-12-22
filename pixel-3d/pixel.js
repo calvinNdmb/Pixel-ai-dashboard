@@ -259,6 +259,7 @@ class Pixel {
     if (!away) y += live * Math.sin(t * 2.1 * bob + (h.side > 0 ? 2.2 : 0.6)) * 0.55;
     if (going && !away) { const a = this.stride + (h.side > 0 ? 0 : Math.PI); y += Math.sin(a) * 1.6; z += Math.cos(a) * 1.2; }
     if (fixe) V.set(away ? h.side * wave('out', out) : h.still.x, away ? y : h.still.y, away ? z - h.home[2] : h.still.z); else if (get('libre')) V.set(x, y, z).applyQuaternion(this.group.quaternion).add(this.group.position); else { this.rig.beside = true; this.onBody(x, y, z); this.rig.beside = false; }
+    if (away) h.homeAt = this.time + 0.8; const soft = !away && this.time < h.homeAt ? 0.65 : 0.4; if (h.x.z0 !== soft) { h.x.z0 = h.y.z0 = soft; this.tune(); }      // on its way home it hardly overshoots, or it would dip into his hem
     h.x.t = V.x; h.y.t = V.y; h.z.t = V.z; h.look(get('dir'), get('palm')); h.turn.t = wave('turn', get('turn')) * h.side + (away ? 0 : clamp(-vx * 0.012, -0.5, 0.5));
     h.round.t = get('round'); h.size.t = wave('size', get('size'));
     const glove = h.round.t > 0, len = get('len') || OPEN.len, curl = get('curl') || OPEN.curl, ang = get('ang') || OPEN.ang;

@@ -9,9 +9,9 @@ const surface = (y) => 0.1 + 0.8 * (y + 26) / 49;                       // "ecra
 const ANIMATIONS = {
   entre: { nom: 'Entre', groupe: 'ecran', temps: [
     [0, 'face', { ecran: surface(-19.5), brouille: 0.3, lookY: 0.9, jolt: [0, 45] }, 'yeux:grands', 'bouche:ronde', both({ de: [1.4, 3, 0] })],      // an old screen lights up under him
-    [0.9, 'yeux:normaux', 'bouche:coin', { lean: -0.12, tip: 0.2, lookY: 0.3, brouille: 0.1 }, { d: { at: [13.5, -9.5, 3], vers: 'bas', palm: 'dedans', doigts: 'index' } }],      // in there?
-    [1.55, 'yeux:malins', 'bouche:grin', { lean: 0, tip: 0, lookY: 0 }],
-    [1.85, { elan: 0.14, y: 7, squash: 0.22, flare: -0.2 }, 'mains:ciel+ouverte', 'visage:joie'],
+    [0.8, 'yeux:normaux', 'bouche:coin', { bow: 0.2, nod: 0.35, lookY: 1.4, brouille: 0.1 }, { d: { la: [15, [-8.5, 1.5, 3.2], 5], vers: 'bas', palm: 'arriere', doigts: 'index', size: 1.35 } }],      // in there?
+    [1.5, 'yeux:malins', 'bouche:grin', { bow: 0, nod: 0, lookY: 0 }, 'd:repos'],
+    [1.85, { elan: 0.14, y: 3.5, squash: 0.22, flare: -0.2 }, bords(12.5, 12, { doigts: 'ouverte', vers: 'haut', palm: 'avant' }), 'visage:joie'],
     [2.2, '~sec', { y: -8.5, squash: -0.1, chest: 0.7, waist: 0.5, flare: 0.1, ecran: surface(-15.6), brouille: 0.6, shake: 0.35 }, 'yeux:enormes', 'bouche:dents', bords(13, -14.6, { doigts: 'ecartee', vers: 'dehors', palm: 'bas' }), 'fx:eclats:12'],      // he jumps in, and gets stuck at the belly
     [2.4, { shake: 0, brouille: 0.25 }], [2.7, '~normal', 'yeux:serres', { x: [0, 0.7, 4.5], lobeg: [0, 1.8, 3], lobec: [0, 1.6, 3, 2], lobed: [0, 1.8, 3, 4] }, bords(12.6, -14.4, { doigts: 'poing', vers: 'dehors', palm: 'bas' })],
     [2.95, { y: -10.4, squash: -0.14, chest: 0.9 }], [3.2, { y: -8, squash: 0.06 }, bords(8, 12, { doigts: 'ecartee', vers: [-1, 0.5, 0.2], palm: [-0.5, -1, 0.35], size: 1.25 })],
@@ -30,8 +30,8 @@ const ANIMATIONS = {
   sort: { nom: 'Sort', temps: [
     [0, '~sec', { squash: -0.3, brouille: 0.6 }, 'yeux:enormes', 'bouche:ronde'],
     [0.16, '~vif', { monde: '3d', ecran: 0, y: 7, squash: 0.35, tour: 1, brouille: 0.9 }, both({ de: [2.5, 7, 1], doigts: 'ecartee' }), 'visage:joie', 'fx:eclats:14:1.2'],
-    [0.62, '~elastique', { y: 0, squash: -0.16, brouille: 0 }, both({ de: [2, 1.5, 1] })], [0.85, { squash: 0 }],
-    [1.15, null]] },
+    [0.55, '~elastique', { y: 0, squash: -0.16, brouille: 0 }, bords(13, 1, { doigts: 'ecartee', vers: 'dehors', palm: 'avant' })], [0.75, { squash: 0.08, tip: 0.1 }, bords(13.2, 9, { vers: [0.5, 1, 0] })],      // ta-da!
+    [1.5, null]] },
   'entre-calme': { nom: 'Dans l’écran', temps: [[0, { monde: '2d', coupe: { ecran: 1, yaw: 0.436 } }], [0.1, null]] },
   'sort-calme': { nom: 'Sort', temps: [[0, { monde: '3d', coupe: { ecran: 0, yaw: 0 } }], [0.1, null]] },
 };

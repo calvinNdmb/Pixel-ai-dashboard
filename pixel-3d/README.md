@@ -64,7 +64,7 @@ node outils/vocabulaire.js                        # redessine les images des mot
 | `'mains:hanches+poing'`, `'g:…'`, `'d:…'` | où vont ses mains et ce que font ses doigts |
 | `'fx:sueur:1.4'` | un effet, et ses réglages après chaque `:` |
 | `{ fx: (P) => … }` | un effet écrit sur place. `P` est le personnage |
-| `'~sec'` | comment sont les ressorts de son corps à partir de maintenant |
+| `'~sec'` | comment sont les ressorts de son corps et de ses mains à partir de maintenant |
 | `{ chest: 1, bow: -0.2 }` | des nombres |
 | `{ x: [0, 0.7, 4.5] }` | un nombre qui tremble : `[milieu, amplitude, fois par seconde, décalage]`. Il part toujours du milieu |
 | `{ yeux: { pop: 3 }, d: { turn: 0.5 } }` | des nombres d'un œil, de la bouche, d'une main |
@@ -90,7 +90,7 @@ Ils sont dans [`poses.js`](poses.js) ; en ajouter un, c'est ajouter une ligne. U
 
 **Les ressorts** : `~normal` · `~sec` (très vif, presque sans rebond : les surprises) · `~vif` · `~mou` · `~elastique` (rebondit longtemps) · `~lourd` (lent, sans rebond : l'effort) · `~clac` (quasi immédiat)
 
-Ils agissent sur son corps seulement. Ses mains, ses yeux, sa bouche et la caméra ont leur propre ressort. Une main dépasse son but d'un quart du chemin : pour un long trajet, vise d'abord 80 % du chemin, puis l'arrivée 0,3 s plus tard.
+Ils agissent sur son corps et sur ses mains ; ses yeux, sa bouche et la caméra ont leur propre ressort. Avec `~normal`, une main dépasse son but d'un quart du chemin : pour un long trajet, vise d'abord 80 % du chemin, puis l'arrivée 0,3 s plus tard. Pour changer de côté, elle doit faire le tour : un point hors de sa silhouette, ou `front: -7` (derrière lui).
 
 ### Les nombres
 
@@ -117,7 +117,7 @@ Tous valent 0 au repos, sauf indication. Les angles sont en radians (0,5 ≈ 30�
 | `bosse`, `bossex`, `bossey` | une bosse, et où elle est | 1 |
 | `jelly`, `glitch` | il tremblote comme de la gelée ; il bugue par tranches | 0,8 ; 1 (13 à l'entrée dans l'écran) |
 | `flood` avec `teinte: 'rouge'` | une couleur monte en lui (1 : jusqu'en haut) : `rouge`, `rose`, `bleu`, `or`, `pale`, `lime`, `nuit` | 0 à 1 |
-| `flow` (1) | la chute de ses cubes : 0 ils restent suspendus, négatif ils remontent en lui | −8 à 4 |
+| `flow` (1) | la chute de ses cubes : 0 ils restent suspendus, négatif ils remontent en lui (−4 pour les cacher quand son corps est caché). Remets-le à 2 une seconde avant la fin | −8 à 4 |
 | `course` | ses cubes tournent sous lui comme des jambes qui courent | 0 à 1 |
 | `lookX`, `lookY` | où il regarde : à droite (+), en bas (+). C'est discret : tourne aussi son corps | ±1,6 |
 | `rougir` | ses joues rosissent. `cheek: 0` les efface | 0 à 1 |
@@ -148,7 +148,7 @@ Tous valent 0 au repos, sauf indication. Les angles sont en radians (0,5 ≈ 30�
 
 ### Les effets
 
-Ils sont dans [`effets.js`](effets.js), avec leurs réglages ; un effet qui ne sert qu'à une animation reste dans son fichier (`P3.effets({ … })`). Tout est fait de cubes, il n'y a rien d'autre : ni fumée, ni bulle. Pas plus de 60 cubes à la fois.
+Ils sont dans [`effets.js`](effets.js), avec leurs réglages ; un effet qui ne sert qu'à une animation reste dans son fichier (`P3.effets({ … })`). Tout est fait de cubes, il n'y a rien d'autre : ni fumée, ni bulle. Pas plus de 60 cubes à la fois, et pas devant ses yeux quand il faut lire son visage : ils ont la même couleur (`dit` et `crache` : vers le côté).
 
 Les bords de l'image sont dans `P.frameBox` (`x0`, `x1`, `y0`, `y1`), ceux du vieil écran dans `P.ecran` (`left`, `right`, `low`, `high`) : ils changent avec la taille de la page, donc demande-les plutôt que de les écrire.
 
@@ -172,7 +172,7 @@ Les bords de l'image sont dans `P.frameBox` (`x0`, `x1`, `y0`, `y1`), ceux du vi
 
 C'est le même personnage : les mêmes ressorts, les mêmes animations, les mêmes mots. [`ecran.js`](ecran.js) traduit chaque nombre en pixels entiers, en quatre verts. Une animation écrite pour la 3D marche donc aussi dans l'écran.
 
-Là, il n'y a qu'une douzaine d'images par seconde : une pose doit durer au moins 0,15 s pour être vue, et après un grand tour il faut attendre 0,25 s avant de changer de ressort.
+Là, il n'y a qu'une douzaine d'images par seconde : une pose doit durer au moins 0,15 s pour être vue, et après un grand tour il faut attendre 0,25 s avant de changer de ressort. Une main vue par la tranche n'y est qu'une barre : montre-la de face ou de dos, une seule à la fois devant lui, droite (en haut, en bas ou de côté).
 
 Le passage est dans `animations.js` : `entre` (il galère, puis il passe) et `sort`. Le nombre `ecran` dit jusqu'où il est entré, `brouille` à quel point l'image bugue, et `monde: '2d'` ou `'3d'` où il vit désormais.
 

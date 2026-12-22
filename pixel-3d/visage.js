@@ -105,8 +105,9 @@ class Face {
   }
   /** His mouth. From one corner (t = -1) to the other (t = 1): a line that bends (smile), opened upwards (up) and downwards (down). n: 2 is round, 6 is square. */
   mouth(P, mood, lx, ly) {
-    const d = this.lips, N = P3.CHANNELS.bouche, q = (n) => P.now(N[n]), hang = this.tongue; d.out = 0; d.x = FACE.axis + lx * 0.5; d.y = FACE.mouthY + ly * 0.4; hang.h = 0;
+    const d = this.lips, N = P3.CHANNELS.bouche, q = (n) => P.now(N[n]), hang = this.tongue; d.out = 0; d.h = 0; d.x = FACE.axis + lx * 0.5; d.y = FACE.mouthY + ly * 0.4; hang.h = 0;
     if (q('on') < 0.02 || (P.s[N.on].t < 0.5 && q('up') + q('down') < 0.5)) { d.stamp(MOUTHS[mood.bouche], 0.58, 0.54); if (mood.bouche === 'o') d.y -= 0.5; return; }
+    if (q('w') < 0.15) return;                                        // no mouth at all
     const w = Math.max(0.3, q('w')), up = Math.max(0, q('up')), down = Math.max(0, q('down')), n = clamp(q('n'), 1.6, 9), smile = q('smile'), gap = up + down; d.x += q('x'); d.y += q('y') - 0.275;
     const line = gap < 0.5, wide = 2 * w + (line ? 0 : C * Math.min(1, gap)), cols = clamp(Math.round(wide / C), 1, d.mw), lo = LO, hi = HI, wave = q('wave') > 0.05 ? Math.floor(P.time * 9) : -1; let min = 1e9, max = -1e9;
     for (let i = 0; i < cols; i++) {
@@ -136,15 +137,16 @@ class Face {
   }
   /** Works out the five drawings of his face as it is now; mood: the pixel face of his mood. */
   shape(P, mood) {
-    const open = clamp(P.s.open.x, 0, 1.15), lx = P.now('lookX') * 0.5, ly = -P.now('lookY') * 0.4, size = Math.max(0.02, P.now('cheek')), pink = Math.round(clamp(P.now('rougir'), 0, 1) * 12);
+    const open = clamp(P.s.open.x, 0, 1.15), lx = P.now('lookX') * 0.5, ly = -P.now('lookY') * 0.4, size = P.now('cheek'), pink = Math.round(clamp(P.now('rougir'), 0, 1) * 12);
     this.eyes.forEach((d, i) => this.eye(d, i ? 1 : -1, i ? 'oeild' : 'oeilg', P, mood, open, lx, ly)); this.mouth(P, mood, lx, ly);
     const push = Math.max(0, this.lips.w * this.lips.cw / 2 + 0.9 - FACE.cheekDX);                                                  // a very wide mouth pushes his cheeks aside
-    this.cheeks.forEach((d, i) => { d.stamp(CHEEK, 0.64 * size, 0.51 * size); d.x = FACE.axis + (i ? 1 : -1) * (FACE.cheekDX + push); d.y = FACE.cheekY; d.tint(pink ? BLUSH[pink] : MINT); });
+    this.cheeks.forEach((d, i) => { if (size < 0.1) { d.h = 0; return; } d.stamp(CHEEK, 0.64 * size, 0.51 * size); d.x = FACE.axis + (i ? 1 : -1) * (FACE.cheekDX + push); d.y = FACE.cheekY; d.tint(pink ? BLUSH[pink] : MINT); });
   }
   /** Lays them on his front, in 3D. */
   show(P) {
     const away = !P.body.group.visible; this.n = 0;
     for (const d of this.all) {
+      if (!d.h) { this.uniforms.tile.value[d.k].set(0, 0, -9, -9); continue; }
       const block = away || d.out > 0.35 || d.keep > 0.2, U = this.uniforms, k = d.k;
       if (block) { this.block(P, d, Math.max(d.out, away ? 0.4 : 0.7)); U.tile.value[k].set(0, 0, -9, -9); continue; }
       this.print(d); const c = GLEAM[d.hue] || d.rgb; U.spot.value[k].set(d.x - d.w * d.cw / 2, d.y - d.h * d.ch / 2, 1 / d.cw, 1 / d.ch); U.tile.value[k].set(d.tx, d.ty, d.w, d.h); U.gleam.value[k].set(c[0], c[1], c[2], d.round);
@@ -179,6 +181,6 @@ class Face {
   }
 }
 const TMP = new T.Vector3(), LO = new Float32Array(32), HI = new Float32Array(32), IN = new Uint8Array(32 * 32), GLEAM = { [LIME]: rgb('#beff3c').map((v) => v * 0.93), [MINT]: rgb('#beff3c').map((v) => v * 0.93) };
-const BLUSH = Array.from({ length: 13 }, (_, i) => '#' + new T.Color(MINT).lerp(new T.Color('#ff5f93'), i / 12).getHexString());
+const BLUSH = Array.from({ length: 13 }, (_, i) => '#' + (i < 5 ? new T.Color(MINT).lerp(new T.Color('#ffd9e4'), i / 5) : new T.Color('#ffd9e4').lerp(new T.Color('#ff5f93'), (i - 5) / 7)).getHexString());      // from mint to pink through a very light pink: straight across, they would turn grey
 Object.assign(P3, { LIME, MINT, ROSE, SIGNS, Face, INK: { OWN, NIGHT, TOOTH, TOOTH2, TONGUE, TONGUE2 } });
 })(window.P3, window.THREE);
