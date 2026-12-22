@@ -29,7 +29,7 @@ L'adresse accepte des options, par exemple `index.html?seul=1&veille=60` :
 
 ## Ajouter une animation
 
-Une animation est une liste de **moments** dans [`animations.js`](animations.js). Son bouton apparaît tout seul.
+Une animation est une liste de **moments**, dans un des fichiers du dossier [`animations`](animations) (gestes, émotions, gags, vieil écran). Son bouton apparaît tout seul.
 
 ```js
 bravo: { nom: 'Bravo', groupe: 'gestes', temps: [
@@ -63,9 +63,10 @@ node outils/vocabulaire.js                        # redessine les images des mot
 | `'visage:joie'` | les yeux et la bouche d'un coup |
 | `'mains:hanches+poing'`, `'g:…'`, `'d:…'` | où vont ses mains et ce que font ses doigts |
 | `'fx:sueur:1.4'` | un effet, et ses réglages après chaque `:` |
-| `'~sec'` | comment sont les ressorts à partir de maintenant |
+| `{ fx: (P) => … }` | un effet écrit sur place. `P` est le personnage |
+| `'~sec'` | comment sont les ressorts de son corps à partir de maintenant |
 | `{ chest: 1, bow: -0.2 }` | des nombres |
-| `{ x: [0, 0.7, 4.5] }` | un nombre qui tremble : `[milieu, amplitude, fois par seconde, décalage]` |
+| `{ x: [0, 0.7, 4.5] }` | un nombre qui tremble : `[milieu, amplitude, fois par seconde, décalage]`. Il part toujours du milieu |
 | `{ yeux: { pop: 3 }, d: { turn: 0.5 } }` | des nombres d'un œil, de la bouche, d'une main |
 | `'yeux:repos'`, `'mains:repos'` | cette partie seule revient au repos |
 | `{ elan: 0.12, … }` | juste avant ce moment, il part un peu dans l'autre sens |
@@ -89,6 +90,8 @@ Ils sont dans [`poses.js`](poses.js) ; en ajouter un, c'est ajouter une ligne. U
 
 **Les ressorts** : `~normal` · `~sec` (très vif, presque sans rebond : les surprises) · `~vif` · `~mou` · `~elastique` (rebondit longtemps) · `~lourd` (lent, sans rebond : l'effort) · `~clac` (quasi immédiat)
 
+Ils agissent sur son corps seulement. Ses mains, ses yeux, sa bouche et la caméra ont leur propre ressort. Une main dépasse son but d'un quart du chemin : pour un long trajet, vise d'abord 80 % du chemin, puis l'arrivée 0,3 s plus tard.
+
 ### Les nombres
 
 Tous valent 0 au repos, sauf indication. Les angles sont en radians (0,5 ≈ 30°), les longueurs en unités : Pixel fait 31 unités de haut, le sol est à 7 unités sous lui.
@@ -99,15 +102,15 @@ Tous valent 0 au repos, sauf indication. Les angles sont en radians (0,5 ≈ 30�
 | `squash` | étiré (+) ou écrasé (−), son volume ne change pas | −0,6 à 0,6 |
 | `wide`, `size` (1) | plus large ; plus grand ou plus petit | 0,5 ; 0,3 à 1,3 |
 | `pied` | 1 : il s'écrase depuis le bas, et non depuis le milieu | 0 ou 1 |
-| `yaw` | il se tourne. Au repos il est un peu de côté : `0.436` le met face à nous | −1 à 3,4 |
-| `pitch`, `roll` | il bascule vers nous ; il roule sur le côté | ±0,6 |
+| `yaw` | il se tourne. Au repos il est un peu de côté : `0.436` le met face à nous, `-1.135` et `2.007` exactement de profil | −1,2 à 3,4 |
+| `pitch`, `roll` | il bascule vers nous ; il roule sur le côté. `pitch: -1.42` : couché par terre. La tête en bas : `roule: 1` avec `roll: -Math.PI`, puis `roll: 0` pour revenir | ±0,6 |
 | `lean`, `bow`, `twist` | il se penche à droite, en avant, se tord | ±0,5 |
 | `tip`, `nod` | le haut de sa tête : à droite, en avant | ±0,5 |
 | `sway`, `swish`, `flare` | sa jupe : à droite, en avant, ouverte (+) ou fermée (−) | ±0,5 |
 | `lobeg`, `lobec`, `lobed` | un pan de sa jupe : plus long (+) ou relevé (−) | ±4 |
 | `curl`, `meche`, `prop` | sa mèche : relevée (+), plus longue (1 : le double), qui tourne comme une hélice | ±1 ; 1,5 |
 | `tirex`, `tirey` | le bout de sa mèche, tiré | ±8 |
-| `chest`, `belly` | son torse, son ventre : gonflé (1 : très gros) ou creusé (−) | −1 à 1,4 |
+| `chest`, `belly` | son torse, son ventre : gonflé (1 : très gros) ou creusé (−). Le torse le plus fier : `chest: 2, belly: -3, round: 0.5` | −1 à 2 |
 | `cheeks`, `round`, `waist` | les joues gonflées ; tout rond comme un ballon ; la taille serrée | 1 ; 1,2 ; 0,8 |
 | `head`, `neck`, `long`, `pend` | grosse tête ; le cou s'allonge ; le tronc s'allonge vers le haut ; vers le bas | 0,6 ; 8 ; 8 ; 5 |
 | `jaw` | sa mâchoire tombe | 0,8 |
@@ -116,13 +119,13 @@ Tous valent 0 au repos, sauf indication. Les angles sont en radians (0,5 ≈ 30�
 | `flood` avec `teinte: 'rouge'` | une couleur monte en lui (1 : jusqu'en haut) : `rouge`, `rose`, `bleu`, `or`, `pale`, `lime`, `nuit` | 0 à 1 |
 | `flow` (1) | la chute de ses cubes : 0 ils restent suspendus, négatif ils remontent en lui | −8 à 4 |
 | `course` | ses cubes tournent sous lui comme des jambes qui courent | 0 à 1 |
-| `lookX`, `lookY` | où il regarde : à droite (+), en bas (+) | ±1 |
-| `rougir` | ses joues rosissent | 0 à 1 |
-| `open` | paupières | n'y touche pas : `yeux:fermes` |
+| `lookX`, `lookY` | où il regarde : à droite (+), en bas (+). C'est discret : tourne aussi son corps | ±1,6 |
+| `rougir` | ses joues rosissent. `cheek: 0` les efface | 0 à 1 |
+| `open` | paupières. Il cligne tout seul, sauf quand l'animation se sert de ses yeux | n'y touche pas : `yeux:fermes` |
 | `zoom` (1), `shake`, `camx`, `camy` | la caméra. `shake` : un choc, 0,2 à 0,6, jamais plus d'un quart de seconde | 0,8 à 1,3 |
 | `ombre` (1) | son ombre au sol | 0 à 1,5 |
 
-**Un œil** (`yeux`, `oeilg`, `oeild`) : `w`, `h` (taille), `pop` (jaillit, 9 : très loin), `ang` (+ fâché, − triste), `squint` (plissé), `dx`, `dy` (déplacé), `bx`, `by` (l'œil sorti se tord), `roll`, `sign` (`coeur`, `etoile`, `croix`, `spirale`), `colour` (`rose`, `or`, `rouge`, `bleu`, `eteint`), `garde` (1 : il garde sa taille quand tout le corps s'écrase).
+**Un œil** (`yeux`, `oeilg`, `oeild`) : `w`, `h` (taille), `pop` (jaillit, 9 : très loin), `ang` (+ fâché, − triste), `squint` (plissé), `dx`, `dy` (déplacé ; `dx` va vers l'extérieur, donc en sens contraire pour chaque œil), `bx`, `by` (l'œil sorti se tord), `roll`, `sign` (`coeur`, `etoile`, `croix`, `spirale`), `colour` (`rose`, `or`, `rouge`, `bleu`, `eteint`), `garde` (1 : il garde sa taille quand tout le corps s'écrase).
 
 **La bouche** : `w` (demi-largeur), `up`, `down` (ouverture), `smile` (+ sourire, − moue), `n` (2 rond, 6 carré), `teeth` (1 : en haut, 2 : les deux rangées), `tongue` (plus de 1,4 : elle pend), `wag` (elle se balance), `wave` (elle tremble), `x`, `y`.
 
@@ -130,22 +133,24 @@ Tous valent 0 au repos, sauf indication. Les angles sont en radians (0,5 ≈ 30�
 
 | Écriture | Sens |
 | --- | --- |
-| `at: [écart, hauteur, devant]` | par rapport à son axe. Elle suit tous ses mouvements |
+| `at: [écart, hauteur, devant]` | par rapport à son axe. Elle suit tous ses mouvements, un dixième de seconde plus tard |
 | `de: [écart, hauteur, devant]` | à partir de sa place au repos |
-| `la: [x, y, devant]` | à un endroit fixe de l'image, même s'il bouge ou s'en va |
+| `la: [x, y, devant]` | à un endroit fixe de l'image, même s'il bouge ou s'en va. Pour les deux mains, écris `bords(x, y, { … })` : chacune de son côté |
 | `vers`, `palm` | où pointent les doigts, où regarde la paume : `haut`, `bas`, `dehors`, `dedans`, `avant`, `arriere`, ou trois nombres pour une direction entre deux : `[-1, 0.5, 0.2]` (dehors, haut, avant) |
-| `doigts: 'poing'` | les doigts, avec leur nom |
+| `doigts: 'poing'` | les doigts, avec leur nom. Ce qui est écrit à côté (`len`, `curl`, `ang`) l'emporte |
 | `turn` | elle pivote : `[0, 0.5, 2.4]` fait coucou |
-| `size` (1) | grosse main : 1,4 pour un pouce qui compte |
+| `size` (1) | grosse main : 1,4 pour un pouce qui compte. Un pouce levé demande `vers: 'dehors'` |
 | `out`, `up`, `front`, `curl`, `len`, `ang` | un seul de ces nombres (un tremblement, un doigt) |
 
-**Ce qui arrive une seule fois** : `jolt: [vx, vy]` (une secousse, 30 à 100) · `air: 1` (il saute : à l'atterrissage il s'aplatit) · `tour: 1` (un tour sur lui-même, −1 dans l'autre sens) · `roule: 1` (une roulade) · `pousse: { chest: 4 }` (un coup dans un ressort) · `coupe: { x: -30 }` (il y est aussitôt, sans trajet ; `mains: 1` : ses mains aussi) · `minois: ['fier', 1.9]` (le visage en pixels d'une humeur, pendant ce temps)
+**Ce qui arrive une seule fois** : `jolt: [vx, vy]` (une secousse, 30 à 100) · `air: 1` (il saute : à l'atterrissage il s'aplatit) · `tour: 1` (un tour sur lui-même, −1 dans l'autre sens) · `roule: 1` (une roulade) · `pousse: { chest: 4 }` (un coup dans un ressort) · `coupe: { x: -30 }` (il y est aussitôt, sans trajet ; s'il doit y rester, écris aussi `x: -30` ; `mains: 1` : ses mains aussi) · `minois: ['fier', 1.9]` (le visage en pixels d'une humeur, pendant ce temps)
 
-**Ce qui dure sans ressort** : `pas: 1` (il marche) · `allure: 6.5` (vitesse de `x`) · `raide: 1` (il ne respire plus, ne cligne plus) · `gel: 1` (tout s'arrête net) · `corps: 0` (on ne voit que son visage et ses mains) · `tient: 'd'` (cette main tient le bout de sa mèche) · `ecrit: 'HA'`, `encre: 'rose'` (ce qui est gravé sur les cubes qui tombent, et leur couleur)
+**Ce qui dure sans ressort** : `pas: 1` (il marche) · `allure: 6.5` (vitesse de `x`) · `raide: 1` (il ne respire plus, ne cligne plus ; sa jupe suit quand même s'il se déplace) · `gel: 1` (tout s'arrête net) · `corps: 0` (on ne voit que son visage et ses mains) · `tient: 'd'` (cette main tient le bout de sa mèche) · `ecrit: 'HA'`, `encre: 'rose'` (ce qui est gravé sur les cubes qui tombent, et leur couleur)
 
 ### Les effets
 
-Ils sont dans [`effets.js`](effets.js), avec leurs réglages. Tout est fait de cubes, il n'y a rien d'autre : ni fumée, ni bulle.
+Ils sont dans [`effets.js`](effets.js), avec leurs réglages ; un effet qui ne sert qu'à une animation reste dans son fichier (`P3.effets({ … })`). Tout est fait de cubes, il n'y a rien d'autre : ni fumée, ni bulle. Pas plus de 60 cubes à la fois.
+
+Les bords de l'image sont dans `P.frameBox` (`x0`, `x1`, `y0`, `y1`), ceux du vieil écran dans `P.ecran` (`left`, `right`, `low`, `high`) : ils changent avec la taille de la page, donc demande-les plutôt que de les écrire.
 
 ![Les effets](images/effets.jpg)
 
@@ -166,6 +171,8 @@ Ils sont dans [`effets.js`](effets.js), avec leurs réglages. Tout est fait de c
 ## Le vieil écran
 
 C'est le même personnage : les mêmes ressorts, les mêmes animations, les mêmes mots. [`ecran.js`](ecran.js) traduit chaque nombre en pixels entiers, en quatre verts. Une animation écrite pour la 3D marche donc aussi dans l'écran.
+
+Là, il n'y a qu'une douzaine d'images par seconde : une pose doit durer au moins 0,15 s pour être vue, et après un grand tour il faut attendre 0,25 s avant de changer de ressort.
 
 Le passage est dans `animations.js` : `entre` (il galère, puis il passe) et `sort`. Le nombre `ecran` dit jusqu'où il est entré, `brouille` à quel point l'image bugue, et `monde: '2d'` ou `'3d'` où il vit désormais.
 
@@ -190,7 +197,8 @@ chromium --kiosk --noerrdialogs "http://localhost:8000/?seul=1"
 
 | Fichier | Contenu |
 | --- | --- |
-| `animations.js` | **ce qu'il sait faire**, et ses humeurs |
+| `animations/` | **ce qu'il sait faire**, un fichier par groupe |
+| `animations.js` | son entrée dans l'écran, sa sortie, ses humeurs, et ce qui sert à toutes les animations |
 | `poses.js` | les mots : corps, yeux, bouche, doigts, places des mains, ressorts |
 | `effets.js` | les effets en cubes |
 | `langage.js` | lit une animation et la vérifie |
