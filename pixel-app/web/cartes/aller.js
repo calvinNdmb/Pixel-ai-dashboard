@@ -77,17 +77,23 @@ function direEcran(ecran) {
 Pont.ecoute(['screen'], (S, avant) => {
   dits = dits.filter(d => Date.now() - d.t < 4000); const i = dits.findIndex(d => d.v === S.screen); if (i >= 0) { dits.splice(0, i + 1); return; }
   const v = ECRAN_DE[S.screen], la = $('.ecran.on:not(#alerte)')?.id; if (Pont.ici !== 'pi' || !avant.server_now || !v || enVol || la === 'reveil' || la === v || (v === 'accueil' && (la === 'table' || la === 'parler'))) return;
-  if (la === 'nuit' && exoNeuf(S, avant)) return; Kit.aller(v);      // un exo fait sur le téléphone, au lit, ne rallume pas la chambre
+  if ((exoNeuf(S, avant) || jeuNeuf(S, avant)) && !demandeIci()) return; Kit.aller(v);      // un exo ou un jeu commencé sur un téléphone : le Pi garde son écran (et la chambre reste dans le noir)
 });
-/* un exo ou un jeu demandé autrement qu'au doigt (la voix, un mot tapé, Claude, un exo photographié) : son écran s'ouvre. Écouté après « screen », que le serveur change en même temps */
+/* un exo ou un jeu demandé autrement qu'au doigt (la voix, un mot tapé, Claude) : son écran s'ouvre, là où on l'a demandé. Écouté après « screen », que le serveur change en même temps */
+const demandeIci = () => performance.now() - Pont.demande < 60000;
+if (Pont.ici === 'pi') Pont.ecoute(['voix'], (S, avant) => { if (avant.server_now && (S.voix.on || S.voix.last?.id !== avant.voix?.last?.id)) Pont.demande = performance.now(); });      // son micro, même sans toucher l'écran
 const exoNeuf = (S, avant) => { const c = S.exos?.cur; return !!c && c.etat === 'question' && (c.i || 1) === 1 && c.id !== avant.exos?.cur?.id; };
-const peutOuvrir = (avant, ecran) => { const la = $('.ecran.on:not(#alerte)')?.id; return !!avant.server_now && !alerte.classList.contains('on') && ![ecran, 'nuit', 'reveil'].includes(la) && !window.Ancien?.ouvert && (Pont.ici === 'pi' || Pont.ici === 'local' || la === 'parler'); };
+const jeuNeuf = (S, avant) => { const p = S.habitudes?.partie; return !!p && p.etat === 'joue' && p.id !== avant.habitudes?.partie?.id; };
+const peutOuvrir = avant => { const la = $('.ecran.on:not(#alerte)'); return !!avant.server_now && !!la && !alerte.classList.contains('on') && !['nuit', 'reveil'].includes(la.id) && !(la.id === 'jeux' && la.dataset.jeu) && !window.Ancien?.ouvert; };      // une partie en cours n'est jamais coupée
 const ouvrirNet = ecran => { vols++; enVol = false; $$('.vol').forEach(v => v.remove()); Kit.aller(ecran); };
-Pont.ecoute(['exos'], (S, avant) => { if (exoNeuf(S, avant) && performance.now() - ex.lance > 4000 && peutOuvrir(avant, 'exo')) ouvrirNet('exo'); });      // demandé ici puis quitté aussitôt : il ne se rouvre pas
+Pont.ecoute(['exos'], (S, avant) => {
+  if (!exoNeuf(S, avant) || !peutOuvrir(avant) || $('#exo').classList.contains('on') || performance.now() - ex.lance < 4000) return;      // lance : demandé ici puis quitté aussitôt, il ne se rouvre pas
+  if (demandeIci() || (Pont.ici === 'pi' && etat === 'accueil' && table.classList.contains('on'))) ouvrirNet('exo');      // le Pi à l'accueil montre aussi celui d'un téléphone (un exercice photographié…)
+});
 const JEU_ICI = { cache: 'cache', pfc: 'chifoumi', etoiles: 'etoiles', simon: 'simon' };
 Pont.ecoute(['habitudes'], (S, avant) => {      // « on joue ? » : le jeu d'ici remplace celui du serveur, que seule l'ancienne page montrait
-  const p = S.habitudes?.partie; if (!p || p.etat !== 'joue' || p.id === avant.habitudes?.partie?.id || !['commande', 'claude'].includes(p.par) || !peutOuvrir(avant)) return;
-  Pont.agir('habitudes.stop'); ouvrirNet('jeux'); modules.jeux?.lancer?.(JEU_ICI[p.jeu]);
+  if (!jeuNeuf(S, avant) || !demandeIci() || !['commande', 'claude'].includes(S.habitudes.partie.par) || !peutOuvrir(avant)) return;
+  const jeu = JEU_ICI[S.habitudes.partie.jeu]; Pont.agir('habitudes.stop'); ouvrirNet('jeux'); modules.jeux?.lancer?.(jeu);
 });
 /* une animation demandée à Pixel : la sienne en 3D si elle existe sous ce nom, sinon une voisine */
 const VOISINES = { succes: 'succes', bravo: 'fier', fier: 'fier', confus: 'confus', surpris: 'surpris', notification: 'notification', amoureux: 'amoureux', rire: 'rire', danse: 'danse', sommeil: 'lumieres-baille', 'petit-creux': 'petit-creux', reveil: 'bonjour', salut: 'salut' };

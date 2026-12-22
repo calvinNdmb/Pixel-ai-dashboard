@@ -62,7 +62,9 @@ window.Pont = (() => {
 
   const P = {
     ici, pret, app, refus: false, get S() { return S; }, get enLigne() { return enLigne; }, get code() { return code; },
-    agir(action, args = {}) { if (!prise || prise.readyState !== 1) return false; prise.send(JSON.stringify({ action, args })); return true; },
+    /** Quand on a parlé ou écrit à Pixel sur cet écran (performance.now()) : ce qu'il lance juste après est pour ici (aller.js). */
+    demande: -1e9,
+    agir(action, args = {}) { if (!prise || prise.readyState !== 1) return false; if (action === 'cmd' || action === 'voix.start') P.demande = performance.now(); prise.send(JSON.stringify({ action, args })); return true; },
     ecoute(cles, fn) { const o = { cles: [].concat(cles), fn }; for (const k of o.cles) if (!(k in textes)) textes[k] = JSON.stringify(S[k]); oreilles.add(o); return () => oreilles.delete(o); },
     /** L'heure du serveur, en ms : les fins de minuteur sont écrites avec elle. */
     maintenant: () => Date.now() + decalage,
