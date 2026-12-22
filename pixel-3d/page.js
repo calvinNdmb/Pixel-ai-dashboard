@@ -21,7 +21,7 @@ try {
   pixel = new window.P3.Pixel($('#scene'), {
     ecran: $('#ecran'), veille: number('veille'), eco: options.has('eco') ? options.get('eco') !== '0' : undefined,
     onplay: (name) => $$('[data-geste]').forEach((b) => b.classList.toggle('joue', b.dataset.geste === name)),
-    onworld: (world) => { body.classList.toggle('dedans', world === '2d'); $('#aide').textContent = HELP[world]; $('#a-entre').textContent = DOOR[world]; },
+    onworld: (world) => { body.classList.toggle('dedans', world === '2d'); $('#aide').textContent = HELP[world]; $('#a-entre').textContent = DOOR[world]; $('h1').textContent = 'PIXEL EN ' + world.toUpperCase(); },
   });
 } catch (e) { fail('Pixel n’a pas pu démarrer sur cet appareil : ' + e.message); throw e; }
 window.pixel = pixel;
