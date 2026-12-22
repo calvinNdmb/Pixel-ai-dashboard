@@ -28,7 +28,7 @@ for (const id in window.Ecrans) {
     themes: Object.keys(Themes.THEMES), tuileTheme: (n, v) => couleurs(n, v), boutique: (boite, v) => ouvrirBoutique(boite, v), fermerBoutique: () => rendre(), son, gagner, lot, sous,
     /* nuit et réveil : l'heure, le réveil, et l'écran qui se ferme comme des paupières */
     moment: { get nom() { return moment; }, get heure() { return heureIci(); }, tranche: 0, changer: m => changerMoment(m) }, reveil, enMin, enHeure, paupieres: fn => paupieres(fn),
-    reveiller: () => { premiere = true; Kit.aller('accueil'); }, annoncer: (texte, ms) => annoncer(texte, ms), ouvrirEcran: (id, el) => ouvrirEcran(id, el),
+    reveiller: () => { premiere = true; Kit.aller('accueil'); }, annoncer: (texte, ms) => annoncer(texte, ms), ouvrirEcran: (id, el) => ouvrirEcran(id, el), clavier: ecran => direCarte(ecran),
     icone: (nom, t) => iconeDe(id, nom, t), plat, couleur: () => COUL(id), ombre: ombre(id),
     chaque: (ms, fn) => { const n = setInterval(fn, ms); attentes.push(n); return n; },
     pixel: (el, opt = {}) => troisD.poser(el, { ombre: ombre(id), ...opt }), animations: a => troisD.animations(a), humeurs: h => troisD.humeurs(h),
@@ -53,11 +53,11 @@ $('.dessin', roue).append(dessin(ROUE, 96)); roue.onclick = () => { if (etat !==
 const ciel = document.createElement('div'); ciel.className = 'carte'; ciel.dataset.coul = 'meteo'; ciel.hidden = true; ciel.innerHTML = '<span class="face seul"><span class="dessin"></span></span>'; table.append(ciel);
 const carteDe = id => id === 'reglages' ? roue : id === 'meteo' ? ciel : cartes[P.findIndex(p => p.id === id)];
 
-/* bus, Pixel, paquet, roue (les réglages) : [x, y, échelle] ; pixel : [gauche, haut, largeur] (la hauteur suit) ; menu : [x, y, devant, derrière, écart, suite] */
+/* bus, Pixel, sa main de cartes, roue (les réglages) : [x, y, échelle] ; pixel : [gauche, haut, largeur] (la hauteur suit) ; menu : [x, y, devant, derrière, écart, suite] */
 const PLACE = {
-  pi:     { bus: [664, 176, 1], pixel: [130, 4, 380], main: [316, 344, .44], paquet: [210, 412], bulle: [328, 20], menu: [400, 270, 1.28, .84, 222, 176], mbulle: [400, 20], roue: [733, 78, .36] },
-  couche: { bus: [775, 156, .94], pixel: [268, -8, 340], main: [434, 298, .4], paquet: [328, 347], bulle: [446, 10], menu: [445, 236, 1.12, .76, 204, 160], mbulle: [445, 12], roue: [840, 60, .32] },
-  debout: { bus: [306, 146, .82], pixel: [4, 226, 403], main: [201, 592, .48], paquet: [100, 800], bulle: [205, 268], menu: [205, 312, 1.44, .74, 102, 230], mbulle: [205, 30], roue: [357, 62, .32] },
+  pi:     { bus: [664, 176, 1], pixel: [130, 4, 380], main: [316, 376, .54], bulle: [328, 20], menu: [400, 270, 1.28, .84, 222, 176], mbulle: [400, 20], roue: [733, 78, .36] },
+  couche: { bus: [775, 156, .94], pixel: [268, -8, 340], main: [434, 322, .47], bulle: [446, 10], menu: [445, 236, 1.12, .76, 204, 160], mbulle: [445, 12], roue: [840, 60, .32] },
+  debout: { bus: [306, 146, .82], pixel: [4, 262, 403], main: [205, 676, .53], bulle: [205, 300], menu: [205, 312, 1.44, .74, 102, 230], mbulle: [205, 30], roue: [357, 62, .32] },
 };
 /* le menu tourne en rond : de combien une carte est à droite (ou à gauche) de celle du milieu */
 const ecart = i => { const d = (((i - pos) % N) + N) % N; return d > N / 2 ? d - N : d; };
@@ -67,7 +67,7 @@ function placer() {
   cartes.forEach((c, i) => {
     let x, y, r, s, z, o = 1, t = 0, saute = false;
     if (!menu) {                                        // un petit éventail dans ses mains
-      const k = mod(i - haut), d = k - (N - 1) / 2, a = d * 10 * Math.PI / 180, [mx, my, ms] = L.main, R = 330 * ms;      // la carte utile est sur le dessus
+      const k = mod(i - haut), d = k - (N - 1) / 2, a = d * 10 * Math.PI / 180, [mx, my, ms] = L.main, R = 380 * ms;      // la carte utile est sur le dessus
       s = ms; x = mx + dx + R * Math.sin(a); y = my + R * (1 - Math.cos(a)); r = d * 10; z = 20 - k; c.classList.toggle('dessus', !k); c.dataset.d = '';
       c.style.transitionDelay = (N - 1 - k) * 20 + 'ms';
     } else {
@@ -82,16 +82,14 @@ function placer() {
     $('.voile', c).style.opacity = menu ? (1 - t) * .3 : 0; $('.loge', c).style.opacity = Kit.clamp(t * 2 - 1, 0, 1); $('.info', c).style.opacity = menu ? t : 0;
     if (saute) { void c.offsetWidth; c.style.transition = ''; }
     c.classList.toggle('tenue', menu && i === mod(Math.round(pos)));
-    c.tabIndex = menu ? 0 : -1; Object.assign(c.dataset, { s, r, x, y });
+    Object.assign(c.dataset, { s, r, x, y });
   });
-  const paquet = $('.paquet');
   const [bx, by, bs] = L.bus;
   bus.style.transform = menu ? `translate(${innerWidth + 100}px,${by - 140}px) rotate(14deg) scale(${bs})` : `translate(${bx - 100}px,${by - 140}px) scale(${bs})`;
   Object.assign(bus.dataset, { x: bx, y: by, s: bs, r: 0 });
   const [rx, ry, rs] = L.roue; roue.style.transform = `translate(${rx - 100}px,${(menu ? ry : -120) - 140}px) rotate(6deg) scale(${rs})`; Object.assign(roue.dataset, { x: rx, y: ry, s: rs, r: 6 });
   roue.style.opacity = menu ? 1 : 0; roue.style.visibility = menu ? '' : 'hidden'; roue.tabIndex = menu ? 0 : -1;
-  bus.style.opacity = menu || sansBus ? 0 : 1; bus.style.visibility = menu || sansBus ? 'hidden' : ''; paquet.style.opacity = menu ? 0 : 1; paquet.style.visibility = menu ? 'hidden' : '';
-  paquet.style.left = L.paquet[0] + dx + 'px'; paquet.style.top = L.paquet[1] + 'px'; paquet.style.transform = menu ? 'translateY(130px)' : '';
+  bus.style.opacity = menu || sansBus ? 0 : 1; bus.style.visibility = menu || sansBus ? 'hidden' : '';
   const v = $('#table .visage'), [vx, vy, vw] = L.pixel;
   Object.assign(v.style, { left: vx + dx + 'px', top: vy + 'px', width: vw + 'px', height: vw * 1.25 + 'px', opacity: menu ? 0 : 1, transform: menu ? 'translateY(60px) scale(.8)' : '', pointerEvents: menu ? 'none' : '' }); v.tabIndex = menu ? -1 : 0;
   if (!menu) { const q = $('.temps').getBoundingClientRect(); if (q.width) Object.assign(ciel.dataset, { x: q.left + q.width / 2 - Cadre.x, y: q.top + q.height / 2 - Cadre.y, s: .3, r: 0 }); }
@@ -162,12 +160,14 @@ bus.onclick = () => {
   setTimeout(() => bus.classList.toggle('vu'), Kit.calme ? 0 : 150);
   if (!bus.classList.contains('vu')) visages.table.joue('surpris');
 };
-function ouvrirMenu() { stop(); cacherMatin(); taire('table'); etat = 'menu'; pos = utile(); placer(); Kit.ici('menu'); dessins(-1); animerDevant(420); }
-$('.paquet').onclick = ouvrirMenu;
+/** Toutes ses cartes, étalées. i : celle qui passe devant (sinon, la carte utile). */
+function ouvrirMenu(i = utile()) { stop(); cacherMatin(); taire('table'); etat = 'menu'; pos = i; placer(); Kit.ici('menu'); dessins(-1); animerDevant(420); }
+/** Une carte touchée dans sa main : celle du dessus, dont on voit le dessin, s'ouvre ; une autre passe devant, toutes étalées. */
+function piocher(i) { if (i < 0 || enVol) return; if (i !== utile()) return ouvrirMenu(i); cacherMatin(); taire('table'); ouvrirEcran(P[i].id, cartes[i]); }
 
 /* le doigt sur la main */
 let geste = null;
-table.addEventListener('pointerdown', e => { if (e.target.closest('.retour,.bus,.roue,.haut,.matin,.paquet,.visage')) return; geste = { x: e.clientX, y: e.clientY, p: pos, c: e.target.closest('.carte'), bouge: false }; });
+table.addEventListener('pointerdown', e => { if (e.target.closest('.retour,.bus,.roue,.haut,.matin,.visage')) return; geste = { x: e.clientX, y: e.clientY, p: pos, c: e.target.closest('.carte'), bouge: false }; });
 addEventListener('pointermove', e => {
   if (!geste) return; const dx = e.clientX - geste.x, dy = e.clientY - geste.y;
   if (!geste.bouge && Math.hypot(dx, dy) > 10) { geste.bouge = true; if (etat === 'menu') { clearTimeout(mimer); table.classList.add('glisse'); taire('table'); } }
@@ -179,18 +179,18 @@ function lacher(e) {
   if (!geste) return; const g = geste; geste = null; table.classList.remove('glisse');
   if (g.bouge) { if (etat === 'menu') { pos = Math.round(pos); placer(); animerDevant(260); } return; }
   if (!g.c || e.type === 'pointercancel') return;
-  if (etat === 'accueil') { ouvrirMenu(); return; }
+  if (etat === 'accueil') { piocher(cartes.indexOf(g.c)); return; }
   toucher(cartes.indexOf(g.c));
 }
 addEventListener('pointerup', lacher); addEventListener('pointercancel', lacher);
-cartes.forEach((c, i) => c.addEventListener('click', e => { if (e.detail === 0) etat === 'menu' ? toucher(i) : ouvrirMenu(); }));
+cartes.forEach((c, i) => c.addEventListener('click', e => { if (e.detail === 0) etat === 'menu' ? toucher(i) : piocher(i); }));
 function toucher(i) {
   if (i < 0) return; const porte = P[i], c = cartes[i], d = Math.round(ecart(i)), autre = d !== 0; pos = Math.round(pos + d); stop(); taire('table'); placer();
   apres(autre ? 380 : 0, () => ouvrirEcran(porte.id, c));
 }
 
 /* ---------- la signature : la carte se retourne et sa couleur remplit l'écran ---------- */
-let garde = 2;
+let garde = 2, dOu = 'accueil';      // dOu : d'où l'écran a été ouvert (l'accueil ou le menu), là où Retour ramène
 function fabriquerVol(g, coul, face) {
   const vol = document.createElement('div'); vol.className = 'vol'; const piv = document.createElement('div'); piv.className = 'pivot'; piv.dataset.coul = face.closest('[data-coul]').dataset.coul;
   const gx = g.x + Cadre.x, gy = g.y + Cadre.y; piv.style.left = gx - 100 + 'px'; piv.style.top = gy - 140 + 'px';      // le vol couvre tout l'écran, bordure comprise
@@ -210,7 +210,7 @@ function envoler(g, coul, face, el, puis) {
   };
 }
 function ouvrirEcran(ecran, el) {
-  if (enVol) return; stop(); if (Kit.calme) { Kit.aller(ecran); return; }
+  if (enVol) return; stop(); dOu = table.classList.contains('on') ? etat : 'accueil'; if (Kit.calme) { Kit.aller(ecran); return; }
   const carte = el.classList.contains('carte'), face = $('.face', carteDe(ecran));
   garde = Math.round(pos); const r = el.getBoundingClientRect(), g = carte ? lireGeo(el) : { x: r.left + r.width / 2 - Cadre.x, y: r.top + r.height / 2 - Cadre.y, s: .5, r: 0 };
   envoler(g, COUL(ecran), face, el, () => Kit.aller(ecran));
@@ -227,7 +227,7 @@ function replier(coul, avant, cible) {
   };
 }
 function revenir(ecran) {
-  if (enVol) return; stop(); const ou = ecran === 'meteo' ? 'accueil' : 'menu', i = P.findIndex(p => p.id === ecran), la = i < 0 ? garde : i;      // la météo rentre à l'accueil ; des réglages, on revient à la carte qu'on tenait
+  if (enVol) return; stop(); const ou = dOu, i = P.findIndex(p => p.id === ecran), la = i < 0 ? garde : i;      // des réglages, on revient à la carte qu'on tenait
   if (Kit.calme) { Kit.aller(ou); pos = la; placer(); return; }
   replier(COUL(ecran), () => { Kit.aller(ou); pos = la; placer(); }, () => carteDe(ecran));
 }

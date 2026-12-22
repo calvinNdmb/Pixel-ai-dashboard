@@ -18,11 +18,13 @@ L'écran du Pi, le téléphone et l'appli Android s'ouvrent sur **« Cartes »**
 | **Lumières** | Toucher une pièce l'allume, glisser règle sa lumière ; les ambiances de ton pont Hue |
 | **Minuteur** | Il continue quand on quitte l'écran, et se voit pareil au téléphone |
 
+**Pour les ouvrir**, touche-les dans sa main : la carte du dessus s'ouvre, une autre passe devant, avec toutes les cartes étalées. **Retour** ramène là d'où tu viens.
+
 La roue en haut du menu ouvre **Réglages** : lumière, son, six thèmes de couleurs, Wi-Fi, le QR code du téléphone, éteindre. Toucher la météo de l'accueil montre les prochaines heures et les 4 jours.
 
 - **Au bon moment.** La carte du dessus change avec l'heure : École le matin, Exos l'après-midi, Lumières le soir. Dix minutes avant ton bus, Pixel prend tout l'écran. Le soir, il s'endort et l'écran baisse ; le matin, on arrête le réveil en lui tapant dans la main.
 - **Ses pièces** achètent des skins (60 à 100), des habits (40 à 300) et des thèmes (120 à 200). Les exos, les repas, les jeux, le minuteur et le cadeau du jour en rapportent. Le Pi les garde dans `boutique.json` et `cartes.json`, et tous les appareils se suivent.
-- **Le Stream Deck** marche comme avant : ses touches changent d'écran et suivent celui qu'on ouvre au doigt.
+- **Son clavier** (le Stream Deck) a une touche par carte, et une touche **Veille** : voir [Le Stream Deck](#le-stream-deck).
 - **Une photo, une vidéo, un écran partagé ou Codex** s'affichent toujours, avec l'interface d'avant, qui se referme quand c'est fini.
 - **Sur un Pi 4**, la page n'attend rien d'Internet et rien ne se compile. Seules les propriétés que la puce graphique anime bougent. Pixel se dessine moins souvent quand il est calme, et `web/cartes/allure.js` allège son dessin si le Pi peine : ajoute `&allure=1` à l'adresse pour voir ce qu'il mesure.
 
@@ -41,7 +43,7 @@ La roue en haut du menu ouvre **Réglages** : lumière, son, six thèmes de coul
 | **Agenda** | Aujourd'hui et demain, depuis Google Agenda (donc aussi l'agenda Samsung relié à ton compte Google), iCloud, Outlook… ou un fichier .ics importé. Plusieurs agendas à la fois. |
 | **Système** | Température, processeur, mémoire, Wi-Fi (son réseau ; touche la ligne pour en changer, voir « Le Wi-Fi ») et luminosité de l'écran. |
 | **Réglages** | Un QR code pour ouvrir l'appli sur ton téléphone, l'association du pont Hue et l'état de chaque service. |
-| **Veille** | Un champ d'étoiles avec Pixel qui dort. Les touches du Stream Deck baissent leur lumière. |
+| **Veille** | Un champ d'étoiles avec Pixel qui dort. Le Stream Deck s'éteint, et n'importe quelle touche réveille Pixel. |
 
 ## Les thèmes
 
@@ -292,6 +294,16 @@ Ce que tu tapes est d'abord lu comme une commande. Si ce n'en est pas une, ça p
 | n'importe quoi d'autre | c'est envoyé à Claude, par exemple « baisse un peu les lumières, je regarde un film » |
 
 ## Le Stream Deck
+
+C'est le clavier de Pixel. Avec « Cartes » :
+
+- **Rangées 1 et 2 :** l'accueil et ses neuf cartes, avec leurs dessins et leurs couleurs, dans le thème choisi. La carte ouverte a un cadre.
+- **Rangée 3 :** quatre actions sur la carte ouverte (*Danse* ou *Câlin* à l'accueil, *Tout éteindre* sur Lumières, *+5 min* sur Minuteur, *Micro* sur Parler…), puis **Veille**, toujours en bas à droite.
+- **En veille, il s'éteint complètement.** C'est pareil avec **Écran noir** et quand Pixel s'endort tout seul le soir. N'importe quelle touche réveille Pixel, sans rien ouvrir d'autre. Quand le réveil sonne, ses deux touches se rallument.
+
+Les dessins et les couleurs viennent de `web/cartes` : après un changement de thème ou d'icône, lance `node tools/touches.js`.
+
+Avec l'interface d'avant (`interface = "ancienne"`) :
 
 - **Rangées 1 et 2 :** les 10 écrans.
 - **Rangée 3 (en couleur) :** des actions qui changent selon l'écran. Par exemple : humeurs, *Anim +* et *Humeur +* sur Visage, scènes sur Lumières, *Pause café* sur Minuteur, *Clavier* sur Claude, *Thème −* et *Thème +* sur Réglages.
@@ -1119,6 +1131,7 @@ python3 tests/test_nourrir.py        # son propre serveur de démo sur le port 8
 node tests/test_nourrir.js           # port 8175 (NOURRIR_PORT=… pour un autre) ; --shots DOSSIER pour les captures
 node tests/test_quiz.js              # les quiz sur mesure du Pixel du téléphone (sans Pi), avec une fausse appli
 python3 tests/test_quiz.py           # les quiz sur mesure, le budget, Haiku, les touches du Stream Deck (une fausse API)
+python3 tests/test_touches.py        # une touche par carte, la veille, les six thèmes (un faux Stream Deck ; IMAGE_TOUCHES=fichier.png pour les voir)
 python3 tests/test_boutique.py       # son propre serveur de démo sur le port 8176 (BOUTIQUE_PY_PORT=… pour un autre)
 node tests/test_boutique.js          # port 8177 (BOUTIQUE_PORT=… pour un autre) ; --shots DOSSIER pour les captures
 python3 tests/test_problemes.py      # les problèmes écrits à l'avance par Haiku : les calculs refaits, la réserve (une fausse API)

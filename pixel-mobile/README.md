@@ -1,5 +1,9 @@
 # Pixel pour Android
 
+## Android 1.7.1
+
+Sur l’accueil, le bouton « Mes cartes » disparaît : touche directement les cartes dans la main de Pixel, elles sont plus grandes. Celle du dessus s’ouvre, une autre passe devant avec toutes les cartes étalées.
+
 ## Android 1.7.0
 
 **Mon bus** peut suivre les bus en direct en Île-de-France. Avec une clé gratuite d’Île-de-France Mobilités, l’appli montre les prochains passages à ton arrêt. Sur l’accueil, la carte Bus et son alerte suivent l’heure réelle : elles attendent un bus en retard, et Pixel prévient quand un bus est supprimé. Sans réseau ou sans clé, tes horaires tapés à la main restent.

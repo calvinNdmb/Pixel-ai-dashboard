@@ -21,6 +21,8 @@ Il n'y a rien à compiler. Ce sont des scripts classiques, chargés dans l'ordre
 
 Côté serveur : [`pixel/cartes.py`](../../pixel/cartes.py) garde le thème, le skin, les achats, le bus et l'agenda que le téléphone envoie (`cartes.json`). Les pièces sont dans `boutique.json`.
 
+Son clavier, le Stream Deck : [`pixel/touches.py`](../../pixel/touches.py) donne une touche à chaque carte. La page dit au serveur quelle carte est ouverte (`cartes.ecran`) et ouvre celle qu'une touche demande (`cartes.ouvrir`), les deux dans `aller.js`. Après un changement de couleur ou d'icône : `node tools/touches.js`.
+
 ## Ajouter un écran
 
 Écris `ecrans/nom.js` : `(window.Ecrans ||= {}).nom = T => ({ html, css, entrer(), sortir(), info() })`, charge-le dans `index.html`, donne-lui des couleurs dans `themes.js` et une carte dans `C.portes` (`kit/contenu.js`). `ecrans/minuteur.js` est un bon exemple. Trois tailles à soigner : 800 × 480 (Pi), 891 × 411 et 411 × 891 (téléphone). `cadre.js` les ajuste au vrai écran : un fond qui doit aller jusqu'au bord prend `inset:var(--partout)`, et une place lue avec `getBoundingClientRect()` se compte depuis `Cadre.x` et `Cadre.y`. Tout ce qui se touche fait au moins 48 pixels, et seuls `transform` et `opacity` s'animent.

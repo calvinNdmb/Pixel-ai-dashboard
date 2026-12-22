@@ -8,7 +8,7 @@ function aller(ecran) {
   $$('.ecran').forEach(s => s.classList.toggle('on', s.id === id));
   cartes.forEach(c => c.style.visibility = ''); clearTimeout(mimer); bus.classList.remove('vu'); bus.style.visibility = '';
   if (id === 'table') {
-    etat = ecran === 'menu' ? 'menu' : 'accueil'; pos = utile(); placer();
+    dOu = 'accueil'; etat = ecran === 'menu' ? 'menu' : 'accueil'; pos = utile(); placer();
     devant = -1; dessins(-1); if (etat === 'menu') animerDevant(300); else visages.table.joue(premiere ? 'bonjour' : 'salut'); premiere = false;
     if (moment === 'lever' && etat === 'accueil' && !vuLever) { vuLever = true; apres(Kit.calme ? 0 : 900, () => montrerMatin(5000)); }      // il vient de le réveiller : la date, et par quoi on commence
     if (ecran === 'alerte' && C.bus) apres(Kit.calme ? 0 : 500, sonner);
@@ -72,7 +72,17 @@ Pont.ecoute(['toast'], (S, avant) => { if (avant.server_now && S.toast && S.toas
 /* les touches du Stream Deck, et ce que Pixel décide lui-même (« Montre-moi la météo ») : l'écran du Pi suit */
 const ECRAN_DE = { visage: 'accueil', lumieres: 'lumieres', claude: 'parler', meteo: 'meteo', minuteur: 'minuteur', agenda: 'ecole', systeme: 'reglages', reglages: 'reglages', veille: 'nuit' };
 const ECRAN_A = Object.fromEntries(Object.entries(ECRAN_DE).filter(([s]) => s !== 'systeme').map(([s, e]) => [e, s])); let dits = [];      // ce qu'on vient de dire au serveur : son écho n'est pas une touche
+/* son clavier (le Stream Deck) : une touche par carte. Il lui faut l'écran exact (exos, jeux et Mon Pixel sont tous « visage » pour le serveur), et il s'éteint quand Pixel dort */
+let ditCarte = ''; function direCarte(ecran) { if (Pont.ici === 'pi' && Pont.S.server_now && ecran !== ditCarte && Pont.agir('cartes.ecran', { ecran })) ditCarte = ecran; }
+Pont.liaison(la => { const e = $('.ecran.on:not(#alerte)')?.id; if (la && ditCarte) { ditCarte = ''; direCarte($('.eteint') ? 'noir' : e === 'table' ? etat : e || 'accueil'); } });      // le serveur a redémarré : il ne sait plus
+Pont.ecoute(['cartes'], (S, avant) => {
+  const o = S.cartes.ouvre, la = $('.ecran.on:not(#alerte)')?.id; if (Pont.ici !== 'pi' || !avant.server_now || !o || o.id === avant.cartes?.ouvre?.id || la === 'reveil') return;
+  $('.eteint')?.click(); window.Ancien?.fermer?.(); if (la === o.ecran || (o.ecran === 'accueil' && la === 'table' && etat === 'accueil' && !alerte.classList.contains('on'))) return direEcran(o.ecran);
+  if (la === 'nuit' && o.ecran === 'accueil') premiere = true; if (o.ecran !== 'nuit') return ouvrirNet(o.ecran);
+  vols++; enVol = false; $$('.vol').forEach(v => v.remove()); dormir();
+});
 function direEcran(ecran) {
+  if (ecran !== 'alerte' && ecran !== 'reveil') direCarte(ecran);
   if (Pont.ici !== 'pi' || !Pont.S.server_now || ecran === 'alerte' || ecran === 'reveil') return; const v = ECRAN_A[ecran] || 'visage', avant = dits.length ? dits[dits.length - 1].v : Pont.S.screen;
   if (v !== avant && Pont.agir('screen.show', { screen: v })) dits.push({ v, t: Date.now() });
 }

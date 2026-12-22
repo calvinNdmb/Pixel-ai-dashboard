@@ -4,7 +4,9 @@
 - The coins won at its games today (30 at most; the coins themselves are the shop's, pixel/boutique.py).
 - The bus and the school diary the phone sends (pixel-mobile: busTimes.ts, timetable.ts, homework.ts).
 
-Actions: cartes.regle, cartes.acheter, cartes.jeu, cartes.agenda, cartes.devoir. State: « cartes ». Saved in
+- Which card is on Pixel's screen, and the one his keyboard asks for (pixel/touches.py): never saved.
+
+Actions: cartes.regle, cartes.acheter, cartes.jeu, cartes.agenda, cartes.devoir, cartes.ecran, cartes.ouvrir. State: « cartes ». Saved in
 data_dir/cartes.json. Everything from a page or from the file is checked: a wrong value is dropped, never a crash.
 With --demo, an empty bus or diary shows an example, never saved."""
 import asyncio
@@ -28,6 +30,7 @@ SKIN_DU_THEME = {"prune": "violet", "ocean": "mangue", "poche": "retro", "bonbon
 PLAFOND = 30                    # coins won at the games in a day
 GAIN_MAX = 10                   # … and by one game
 LIGNES, HEURES, TRAJET = 400, 24, 96
+ECRANS = ("accueil", "ecole", "exo", "pixel", "jeux", "parler", "lumieres", "minuteur", "meteo", "reglages", "nuit")   # what a key opens
 _HEURE = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
 _DATE = re.compile(r"20\d\d-\d\d-\d\d")
 _RIEN = object()                # « this key was not sent »
@@ -160,6 +163,7 @@ def ecole_demo(today):
 class Cartes:
     def __init__(self, hub, datadir, now=time.time):
         self.hub, self.now = hub, now
+        self.ecran, self.ouvre = None, None     # the Pi's page says the first (None: not there yet) and follows the second
         self.file = Path(datadir) / "cartes.json"
         d = {}
         try:
@@ -222,7 +226,7 @@ class Cartes:
     def publish(self):
         self.hub.s["cartes"] = {"theme": self.theme, "skin": self.skin, "habit": self.habit, "acquis": list(self.acquis),
                                 "son": self.son, "jeux": {"gagne": self.gagne, "max": PLAFOND, "jour": self.jour}, "bus": self.bus, "ecole": self.ecole,
-                                "coches": dict(self.coches), "maj": self.maj}
+                                "coches": dict(self.coches), "maj": self.maj, "ecran": self.ecran, "ouvre": self.ouvre}
         self.hub.mark()
 
     def _change(self):
@@ -240,6 +244,20 @@ class Cartes:
     async def atick(self):
         if self.tick():
             self._change()
+
+    # ---- his screen and his keyboard ----
+    def ici(self, ecran):
+        """The Pi's page: this is what is shown (« menu »: all his cards; « noir »: the screen is off)."""
+        if ecran in ECRANS or ecran in ("menu", "noir"):
+            self.ecran = ecran
+            self.publish()
+
+    def ouvrir(self, ecran):
+        """A key: the Pi's page opens this card, over whatever is shown."""
+        if ecran in ECRANS:
+            self.hub.s["cast"] = None               # as screen.show does
+            self.ouvre = {"id": max(int(self.now() * 1000), (self.ouvre or {}).get("id", 0) + 1), "ecran": ecran}
+            self.publish()
 
     # ---- actions ----
     def _theme(self, id):
@@ -355,6 +373,14 @@ def setup(hub, datadir, now=time.time):
     @hub.action("cartes.agenda")
     async def agenda(bus=_RIEN, ecole=_RIEN):
         C.agenda(bus, ecole)
+
+    @hub.action("cartes.ecran")
+    async def ecran_(ecran):
+        C.ici(ecran)
+
+    @hub.action("cartes.ouvrir")
+    async def ouvrir(ecran):
+        C.ouvrir(ecran)
 
     @hub.action("cartes.devoir")
     async def devoir_(cle, fait):

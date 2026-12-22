@@ -36,7 +36,7 @@ check('…window.PIXEL_LOCAL and PIXEL_3D_DEDANS set before any script', html.in
   check('the page lives: linked to the hub in the page, Pixel in 3D (window.Kit.pixel)', alive, errors.slice(0, 3).join(' | '));
   if (!alive) { await browser.close(); process.exit(1); }
   await page.waitForTimeout(1200);
-  check('the home screen', await page.locator('#table').isVisible() && await page.locator('#table .paquet').isVisible());
+  check('the home screen', await page.locator('#table').isVisible() && await page.locator('#table .main .dessus').isVisible());
   check('Pont.ici is local', await page.evaluate(() => Pont.ici === 'local'));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'accueil.png') });
 

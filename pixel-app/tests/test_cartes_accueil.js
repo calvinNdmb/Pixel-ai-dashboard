@@ -37,7 +37,7 @@ const libre = () => new Promise(r => { const s = net.createServer().listen(0, '1
     p = await ouvrir('2026-11-10T07:12:00'); await reel({ '07:25': '07:29' }); await dodo(700); v = await vue(p); dit('en direct : le bus a du retard, la carte le sait', v.bus === 'Bus 4 17 min' && !v.alerte, JSON.stringify(v));
     dit('son dos dit que c’est en direct', await p.evaluate(() => document.querySelector('.bus .detail').textContent.startsWith('En direct7:29')), await p.evaluate(() => document.querySelector('.bus .detail').textContent));
     await p.a('2026-11-10T07:16:00'); v = await vue(p); dit('l’alerte attend le vrai bus', !v.alerte && v.bus === 'Bus 4 13 min', JSON.stringify(v));
-    await p.a('2026-11-10T07:23:30'); v = await vue(p); dit('dix minutes sans nouvelles : retour aux horaires tapés', v.alerte && await p.evaluate(() => document.querySelector('.qui').textContent) === 'Bus 4 · 7:25', JSON.stringify(v));
+    await p.a('2026-11-10T07:23:30'); await dodo(1500); v = await vue(p); dit('dix minutes sans nouvelles : retour aux horaires tapés', v.alerte && await p.evaluate(() => document.querySelector('.qui').textContent) === 'Bus 4 · 7:25', JSON.stringify(v));
     await p.click('.choix.go'); await dodo(1200); await reel({ '07:25': null }); await dodo(700); v = await vue(p); dit('un bus supprimé : Pixel le dit, la carte montre le suivant', v.bus === 'Bus 4 22 min' && await p.evaluate(() => document.querySelector('#table').innerText.includes('Bus de 7:25 supprimé')), JSON.stringify(v));
     await p.screenshot({ path: process.env.IMAGE_BUS || dossier + '/bus.png' }); await p.evaluate(B => PixelApp.agenda({ bus: B }), BUS); await dodo(400); await p.close();
 
@@ -48,6 +48,23 @@ const libre = () => new Promise(r => { const s = net.createServer().listen(0, '1
     await p.click('#meteo .retour'); await dodo(1500); let s = await p.evaluate(() => Pont.S.screen); dit('revenir au doigt rend l’écran visage au Stream Deck', s === 'visage', s);
     await p.evaluate(() => Kit.aller('minuteur')); await p.evaluate(() => Kit.aller('lumieres')); await p.evaluate(() => Kit.aller('accueil')); await dodo(1500); v = await vue(p); s = await p.evaluate(() => Pont.S.screen); dit('trois écrans très vite : pas de retour en arrière', v.ecran === 'table' && s === 'visage', JSON.stringify([v, s]));
     await p.evaluate(() => Pont.agir('screen.show', { screen: 'lumieres' })); await dodo(900); v = await vue(p); dit('et une touche du Stream Deck marche encore', v.ecran === 'lumieres', JSON.stringify(v));
+    /* sa main de cartes, à l'accueil : plus de bouton. Celle du dessus s'ouvre, une autre passe devant, toutes étalées */
+    await p.evaluate(() => Kit.aller('accueil')); await dodo(900); const carte = (id, x = .5, y = .5) => p.evaluate(([id, x, y]) => { const c = document.querySelector(`.main [data-coul=${id}]`), m = new DOMMatrix(getComputedStyle(c).transform), q = m.transformPoint(new DOMPoint(x * 200 - 100, y * 280 - 140)), t = getComputedStyle(document.querySelector('.main')).translate.split(' ').map(parseFloat); return [q.x + 100 + (t[0] || 0), q.y + 140 + (t[1] || 0)]; }, [id, x, y]);
+    const etatIci = () => p.evaluate(() => ({ ecran: document.querySelector('.ecran.on:not(#alerte)').id, etat: document.querySelector('#table').dataset.etat, devant: document.querySelector('.main .tenue')?.dataset.coul || null, clavier: Pont.S.cartes.ecran, screen: Pont.S.screen }));
+    dit('l’accueil n’a plus de bouton « Mes cartes »', !await p.evaluate(() => document.querySelector('#table').innerText.includes('Mes cartes')));
+    await p.mouse.click(...await carte('ecole')); await dodo(1300); let e = await etatIci(); dit('la carte du dessus s’ouvre d’un seul geste', e.ecran === 'ecole' && e.clavier === 'ecole', JSON.stringify(e));
+    await p.click('#ecole .retour'); await dodo(1300); e = await etatIci(); dit('… et Retour ramène à l’accueil', e.ecran === 'table' && e.etat === 'accueil' && e.clavier === 'accueil', JSON.stringify(e));
+    await p.mouse.click(...await carte('jeux', .9, .3)); await dodo(900); e = await etatIci(); dit('une autre carte passe devant, toutes étalées', e.etat === 'menu' && e.devant === 'jeux', JSON.stringify(e));
+    await p.mouse.click(400, 270); await dodo(1300); e = await etatIci(); dit('… un second geste l’ouvre', e.ecran === 'jeux' && e.clavier === 'jeux', JSON.stringify(e));
+    await p.click('#jeux .retour'); await dodo(1300); e = await etatIci(); dit('… et Retour ramène aux cartes', e.etat === 'menu', JSON.stringify(e));
+
+    /* son clavier : une touche par carte, même celles que le serveur ne connaît pas ; Veille ; et tout s'éteint */
+    const touche = async (ecran, ms = 1100) => { await p.evaluate(ecran => Pont.agir('cartes.ouvrir', { ecran }), ecran); await dodo(ms); return etatIci(); };
+    for (const id of ['pixel', 'jeux', 'exo', 'minuteur', 'accueil']) { e = await touche(id); dit(`la touche « ${id} » ouvre sa carte`, e.ecran === (id === 'accueil' ? 'table' : id) && e.clavier === id, JSON.stringify(e)); }
+    e = await touche('nuit', 2200); dit('la touche Veille : Pixel dort, son clavier s’éteint', e.ecran === 'nuit' && e.screen === 'veille' && e.clavier === 'nuit', JSON.stringify(e));
+    e = await touche('accueil'); dit('… une touche le réveille', e.ecran === 'table' && e.etat === 'accueil' && e.screen === 'visage' && e.clavier === 'accueil', JSON.stringify(e));
+    await touche('reglages'); await p.click('#reglages button:has-text("Éteindre")', { timeout: 4000 }); await dodo(700); await p.click('#reglages .touche:has-text("Écran noir")'); await dodo(1500); e = await etatIci(); dit('écran noir : le clavier s’éteint aussi', e.clavier === 'noir', JSON.stringify(e));
+    e = await touche('accueil'); dit('… une touche rallume l’écran, sur l’accueil', e.ecran === 'table' && e.clavier === 'accueil' && !await p.evaluate(() => document.querySelector('.eteint')), JSON.stringify(e));
     await p.evaluate(() => Pont.agir('cartes.regle', { theme: 'ocean' })); await dodo(700); const th = await p.evaluate(() => [Themes.actuel, document.documentElement.dataset.theme]); dit('un thème choisi ailleurs arrive ici', th[0] === 'ocean', JSON.stringify(th)); await p.close();
     dit('aucune erreur dans la page', !erreurs.length, [...new Set(erreurs)].join(' | '));
   } finally { await b.close(); serveur.kill(); fs.rmSync(dossier, { recursive: true, force: true }); }

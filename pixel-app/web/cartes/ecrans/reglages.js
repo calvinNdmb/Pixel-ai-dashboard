@@ -188,7 +188,7 @@
 
   /* ---------- éteindre : l'écran se ferme comme une vieille télé ; on le touche, il se rallume ---------- */
   function eteindre(mode) {
-    if (noir) return; const e = noir = document.createElement('button'); e.className = 'eteint'; e.setAttribute('aria-label', 'Rallumer'); e.innerHTML = '<i class="haut"></i><i class="bas"></i><i class="trait"></i><span class="points">' + '<i></i>'.repeat(5) + '</span><span class="mot">Touche l’écran</span>'; document.body.append(e);
+    if (noir) return; const e = noir = document.createElement('button'); e.className = 'eteint'; e.setAttribute('aria-label', 'Rallumer'); e.innerHTML = '<i class="haut"></i><i class="bas"></i><i class="trait"></i><span class="points">' + '<i></i>'.repeat(5) + '</span><span class="mot">Touche l’écran</span>'; document.body.append(e); T.clavier('noir');
     const ferme = () => { if (noir !== e) return; e.classList.add('noir'); if (mode === 'demarre') { e.classList.add('demarre'); T.apres(T.calme ? 600 : 2100, () => e.onclick = () => rallumer(e)); } else { if (mode === 'attend') T.apres(1400, () => e.classList.add('attend')); e.onclick = () => rallumer(e); } };
     if (T.calme) return ferme();
     if (mode !== 'noir') v.joue('reglages-bye');
@@ -197,7 +197,7 @@
       $('.trait', e).animate([{ transform: 'scaleX(1)', opacity: 0 }, { transform: 'scaleX(1)', opacity: 1, offset: .45 }, { transform: 'scaleX(.01)', opacity: 1, offset: .9 }, { transform: 'scaleX(0)', opacity: 0 }], { duration: 560, easing: 'ease-in', fill: 'both' }); T.apres(600, ferme); });
   }
   function rallumer(e) {
-    if (noir !== e) return; noir = null; e.onclick = null; e.classList.remove('noir', 'demarre', 'attend'); montrer('tout', true); if (T.calme) return e.remove();
+    if (noir !== e) return; noir = null; T.clavier('reglages'); e.onclick = null; e.classList.remove('noir', 'demarre', 'attend'); montrer('tout', true); if (T.calme) return e.remove();
     const o = { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' };
     $('.haut', e).animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], o); $('.bas', e).animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], o).onfinish = () => e.remove();
   }

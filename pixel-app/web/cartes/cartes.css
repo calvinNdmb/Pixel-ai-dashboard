@@ -73,8 +73,6 @@ html[data-moment=soir] #table::after{opacity:var(--soir)}
 .face.seul .dessin{top:75px;scale:1.45}
 .tour{animation:tour .4s var(--sortie)}
 @keyframes tour{50%{scale:.06 1.06}}
-.paquet{position:absolute;display:flex;align-items:center;justify-content:center;width:212px;height:56px;border-radius:28px;background:var(--ivoire);color:var(--encre);box-shadow:var(--lisere);font-weight:700;font-size:var(--g);white-space:nowrap;z-index:300;transition:transform .45s var(--ressort),opacity .2s}
-.paquet:active{transform:scale(.92)!important}
 /* son image déborde un peu de chaque côté : sinon sa main est coupée quand il fait coucou */
 #table .visage .p3{left:-9%;right:-9%}
 .visage{position:absolute;z-index:2;transition:transform .4s var(--ressort-doux),opacity .2s}
