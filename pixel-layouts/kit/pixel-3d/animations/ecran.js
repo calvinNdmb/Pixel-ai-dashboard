@@ -13,13 +13,15 @@ P3.effets({
     } });
   } },
   /** A block with a « ? » comes down and hangs above him. When he bumps it ("hit"), it hops and a star bursts out of it; it falls onto his right hand ("caught"), and he throws it into his mouth ("eaten"). */
-  bloc: (P, hit, caught, eaten, y = 13.6) => P.cubes.spawn(null, null, { life: eaten + 0.09, after: (b) => { b.on = false; b.size = 0; }, sign: (age) => (age < hit + 0.08 ? '?' : '★'), path: (age) => {
+  bloc: (P, hit, caught, eaten, y = 13.6) => P.cubes.spawn(null, null, { life: eaten + 0.15, after: (b) => { b.on = false; b.size = 0; }, sign: (age) => (age < hit + 0.08 ? '?' : '★'), path: (age) => {
     if (age < hit + 0.26) return [0.6, y + Math.max(0, 1 - age / 0.3) * 15 + (age > hit && age < hit + 0.08 ? 3 : 0), 5, 9.7];
-    const h = P.hands[1], hx = h.x.x + 0.8, hy = h.y.x + 5, k = clamp((age - hit - 0.26) / (caught - hit - 0.26), 0, 1), m = clamp((age - eaten + 0.3) / 0.3, 0, 1), to = P.onBody(P3.FACE.axis, P3.FACE.mouthY - 2.5, 0);
+    const h = P.hands[1], hx = h.x.x + 0.8, hy = h.y.x + 6.4, k = clamp((age - hit - 0.26) / (caught - hit - 0.26), 0, 1), m = clamp((age - eaten + 0.3) / 0.3, 0, 1), to = P.onBody(P3.FACE.axis, P3.FACE.mouthY - 2.5, 0);
     return [mix(mix(0.6, hx, k), to.x, Math.min(1, m * 1.5)), mix(mix(y, hy, k) + 16 * k * (1 - k), to.y, m) + 38 * m * (1 - m), 5, m > 0.7 ? 4.6 : 5.2];
   } }),
   /** A mouthful: a sign of code falls from the top of the page, straight into his mouth if he stands under it. */
-  bouchee: (P, sign, x = 0, seconds = 0.7, size = 5.2) => P.cubes.spawn(null, null, { life: +seconds + 0.09, after: (b) => { b.on = false; b.size = 0; }, sign, path: (age) => { const t = Math.min(1, age / seconds), m = P.onBody(P3.FACE.axis, P3.FACE.mouthY - 3.5, 0).y, top = P.ecran.high + 5; return [+x, top + (m - top) * t, 5, t > 0.95 ? 4 : +size]; } }),
+  bouchee: (P, sign, x = 0, seconds = 0.7) => P.cubes.spawn(null, null, { life: +seconds + 0.03, after: (b) => { b.on = false; b.size = 0; }, sign, path: (age) => { const t = Math.min(1, age / seconds), m = P.onBody(P3.FACE.axis, P3.FACE.mouthY - 3.5, 0).y, top = P.ecran.high + 5; return [+x, top + (m - top) * t, 5, t > 0.95 ? 4 : 5.2]; } }),
+  /** The last mouthful is as big as his mouth: it hangs above him, drops, stays stuck between his lips like a cork, and goes down in two gulps. */
+  bouchon: (P, sign) => P.cubes.spawn(null, null, { life: 1.24, after: (b) => { b.on = false; b.size = 0; }, sign, path: (age) => { const up = P.ecran.high - 6.6, m = P.onBody(P3.FACE.axis, P3.FACE.mouthY - 7.5, 0).y; return [0.4, age < 0.5 ? up + 12 * Math.pow(Math.max(0, 1 - age / 0.35), 2) : mix(up, m, Math.min(1, (age - 0.5) / 0.14)), 5, age > 1.12 ? 4 : age > 1.02 ? 9.7 : 14.5]; } }),
   /** He snores: two Z rise and go. The third stays above his head and grows, until it is too heavy: "fall" seconds after the first, it falls on him, goes down and up again with him, and is thrown away. */
   ronfle: (P, fall = 2.75) => [0, 0.7, 1.4].forEach((late, i) => {
     const big = i > 1, hit = fall - late; P.cubes.spawn(null, null, { life: big ? hit + 0.27 : 1.7, late, sign: 'Z', after: big ? (b) => b.v.set(38, 30, 0) : null, path: (age) => {
@@ -30,24 +32,26 @@ P3.effets({
   }),
   /** One knock of his right fist: cubes fly around it, and a letter of « TOC » appears (k: which one). The letters stay above him, until he comes closer and bumps them out of the page. */
   toc: (P, k, seconds) => { P.cubes.pop(7, 1.7, [12.5, 3], { size: 1.6, life: 0.4, sign: '' }); P.cubes.spawn(null, null, { life: +seconds, sign: 'TOC'[k], after: (b) => { b.v.set((k - 1) * 20, 40, 0); b.max = 0.5; }, path: (age) => [1.2 + (k - 1) * 8, 16.4 + (age < 0.08 ? 2.4 : 0), 5, 9.7] }); },
+  /** The three letters come back, one after the other, and each one falls on his head: 0.25 s, 0.47 s and 0.69 s after the start. */
+  retombe: (P) => ['T', 'O', 'C'].forEach((sign, k) => { const hit = 0.25 + k * 0.22; P.cubes.spawn(null, null, { life: hit + 0.03, sign, after: (b) => { b.v.set([-46, 46, -46][k], 34, 0); b.max = 0.7; }, path: (age) => { const c = P.onBody(P3.J.axis, P3.Y1, 0), t = clamp((age - hit + 0.24) / 0.24, 0, 1); return [c.x, mix(P.ecran.high + 6, c.y + 3.6, t * t), 5, 9.7]; } }); }),
   /** A bug in his picture, to use with "glitch: 1": it is cut in three (his hem, his mouth and belly, his eyes and the top), and each piece has slid sideways, by so many units, for so many seconds. */
   tranches: (P, low, middle, high, seconds) => { for (let i = 0; i < 16; i++) P.rig.cut[i] = +(i < 4 ? low : i < 8 ? middle : high); P.cutAt = P.time + +seconds; },
   /** Six cubes fly out of the top of his head, like a fan. */
   gerbe: (P) => { for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * Math.PI, p = P.onBody(P3.J.axis + Math.cos(a) * 6, P3.Y1 - 1, 1).clone(); P.cubes.spawn(p, p.clone().set(Math.cos(a) * 34, Math.sin(a) * 16 + 8, 0), { size: 1.7, life: 0.5, sign: '' }); } },
   /** He is dizzy: three stars turn above his head. */
   tournis: (P, seconds) => { for (let i = 0; i < 3; i++) P.cubes.spawn(null, null, { life: +seconds, sign: '★', path: (age) => { const a = age * 4 + i / 3 * Math.PI * 2, c = P.onBody(P3.J.axis, P3.Y1, 0); return [c.x + Math.cos(a) * 9, c.y + 3.4 - Math.sin(a) * 2.6, 5, 3]; } }); },
-  /** The ball of the oldest video game, and the score of each hand. After the last hit it stays on his nose for a moment. */
+  /** The ball of the oldest video game, and the score of each hand. It starts from the middle; after the last hit it stays on his nose for a moment, then his laugh throws it out of the page. */
   pong: (P) => {
     const n = RALLYE.length - 1, place = (i) => (i < n ? [i % 2 ? 10.5 : -8.1, RALLYE[i][1]] : (({ x, y }) => [x, y])(P.onBody(P3.FACE.axis, 0.4, 0)));
-    P.cubes.spawn(null, null, { life: RALLYE[n][0] + 0.5, sign: '', after: (b) => { b.v.set(3, 16, 0); b.size = 3; b.max = 1.6; }, path: (age) => { let i = 0; while (i < n - 1 && age > RALLYE[i + 1][0]) i++; const [x0, y0] = place(i), [x1, y1] = place(i + 1), k = clamp((age - RALLYE[i][0]) / (RALLYE[i + 1][0] - RALLYE[i][0]), 0, 1); return [mix(x0, x1, k), mix(y0, y1, k), 5, 3 * Math.min(1, age / 0.2)]; } });
+    P.cubes.spawn(null, null, { life: RALLYE[n][0] + 0.8, sign: '', after: (b) => { b.v.set(12, 70, 0); b.size = 3; b.max = 1.6; }, path: (age) => { const serve = age / RALLYE[0][0], size = 3 * Math.min(1, age / 0.2); if (serve < 1) return [mix(2, -8.1, serve), mix(-13, RALLYE[0][1], serve), 5, size]; let i = 0; while (i < n - 1 && age > RALLYE[i + 1][0]) i++; const [x0, y0] = place(i), [x1, y1] = place(i + 1), k = clamp((age - RALLYE[i][0]) / (RALLYE[i + 1][0] - RALLYE[i][0]), 0, 1); return [mix(x0, x1, k), mix(y0, y1, k), 5, size]; } });
     [-9.6, 12].forEach((x, side) => P.cubes.spawn(null, null, { life: RALLYE[n][0] + 0.7, sign: (age) => String(RALLYE.filter(([t], i) => i < n && i % 2 === side && age > t).length), after: (b) => { b.sign = null; b.v.set(0, 45, 0); b.max = 0.5; b.keep = 0.1; }, path: (age) => [x, 16.6, 5, 9.7 * Math.min(1, age / 0.2)] }));
   },
-  /** The three cubes he juggles with, one throw every "beat" seconds after "wait" seconds. Each is thrown three times from one hand to the other; the very last throw is so high that it leaves the page, and lands on his head. They all fall after "seconds", that one when his head is down. */
+  /** The three cubes he juggles with, one throw every "beat" seconds after "wait" seconds. Each is thrown three times from one hand to the other; the very last throw is so high that it leaves the page, and lands on his head. After "seconds", they all fly out of the page. */
   jongle: (P, wait, beat, seconds) => ['★', '♥', '♪'].forEach((sign, i) => {
-    const hold = (k) => { const h = P.hands[k % 2]; return [h.x.x + (k % 2 ? 0.8 : 0), h.y.x + 5]; }, top = () => { const c = P.onBody(P3.J.axis, P3.Y1, 0); return [c.x, c.y + 3]; }; let n = -1, from, at;      // n: how many times it has been thrown; at: where it is
-    P.cubes.spawn(null, null, { life: seconds + (i > 1 ? 0.45 : 0), sign, after: (b) => { b.v.set([22, -22, 16][i], 0, 0); b.g = 110; }, path: (age) => {
+    const hold = (k) => { const h = P.hands[k % 2]; return [h.x.x + (k % 2 ? 0.8 : 0), h.y.x + 6.4]; }, top = () => { const c = P.onBody(P3.J.axis, P3.Y1, 0); return [c.x, c.y + 3]; }; let n = -1, from, at;      // n: how many times it has been thrown; at: where it is
+    P.cubes.spawn(null, null, { life: seconds, sign, after: (b) => { b.v.set([10, -10, 0][i], 95, 0); b.g = 60; b.max = 0.6; }, path: (age) => {
       const a = age - wait - i * beat, now = clamp(Math.floor(a / (3 * beat)), -1, 2), last = i + now === 4, k = Math.min(1, (a - now * 3 * beat) / (last ? 1 : 1.9 * beat)); if (now > n) { n = now; from = at; }
-      if (n < 0) { at = hold(i); if (!i) at[1] += 5.4; } else { const to = last ? top() : hold(i + n + 1); at = [mix(from[0], to[0], k), mix(from[1], to[1], k) + (last ? 170 : 88) * k * (1 - k)]; }
+      if (n < 0) { at = hold(i); if (!i) at[1] += 5.4; } else { const to = last ? top() : hold(i + n + 1); at = [mix(from[0], to[0], k), mix(from[1], to[1], k) + (last ? 170 : 82) * k * (1 - k)]; }
       return [...at, 5, 5.2 * Math.min(1, age / 0.2)];
     } });
   }),
@@ -58,10 +62,12 @@ P3.effets({
 const va = (P, x, seconds) => { P.pose.x = x; P.pose.allure = Math.abs(x - P.s.x.x) / seconds; };                    // he walks there, and arrives after that time
 const la = (P, x) => { P.pose.x = P.s.x.x = P.s.x.t = P.was.x = x; P.s.x.v = 0; P.pose.allure = 0; P.snap = true; };      // he is there at once
 const temps = (k, ...what) => [0.3 + k * 0.46, { jolt: [0, -32] }, ...what];                                          // one beat of his dance
-const disco = (s, k) => ({ x: 2 * s, lean: 0.46 * s, tip: -0.12 * s, sway: -0.5 * s, squash: k > 1 ? -0.16 : 0.06, [s > 0 ? 'd' : 'g']: { la: [s > 0 ? 14.6 : -13, k > 1 ? 3 : 10, 5], vers: 'haut', doigts: 'index' }, [s > 0 ? 'g' : 'd']: { at: [11, -7.6, 1.6], vers: [-1, -0.25, 0.1], palm: 'arriere', doigts: 'poing' } });      // his weight on one side, that arm up
-const miam = (t, x, belly) => [[t - 0.42, { x, squash: 0.1, lookX: 0, lookY: -1, nod: -0.7 }, 'yeux:grands', 'bouche:cri'], [t, { squash: -0.2, cheeks: 0.8, belly, lookY: 0, nod: 0 }, 'yeux:heureux', 'bouche:serree'], [t + 0.14, { squash: 0, cheeks: 0 }]];      // he runs under it, and gulp
+const PORTE = { vers: 'dehors', palm: [0, 0.7, -0.8], doigts: 'ouverte' };                                             // an open hand that carries something, turned towards us just enough: seen from its side, it is a tray
+const INDEX = { vers: 'haut', palm: 'avant', doigts: 'index', curl: [0, 0, 2, 2] };                                      // one finger up, and his thumb: the two others are only half folded, or the old screen draws a hook
+const disco = (s, k) => ({ x: 2 * s, lean: 0.46 * s, tip: -0.12 * s, sway: -0.5 * s, squash: k > 1 ? -0.16 : 0.06, [s > 0 ? 'd' : 'g']: { la: [s > 0 ? 14.6 : -13, k > 1 ? 7.5 : 10, 5], ...INDEX }, [s > 0 ? 'g' : 'd']: { at: [11, -7.6, 1.6], vers: [-1, -0.25, 0.1], palm: 'arriere', doigts: 'poing' } });      // his weight on one side, that arm up
+const miam = (t, x, belly) => [[t - 0.42, { x, squash: 0.1, lookX: 0, lookY: -1, nod: -0.7 }, 'yeux:grands', 'bouche:cri'], [t + 0.04, { squash: -0.2, cheeks: 0.8, belly, lookY: 0, nod: 0 }, 'yeux:heureux', 'bouche:serree'], [t + 0.14, { squash: 0, cheeks: 0 }]];      // he runs under it, and gulp
 const toque = (k) => { const t = 0.75 + k * 0.42; return [[t - 0.2, '~vif', { squash: 0.08, lean: -0.1, d: { size: 1, up: 3.4 } }], [t, '~sec', { squash: -0.12, lean: 0.12, shake: 0.3, d: { size: 2, up: -2 }, jolt: [0, -25] }, `fx:toc:${k}:${1.74 - k * 0.42}`], [t + 0.1, { shake: 0 }]]; };      // one knock: the fist goes back, and comes at us
-const RALLYE = [[0.9, -8], [1.6, -15], [2.2, -10], [2.65, -7.5], [3, -14.5], [3.25, -9], [3.45, 0]];                               // pong: when the ball is hit, and how high: by his left hand, by his right hand, and so on, and at last by his nose
+const RALLYE = [[0.55, -8], [1.25, -15], [1.85, -10], [2.3, -7.5], [2.65, -14.5], [2.9, -9], [3.1, 0]];                               // pong: when the ball is hit, and how high: by his left hand, by his right hand, and so on, and at last by his nose
 const suit = (s) => ({ yaw: 0.436 + s * 0.6, lookX: s, x: 1.2 * s, lean: 0.1 * s, oeilg: { dx: -1.2 * s }, oeild: { dx: 1.2 * s } });      // his eyes on the ball
 const vole = (under) => (P) => { P.pose.y = P.ecran.high - under; };                                                          // how high he goes, from the top of the page
 const SIFFLE = { bouche: { on: 1, w: 0.9, up: 0.9, down: 0.9, n: 2, y: -0.6 } };                                       // his mouth when he whistles, big enough for the old screen
@@ -69,17 +75,17 @@ P3.animations({
   /** He comes right up to the glass, waves with a big glove, and winks. */
   salut: { nom: 'Salut', groupe: 'ecran', monde: 'ecran', souvent: 3, temps: [
     [0, '~vif', { size: 0.88, squash: -0.14 }, 'yeux:grands', 'bouche:ronde'],
-    [0.42, { size: 1.28, y: -1.6, squash: 0.08 }], [0.6, { squash: 0, lookX: -1, yaw: -0.1 }], [0.9, { lookX: 1, yaw: 0.97 }],      // he comes right up to the glass: is there somebody?
-    [1.2, 'face', { x: -2.4, lean: -0.2, tip: 0.1, lookX: 0 }, 'visage:joie', { d: { la: [12.6, 5, 6], doigts: 'ouverte', size: 2, turn: [0, 0.4, 2.2] } }],
+    [0.42, { size: 1.18, y: -1.6, squash: 0.08 }], [0.6, { squash: 0, lookX: -1, yaw: -0.1 }], [0.9, { lookX: 1, yaw: 0.97 }],      // he comes right up to the glass: is there somebody?
+    [1.2, 'face', 'g:hanches+poing', { x: -1.6, lean: -0.2, tip: 0.1, lookX: 0 }, 'visage:joie', { d: { la: [12.6, 5, 6], doigts: 'ouverte', size: 1.9, turn: [-0.04, 0.32, 2.2] } }],
     [2.75, { lean: -0.05, tip: -0.2, d: { turn: 0 } }, 'oeilg:normaux', 'oeild:heureux', 'bouche:langue'],
-    [3.7, 'droit', { size: 0.92, x: 0, y: 0, squash: -0.08 }, 'visage:doux', 'mains:repos'],
+    [3.7, '~normal', 'droit', { size: 0.96, x: 0, y: 0, squash: -0.08 }, 'visage:doux', 'mains:repos'],
     [4.0, null]] },
   /** He goes for a walk, out on one side of the page and back by the other, whistling. */
   promene: { nom: 'Balade', groupe: 'ecran', monde: 'ecran', souvent: 4, temps: [
     [0, '~vif', { yaw: 1.3, lean: -0.2, squash: -0.12 }, 'yeux:doux', SIFFLE],
     [0.4, { lean: 0.32, squash: 0, pas: 1.4, roll: [0, 0.13, 2], fx: (P) => va(P, P.ecran.right + 19, 2.2) }], [0.72, 'fx:siffle:4:-1:0.4'],
-    [2.9, { pas: 0, roll: 0, lean: 0.4, tip: 0.3, g: { la: [0, -7.5, 6], vers: 'dedans', palm: 'arriere', doigts: 'ouverte' }, d: { de: [-9, 0, -8] }, fx: (P) => { la(P, P.ecran.left - 14); P.pose['g.out'] = -P.ecran.left - 1; } }, 'yeux:grands', 'bouche:ronde'],
-    [3.0, { fx: (P) => { P.pose.x = P.ecran.left - 0.4; } }], [3.45, { lookX: 1 }],      // he looks in from the other side: is the way clear?
+    [2.9, { pas: 0, roll: 0, lean: 0.8, tip: 0.3, g: { la: [0, -9, 6], vers: 'dedans', palm: 'arriere', doigts: 'ouverte' }, d: { de: [-9, 0, -8] }, fx: (P) => { la(P, P.ecran.left - 14); P.pose['g.out'] = -P.ecran.left - 2; } }, 'yeux:grands', 'bouche:ronde'],
+    [3.0, { fx: (P) => { P.pose.x = P.ecran.left + 4.4; } }], [3.4, { yaw: 0.6, fx: (P) => { P.pose.x = P.ecran.left + 6.6; } }], [3.75, { yaw: 1.3, lookX: 1 }],      // he looks in from the other side, at us, then ahead: is the way clear?
     [4.1, { lean: 0.32, tip: 0, pas: 1.4, roll: [0, 0.13, 2], fx: (P) => va(P, 0, 2.2) }, 'mains:repos', { lookX: 0 }, 'yeux:doux', SIFFLE, 'fx:siffle:4:1:0.58'],
     [6.4, '~vif', 'droit', 'face', { pas: 0, squash: -0.14 }, 'visage:joie'], [6.6, { squash: 0 }],
     [7.2, null]] },
@@ -87,23 +93,23 @@ P3.animations({
   groove: { nom: 'Groove', groupe: 'ecran', monde: 'ecran', souvent: 2, temps: [
     [0, '~vif', { squash: -0.2, flare: 0.2 }, 'yeux:heureux', 'bouche:grin', both({ de: [-0.5, -2, 0] })],
     ...[-1, 1, -1, 1].map((s, k) => temps(k, disco(s, k), k % 2 ? 'bouche:grin' : 'bouche:rire')),
-    temps(4, 'droit', { x: 0, y: 0.5, squash: 0.18 }, bords(11.5, 12.6, { vers: 'haut', palm: 'avant', doigts: 'ecartee' }), 'visage:joie'), [2.55, 'fx:siffle:1:-1', 'fx:siffle:1:1'],
+    temps(4, 'droit', { x: 0, y: 0.5, squash: 0.18 }, bords(11.5, 12.6, { vers: 'haut', palm: 'avant', doigts: 'ecartee' }), 'visage:joie'), [2.48, { mains: { out: 15.5 } }], [2.55, 'fx:siffle:1:-1', 'fx:siffle:1:1'],
     temps(5, { y: -5, squash: -0.3, flare: 0.3 }, both({ at: [12, -7, 3], vers: 'bas', palm: 'dedans', doigts: 'ouverte' }), 'yeux:serres', 'bouche:grin'),
-    temps(6, '~normal', { y: -3.5, squash: 0.12, flare: 0.25, tour: 1 }, bords(4.2, 9, { vers: [-0.6, 1, 0], palm: 'avant', doigts: 'ouverte' }), 'visage:joie'), [3.2, { mains: { up: 13.2 } }], temps(7, { tour: 1 }), [3.95, { g: { la: [-13.6, 3, 5] } }],
-    temps(8.4, '~vif', 'droit', { x: -2, y: 0, lean: -0.46, tip: 0.1, sway: 0.5 }, { d: { la: [12.4, 6.5, 5], vers: 'haut', palm: 'avant', doigts: 'index', size: 2 } }, 'g:hanches+poing', 'oeilg:normaux', 'oeild:heureux', 'bouche:grin', { bouche: { y: -1.3 } }),
+    temps(6, '~normal', { y: -3.5, squash: 0.12, flare: 0.25, tour: 1 }, { d: { la: [1.6, 12.6, 5], ...INDEX }, g: { la: [0.6, -5, -5], size: 0.5, doigts: 'poing' } }, 'visage:joie'), temps(7, { tour: 1 }),      // he turns under his own finger, like a top
+    temps(8.4, '~vif', 'droit', { x: -2, y: 0, lean: -0.46, tip: 0.1, sway: 0.5 }, { d: { la: [13.4, 6.5, 5], ...INDEX, size: 2 } }, 'g:hanches+poing', 'oeilg:normaux', 'oeild:heureux', 'bouche:grin', { bouche: { y: -1.3 } }),
     [5.3, 'droit', { squash: -0.12, x: 0 }, 'visage:doux', 'mains:repos'],
     [5.6, null]] },
   /** A block with a « ? », as in the old games: he jumps, bumps it with his head, and eats the star that comes out of it: he was small, he grows. */
   bloc: { nom: 'Bloc', groupe: 'ecran', monde: 'ecran', souvent: 2, temps: [
-    [0, '~vif', { pied: 1, size: 0.72, y: -6.4 }, 'yeux:normaux', 'bouche:sourire', { fx: (P) => P3.FX.bloc(P, 1.6, 2.4, 3.3) }],
+    [0, '~vif', { pied: 1, y: -6.4 }, 'yeux:normaux', 'bouche:sourire', { fx: (P) => P3.FX.bloc(P, 1.6, 2.4, 3.3) }], [0.16, { coupe: { size: 0.86 }, size: 0.86 }], [0.28, { coupe: { size: 0.72 }, size: 0.72 }],      // he becomes small, step by step
     [0.45, { lookY: -1, nod: -0.4, curl: 0.5 }, 'yeux:grands', 'bouche:ronde', { yeux: { dy: 1.4 } }],
     [1.12, { lookY: 0, nod: 0, squash: -0.34, flare: 0.3, curl: -0.4 }, 'yeux:malins', 'bouche:grin', bords(11.5, -17, { vers: 'bas', palm: 'arriere', doigts: 'poing' })],
     [1.5, '~sec', { y: 0, squash: 0.2, flare: -0.2 }, bords(9.5, -4, { vers: 'haut', palm: 'avant', doigts: 'poing' })],
     [1.6, { squash: -0.12, shake: 0.25 }, 'yeux:serres', 'bouche:ronde', { yeux: { w: 2.9, h: 4.8 } }], [1.74, '~vif', { y: -6.4, squash: 0.08, shake: 0 }], [1.9, { squash: -0.22, flare: 0.25 }],
-    [2.06, 'droit', { lean: 0.12, lookX: 0.8, lookY: -0.8 }, 'yeux:grands', { d: { la: [12.4, -12.6, 5], vers: 'dehors', palm: [0, 1, -0.5], doigts: 'ouverte' } }, 'g:repos'],
+    [2.06, 'droit', { lean: 0.12, lookX: 0.8, lookY: -0.8 }, 'yeux:grands', { d: { la: [12.4, -12.6, 5], ...PORTE } }, 'g:repos'],
     [2.4, { d: { up: -14.6 }, lookY: 0.3, squash: -0.1 }, 'yeux:etoiles', 'bouche:rire', { yeux: { w: 5.7, h: 5.7 } }], [2.54, { d: { up: -12.6 }, squash: 0.06 }],      // caught!
     [2.92, { d: { up: -14.6 }, squash: -0.1 }], [3.02, '~sec', 'droit', { d: { up: -9.6 }, squash: 0.1, lookX: 0, lookY: -1 }, 'yeux:grands', 'bouche:cri'],      // up it goes
-    [3.4, '~vif', { squash: -0.2, cheeks: 0.7, belly: 0.3, lookY: 0 }, 'mains:repos', 'yeux:fermes', 'bouche:serree'],
+    [3.46, '~vif', { squash: -0.2, cheeks: 0.7, belly: 0.3, lookY: 0 }, 'mains:repos', 'yeux:fermes', 'bouche:serree'],
     [3.7, 'droit', { coupe: { size: 0.86 }, size: 0.86 }, 'yeux:grands', 'bouche:ronde'], [3.82, { coupe: { size: 0.74 }, size: 0.74 }], [3.94, { coupe: { size: 1 }, size: 1 }], [4.06, { coupe: { size: 0.86 }, size: 0.86 }],      // he grows step by step, as they do there
     [4.18, { size: 1.1, chest: 0.5, jolt: [0, 30] }, 'visage:fier', 'mains:hanches+poing', { mains: { out: 10.6 } }],
     [5.1, 'droit', { size: 1, y: 0, squash: -0.1 }, 'visage:doux', 'mains:repos'],
@@ -111,47 +117,50 @@ P3.animations({
   /** Signs of code fall from the top: he catches them all in his mouth, and the last one is enormous. A small burp: oh, sorry! */
   croque: { nom: 'Croque', groupe: 'ecran', monde: 'ecran', souvent: 2, temps: [
     [0, '~vif', { y: -4, lookY: -1, lookX: 0.6, curl: 0.4 }, 'yeux:grands', 'bouche:ronde', 'fx:bouchee:{:5.5:1'],
-    ...miam(1, 4.4, 0.35), [1.1, 'fx:bouchee:0:-5.5:0.7'], ...miam(1.8, -5.5, 0.6), [1.85, 'fx:bouchee:}:4:0.6'], ...miam(2.45, 4, 0.8),
-    [2.65, { x: 0, lookY: -1 }, 'yeux:enormes', 'bouche:ronde', 'fx:bouchee:#:0:0.95:14.5'], [3.0, { squash: 0.12, neck: -1 }, 'bouche:gouffre'],      // that one is too big... no, it is not
-    [3.6, '~sec', { squash: -0.36, belly: 1.3, cheeks: 1, neck: 0, lookY: 0, shake: 0.25 }, 'yeux:serres', 'bouche:serree'], [3.78, '~elastique', { squash: 0, cheeks: 0, shake: 0 }],
-    [4.0, '~vif', 'visage:doux', both({ at: [6.6, -8.4, 6], vers: 'dedans', palm: 'arriere', doigts: 'ouverte' }), { belly: [1.3, 0.12, 2.6] }],
-    [4.85, { cheeks: 0.9, chest: 0.6, belly: 0.9, squash: 0.14, curl: 0.8 }, 'yeux:grands', 'bouche:tremble'],
-    [5.2, '~sec', { squash: -0.16, cheeks: 0, chest: 0, belly: 0.6, jolt: [0, 30] }, 'yeux:serres', 'bouche:cri', 'fx:rot'],
-    [5.4, '~vif', { squash: 0, curl: 0 }, 'yeux:grands', 'bouche:serree', both({ at: [2.7, -2.4, 3.6], vers: [-0.75, 1, 0], palm: 'arriere', doigts: 'ouverte' })], [5.7, { lookX: -1, yaw: -0.2 }], [6.0, { lookX: 1, yaw: 1.07 }],      // did anybody hear that?
-    [6.35, 'face', { lookX: 0, belly: 0, y: [-2, 0.9, 5] }, 'yeux:heureux'],
+    ...miam(1, 4.4, 0.35), [1.1, 'fx:bouchee:0:-3:0.7'], ...miam(1.8, -3, 0.6), [1.85, 'fx:bouchee:}:4:0.6'], ...miam(2.45, 4, 0.8),
+    [2.65, { x: 0, lookY: -1 }, 'yeux:enormes', 'bouche:ronde', 'fx:bouchon:#'], [3.0, { squash: 0.12, neck: -1 }, 'bouche:gouffre'],      // that one is too big...
+    [3.32, '~sec', { squash: 0, lookY: 0, shake: 0.25, x: [0, 0.6, 9] }], [3.42, { shake: 0 }],      // ... it is stuck...
+    [3.8, { x: 0, squash: -0.36, belly: 1.3, cheeks: 1, neck: 0, shake: 0.25 }, 'yeux:serres', 'bouche:serree'], [3.98, '~elastique', { squash: 0, cheeks: 0, shake: 0 }, both({ at: [6.6, -8.4, 6], vers: 'dedans', palm: 'arriere', doigts: 'ouverte' })],      // ... no, it is not
+    [4.2, '~vif', 'visage:doux', { belly: [1.3, 0.12, 2.6], mains: { out: [6.6, 1.3, 2.4], up: [-8.4, 1.3, 2.4, 1.6] } }],      // he strokes his belly
+    [4.95, { mains: { out: 6.6, up: -8.4 }, cheeks: 0.9, chest: 0.6, belly: 0.9, squash: 0.14, curl: 0.8 }, 'yeux:grands', 'bouche:tremble'],
+    [5.3, '~sec', { squash: -0.16, cheeks: 0, chest: 0, belly: 0.6, jolt: [0, 30] }, 'yeux:serres', 'bouche:cri', 'fx:rot'],
+    [5.5, '~vif', { squash: 0, curl: 0 }, 'yeux:grands', 'bouche:serree', { d: { at: [3, -2.6, 5], vers: 'dedans', palm: 'arriere', doigts: 'ouverte', size: 1.2, len: [0, 1, 1, 1] } }, 'g:repos'], [5.8, { lookX: -1, yaw: -0.2 }], [6.1, { lookX: 1, yaw: 1.07 }],      // did anybody hear that?
+    [6.4, 'face', { lookX: 0, belly: 0, y: [-2, 0.9, 5] }, 'yeux:heureux'],
     [6.95, '~normal', 'droit', { y: 0 }, 'visage:doux', 'mains:repos'],
     [7.25, null]] },
   /** He yawns, sinks and snores, until his own biggest Z falls on his head. Me, asleep? Not at all. */
   sieste: { nom: 'Sieste', groupe: 'ecran', monde: 'ecran', souvent: 4, temps: [
     [0, { squash: -0.06, bow: 0.1 }, 'yeux:mefiants', 'bouche:serree'],
-    [0.6, '~lourd', { squash: 0.2, chest: 0.35, bow: -0.1, nod: -0.3, curl: 0.5 }, 'yeux:serres', 'bouche:baille', { g: { la: [-12.6, 12, 4], vers: 'haut', palm: 'avant', doigts: 'poing' }, d: { at: [6, -3.4, 5], vers: [-0.7, 1, 0], palm: 'arriere', doigts: 'ouverte' } }],      // a hand in front of the mouth, as one should
+    [0.6, '~lourd', { squash: 0.2, chest: 0.2, bow: -0.1, nod: -0.3, curl: 0.5 }, 'yeux:serres', 'bouche:baille', { g: { la: [-12.6, 12, 4] }, d: { la: [14.6, 12, 4] }, mains: { vers: 'haut', palm: 'avant', doigts: 'poing' } }],      // both fists in the air: a yawn as big as he is
     [1.75, '~mou', 'droit', { pied: 1, y: -6.5, tip: 0.3, lean: 0.12, curl: -1.1, belly: [0.15, 0.2, 0.45], squash: [-0.1, 0.05, 0.45] }, 'yeux:fermes', 'bouche:siffle', 'mains:repos'], [2.3, 'fx:ronfle:2.75'],
     [5.05, '~clac', { squash: -0.5, belly: 0, tip: 0, lean: 0, curl: 1, shake: 0.35 }, 'yeux:enormes', 'bouche:serree'], [5.17, { shake: 0 }],
     [5.24, '~vif', { squash: 0.1, y: -3, curl: 0.3 }, 'bouche:ronde', both({ de: [0.5, 7, 1], doigts: 'ecartee' })], [5.4, { squash: 0 }],
-    [5.85, { y: 0, lookX: -1, yaw: -0.2 }, 'yeux:grands', 'mains:repos'], [6.25, { lookX: 1, yaw: 1.07 }],
-    [6.7, 'face', { lookX: 0.4, lookY: -1, lean: [-0.16, 0.28, 1.15], tip: 0 }, 'yeux:normaux', { yeux: { dy: 1.5 } }, SIFFLE, 'mains:dos+ouverte', 'fx:siffle:3:1:0.5'],      // me, asleep?
-    [8.2, 'droit', { lookX: 0, lookY: 0, lean: 0 }, 'visage:doux', 'mains:repos'],
-    [8.6, null]] },
+    [5.85, { y: 0, lookX: -1, yaw: -0.2 }, 'yeux:grands', 'mains:repos'], [6.25, { lookX: 1, yaw: 1.07 }], [6.5, bords(13, -6, { front: -9 })],
+    [6.7, 'face', { lookX: 0.4, lookY: -1, lean: [-0.16, 0.28, 1.15], tip: 0 }, 'yeux:normaux', { yeux: { dy: 1.5 } }, SIFFLE, bords(4, -8, { front: -9 }), 'fx:siffle:2:1:0.5'],      // his hands behind his back: me, asleep?
+    [7.6, 'droit', { lookX: 0, lookY: 0, lean: 0 }, 'visage:doux', 'mains:repos'],
+    [8.0, null]] },
   /** Toc, toc, toc on the glass, with a big fist. Is there anybody? He looks out at us, a hand above his eyes. Nobody. Oh well. */
   toc: { nom: 'Toc toc', groupe: 'ecran', monde: 'ecran', souvent: 2, temps: [
     [0, '~vif', { y: -4.6, squash: -0.1, d: { la: [13, 2, 6], vers: 'haut', palm: 'arriere', doigts: 'poing' } }, 'yeux:normaux', 'bouche:serree'],
     ...[0, 1, 2].flatMap(toque),
-    [1.95, 'droit', 'mains:repos', { tip: 0.2, lean: -0.1 }, 'yeux:grands', 'bouche:ronde'],      // no answer
-    [2.45, 'droit', { size: 1.25, y: -2.2, squash: 0.06, lookX: -1, yaw: -0.1 }, 'd:front+ouverte', { d: { out: 3.4, up: 7.4, len: [0, 1.2, 1.2, 1.2] } }, 'yeux:normaux', 'bouche:serree'], [2.6, { squash: 0 }],
-    [3.15, { lookX: 1, yaw: 0.97 }],
-    [3.8, 'face', { size: 1, x: 0.6, y: 1.4, lookX: 0, squash: 0.08, neck: -1.8, tip: 0.24 }, { g: { la: [-9.6, -1.6, 6] }, d: { la: [12, -1.6, 6] }, mains: { vers: 'dehors', palm: [0, 1, -0.5], doigts: 'ouverte', size: 1.25 } }, 'yeux:mefiants', 'bouche:coin'],
-    [4.35, { y: -0.6, squash: -0.08, neck: 0, mains: { up: -5 } }],      // nobody: oh well
-    [4.75, 'droit', { x: 0, y: 0 }, 'visage:doux', 'mains:repos'],
-    [5.1, null]] },
+    [1.95, 'droit', 'mains:repos', { tip: 0.2, lean: -0.1 }, 'yeux:grands', 'bouche:ronde'], [2.3, { d: { la: [15, 6, 6], vers: 'haut', palm: 'avant', doigts: 'ouverte' } }],      // no answer
+    [2.45, 'droit', { size: 1.25, y: -2.2, squash: 0.06, lookX: -1, yaw: -0.1 }, 'd:front+ouverte', { d: { out: 4.8, up: 7.4, size: 1.3, palm: 'avant', len: [0, 1.2, 1.2, 1.2] } }, 'yeux:normaux', 'bouche:serree'], [2.6, { squash: 0 }],
+    [3.0, { lookX: 1, yaw: 0.97 }],
+    [3.55, 'face', { size: 1, x: 0.6, y: 1.4, lookX: 0, squash: 0.08, neck: -1.8, tip: 0.24 }, { g: { la: [-12.4, -3, 6] }, d: { la: [14.8, -3, 6] }, mains: { vers: 'dehors', palm: 'avant', doigts: 'ouverte', size: 1.15 } }, 'yeux:mefiants', 'bouche:coin'],
+    [4.05, { y: -7, squash: -0.08, neck: 0, mains: { up: -9 } }, 'fx:retombe'],      // nobody: oh well
+    ...[4.3, 4.52, 4.74].flatMap((t, k) => [[t, '~sec', { y: -7, squash: -0.2 - 0.05 * k, shake: 0.25 }, 'yeux:serres', 'mains:repos'], [t + 0.1, '~vif', { squash: 0.04, shake: 0 }]]),      // his own letters fall on his head: toc, toc, toc
+    [5.0, 'droit', { y: 0, lookY: -1 }, 'yeux:grands', 'bouche:ronde'],
+    [5.5, { lookY: 0 }, 'visage:doux'],
+    [5.8, null]] },
   /** A bug: he is here, he is there, he is in three pieces. He looks at himself, claps himself together with both hands: as good as new! */
   bugue: { nom: 'Bug', groupe: 'ecran', monde: 'ecran', souvent: 1, temps: [
     [0, '~vif', { size: 0.88, y: -1 }, 'visage:doux'],
     [0.4, { glitch: 1.3 }, 'yeux:grands', 'bouche:ronde'], [0.55, { glitch: 0 }],
-    [0.95, { glitch: 1, x: -6, coupe: { x: -6, mains: 1 } }, 'yeux:enormes'], [1.2, { x: 7, coupe: { x: 7, mains: 1 } }],
+    [0.95, { glitch: 1, x: -5, coupe: { x: -5, mains: 1 } }, 'yeux:enormes'], [1.2, { x: 4, coupe: { x: 4, mains: 1 } }],
     [1.45, { x: 0, glitch: 1, coupe: { x: 0, glitch: 1, mains: 1 } }, 'fx:tranches:3:-4.2:4.8:2.05', 'bouche:tremble', { bouche: { y: -1.4 } }],
     [2.0, { yaw: 0, nod: 0.2 }, 'yeux:grands', { yeux: { dy: 0.9 } }], [2.4, { yaw: 0.87 }],      // what is that... and that?
     [2.75, 'face', { nod: 0 }, 'yeux:mefiants', 'bouche:bouh', { bouche: { y: -1.4 } }],
-    [3.15, bords(13.6, -4.6, { vers: 'haut', palm: 'dedans', doigts: 'ouverte', size: 1.5 }), 'yeux:serres', 'bouche:serree'],
+    [3.15, bords(12.6, -4.6, { vers: 'haut', palm: 'dedans', doigts: 'ouverte', size: 1.5 }), 'yeux:serres', 'bouche:serree'],
     [3.45, '~clac', { glitch: 0, squash: 0.26, shake: 0.35, mains: { out: 8.6 } }, 'fx:gerbe'], [3.55, { shake: 0 }],
     [3.7, '~elastique', { squash: 0 }, 'mains:repos', 'yeux:grands', 'bouche:ronde'],
     [4.15, '~vif', { size: 1, x: -1.8, lean: -0.14, tip: -0.12 }, { d: { la: [12.6, 2, 6], vers: 'dehors', palm: 'avant', doigts: 'pouce', size: 2 } }, 'oeilg:normaux', 'oeild:heureux', 'bouche:grin', { bouche: { y: -1.3 } }],      // as good as new
@@ -162,9 +171,9 @@ P3.animations({
     [0, '~vif', { pied: 1, squash: -0.1, flow: -5 }, 'yeux:grands', 'bouche:ronde', { g: { la: [-6, -36, 6] }, d: { la: [6, -36, 6] } }],
     [0.25, { coupe: { size: 0.78 }, size: 0.78, squash: 0 }], [0.37, { coupe: { size: 0.55 }, size: 0.55, y: 5 }, { d: { la: [-0.3, -20, 6], vers: 'dehors', palm: 'avant', doigts: 'poing', size: 2 } }],
     [0.6, { y: 0.6, squash: -0.1 }], [0.95, { d: { up: -23 }, y: -2.4, squash: -0.3 }, 'yeux:enormes'],      // he sits on a giant fist, that goes down a little...
-    [1.2, '~vif', { squash: 0.3, flood: 1, tour: 1, d: { up: -18, doigts: 'pouce' }, fx: vole(7) }, 'visage:joie'], [1.4, '~normal', { squash: 0, fx: vole(3.4) }], [1.5, { tour: 1 }],      // ... and the thumb throws him
-    [1.8, { tour: 1 }, { d: { la: [-2.7, -20, 6], vers: 'dehors', palm: [0, 1, -0.5], doigts: 'ouverte' } }], [1.95, { fx: vole(8) }], [2.1, { tour: 1, y: 5 }],
-    [2.3, '~sec', { y: -1.8, squash: -0.3, flood: 0, d: { up: -22.4 }, shake: 0.2 }, 'fx:eclats:5'], [2.42, '~normal', { squash: 0, y: 0.6, tour: 1, shake: 0, d: { up: -20 } }],
+    [1.2, '~vif', { squash: 0.3, flood: 1, tour: 1, d: { up: -18, doigts: 'pouce' }, fx: vole(7) }, 'visage:joie'], [1.4, '~normal', { squash: 0, fx: vole(4.4) }], [1.5, { tour: 1 }],      // ... and the thumb throws him
+    [1.8, { tour: 1 }, { d: { la: [-5.2, -20.6, 6], ...PORTE, palm: [0, 0.7, 0.8], len: [1, 1.2, 1.2, 1.2] } }], [1.95, { fx: vole(8) }], [2.1, { tour: 1, y: 5 }],
+    [2.3, '~sec', { y: -1.8, squash: -0.3, flood: 0, d: { up: -20.6 }, shake: 0.2 }, 'fx:eclats:5'], [2.42, '~normal', { squash: 0, y: 3, tour: 1, shake: 0, d: { up: -18.2 } }, 'yeux:enormes', 'bouche:ronde'],
     [2.8, '~lourd', { tour: 1, roll: 0.15 }], [3.45, { tour: 1, roll: -0.12 }],      // slower and slower
     [4.15, '~vif', { roll: [0, 0.2, 1.1] }, { yeux: { on: 1, sign: 'spirale', signOn: 1, w: 7.6, h: 7.6, dy: 1.4 } }, 'bouche:langue', { bouche: { y: -2 } }, 'fx:tournis:1.2'],
     [5.3, { roll: 0, flow: 1, coupe: { size: 0.78 }, size: 0.78, y: 0 }, 'yeux:serres', 'bouche:serree', 'mains:repos'], [5.42, { coupe: { size: 1 }, size: 1, lean: [0, 0.22, 4] }],
@@ -173,19 +182,19 @@ P3.animations({
   /** The oldest video game: his hands are the two rackets, the ball goes faster and faster... and ends on his nose. */
   pong: { nom: 'Pong', groupe: 'ecran', monde: 'ecran', souvent: 2, temps: [
     [0, '~vif', { y: -4.6, squash: -0.08 }, 'yeux:normaux', 'bouche:serree', { g: { la: [-12, RALLYE[0][1], 6] }, d: { la: [14.4, -11, 6] }, mains: { vers: 'haut', palm: 'avant', doigts: 'ouverte' } }, { mains: { len: [0, 1.3, 1.3, 1.3] } }, suit(-1), 'fx:pong'],
-    ...RALLYE.slice(0, -1).flatMap(([t, y], i) => { const k = i % 2 ? 'd' : 'g', s = i % 2 ? 1 : -1, out = i % 2 ? 14.4 : 12; return [[i ? RALLYE[i - 1][0] + 0.05 : 0.4, { [k]: { up: y } }], [t, '~sec', { [k]: { out: out - 1.6 }, squash: 0.06 }], [t + 0.09, '~vif', { [k]: { out }, squash: -0.04 }, i < 5 ? suit(-s) : suit(0)]]; }),
-    [3.45, '~sec', 'face', { squash: -0.16, shake: 0.3 }, 'yeux:grands', { yeux: { dx: -1.6, dy: 1.6 } }, 'bouche:ronde', { bouche: { y: -2.2 } }], [3.55, '~vif', { squash: 0, shake: 0 }],      // on his nose
-    [4.15, 'droit', { x: 0, y: [-3, 0.9, 5] }, 'visage:joie', both({ at: [6.6, -8.4, 6], vers: 'dedans', palm: 'arriere', doigts: 'ouverte' })],
-    [5.05, 'droit', { y: 0 }, 'visage:doux', 'mains:repos'],
-    [5.4, null]] },
+    ...RALLYE.slice(0, -1).flatMap(([t, y], i) => { const k = i % 2 ? 'd' : 'g', s = i % 2 ? 1 : -1, out = i % 2 ? 14.4 : 12; return [[i ? RALLYE[i - 1][0] + 0.05 : 0.25, { [k]: { up: y } }], [t, '~sec', { [k]: { out: out - 1.6 }, squash: 0.06 }], [t + 0.09, '~vif', { [k]: { out }, squash: -0.04 }, i < 5 ? suit(-s) : suit(0)]]; }),
+    [3.1, '~sec', 'face', { squash: -0.16, shake: 0.3 }, 'yeux:grands', { yeux: { dx: -1.6, dy: 1.6 } }, 'bouche:ronde', { bouche: { y: -2.2 } }], [3.2, '~vif', { squash: 0, shake: 0 }],      // on his nose
+    [3.9, 'droit', { x: 0, y: [-3, 0.9, 5] }, 'visage:joie', both({ at: [6.6, -8.4, 6], vers: 'dedans', palm: 'arriere', doigts: 'ouverte' })],
+    [4.8, 'droit', { y: 0 }, 'visage:doux', 'mains:repos'],
+    [5.15, null]] },
   /** He juggles with three cubes, his tongue out. The last one goes so high that it is lost... and lands on his head: ta-da! */
   jongle: { nom: 'Jongle', groupe: 'ecran', monde: 'ecran', souvent: 2, temps: [
-    [0, '~vif', { pied: 1, size: 0.8, y: -6, squash: -0.08 }, bords(11.2, -13, { vers: 'dehors', palm: [0, 1, -0.5], doigts: 'ouverte' }), 'yeux:normaux', { yeux: { dy: 1.6 } }, 'bouche:langue', { bouche: { w: 1.6, smile: 0.2 } }, { fx: (P) => P3.FX.jongle(P, 0.7, 0.36, 5.5) }],
+    [0, '~vif', { pied: 1, size: 0.8, y: -6, squash: -0.08 }, bords(11.2, -13, PORTE), 'yeux:normaux', { yeux: { dy: 1.6 } }, 'bouche:langue', { bouche: { w: 1.6, smile: 0.2 } }, { fx: (P) => P3.FX.jongle(P, 0.7, 0.36, 5.5) }],
     ...[0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((m) => { const t = 0.7 + m * 0.36, k = m % 2 ? 'd' : 'g', s = m % 2 ? 1 : -1; return [[t - 0.16, { [k]: { up: -9.5, out: 7 }, yaw: 0.436 + 0.45 * s, lean: 0.08 * s }], [t + 0.05, { [k]: { up: -12.5, out: 11.2 } }]]; }),      // he throws from the inside, he catches on the outside
     [3.75, 'face', 'droit', { lookY: -1 }, 'yeux:grands', { yeux: { dy: 2 } }, 'bouche:ronde'],      // where is it?
     [4.58, '~sec', { squash: -0.3, lookY: 0, shake: 0.2 }, 'yeux:serres', 'bouche:serree'], [4.68, '~elastique', { squash: 0.06, shake: 0, lean: [0, 0.08, 1.4] }, 'visage:fier', { mains: { up: -6 } }],
-    [5.5, '~vif', { squash: 0.08, lean: 0, g: { up: -18 }, d: { up: -15 } }], [5.62, { yaw: 0.9, lean: 0.42, tip: 0.3, nod: 0.5, squash: -0.16 }, 'yeux:fermes', 'bouche:sourire', { g: { la: [1, -16.6, 6], vers: 'dedans', palm: 'arriere' } }],      // and he bows
-    [6.25, 'droit', 'face', { size: 1, y: 0 }, 'visage:doux', 'mains:repos'],
-    [6.65, null]] },
+    [5.35, '~vif', { squash: -0.3, lean: 0, mains: { up: -16 } }], [5.5, '~sec', { squash: 0.2, y: -2 }, bords(13, 3, { vers: 'haut', palm: 'avant', doigts: 'ecartee' }), 'visage:joie'], [5.65, '~vif', { squash: 0, y: -6 }],      // and hop, away with all three
+    [6.2, '~normal', 'droit', 'face', { size: 1, y: 0, lookY: 0 }, 'visage:doux', 'mains:repos'],
+    [6.6, null]] },
 });
 })(window.P3);

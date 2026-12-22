@@ -2,7 +2,7 @@
      const { poser } = Kit.pixel3d({ occupe: () => enVol });
      const v = poser(element, { ombre: '#3a1030', force: .3 });      // element: a positioned box, higher than wide (4 : 5)
      v.joue('succes');  v.part();  v.bouche();
-   ombre, force: his shadow. tient: true, he holds something in front of him (the cards) when he does nothing. image(px, unite): told after each picture.
+   ombre, force: his shadow. tient: true, he holds something in front of him (the cards) when he does nothing. humeur: the mood he comes back to. image(px, unite): told after each picture.
    One page has one Pixel and one canvas: he goes to the box that calls him. He is not drawn at all when his box is hidden, once he has left (part),
    or while "occupe" says that something heavier is moving. Load order: kit.js, then this file. */
 window.Kit.pixel3d = (o = {}) => {
@@ -97,6 +97,7 @@ window.Kit.pixel3d = (o = {}) => {
   const boite = document.createElement('div'); boite.className = 'p3'; boite.setAttribute('aria-hidden', 'true');
   boite.innerHTML = '<canvas class="p3-ecran"></canvas><canvas class="p3-scene"></canvas>';
   const [ecran, scene] = boite.children;
+  const plus = [], humeurs = [];      // what the screens add to him: animations, and moods he keeps
   let px = null, hote = null, attente = null, parti = false, large = 0, depart = 0, dernierGag = '';
   /* turned with the finger: that is not a touch */
   let d0 = null; boite.addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY]; }, true);
@@ -106,9 +107,8 @@ window.Kit.pixel3d = (o = {}) => {
   function naitre() {
     if (px || !boite.isConnected || !boite.offsetWidth || !window.P3 || !window.P3.Pixel) return;
     if (!window.P3.ANIMATIONS['k-oui']) { window.P3.TINTS.skin = [[0, 0, 0], [0, 0, 0]]; window.P3.animations(courtes());
-      window.P3.HUMEURS.tient = { ...window.P3.HUMEURS.content, nom: 'Tient ses cartes', tenue: [{ mains: { at: [12.6, -11.4, 5], vers: [0.15, 1, 0], palm: 'dedans', doigts: 'poing', size: 1.15 } }] }; }
-    const { matter } = window.P3, VERT = 'vec3(0.03, 0.22, 0.075)';      // what he reflects is green in the engine: here it takes the colour of the skin
-    window.P3.matter = (nom, o) => matter(nom, o && o.paint ? { ...o, paint: o.paint.replaceAll(VERT, '(skin * (0.22 / max(max(skin.r, skin.g), max(skin.b, 0.01))))') } : o);
+      window.P3.HUMEURS.tient = { ...window.P3.HUMEURS.content, nom: 'Tient ses cartes', tenue: [{ mains: { at: [12.6, -11.4, 5], vers: [0.15, 1, 0], palm: 'dedans', doigts: 'poing', size: 1.15 } }] };
+      plus.forEach(a => window.P3.animations(a)); humeurs.forEach(h => { for (const n in h) window.P3.HUMEURS[n] = { ...window.P3.HUMEURS.content, ...h[n] }; }); }
     px = new window.P3.Pixel(scene, { ecran, veille: 0 }); const vrai = px.frame.bind(px); large = boite.offsetWidth;
     peindre();
     if (px.only2d) {      // no 3D here: he lives in his old green screen. It is measured without the scale of the box it is in
@@ -121,7 +121,7 @@ window.Kit.pixel3d = (o = {}) => {
     Kit.pixel = px; if (attente) { const a = attente; attente = null; habiller(a.v); lancer(a.id); }
   }
   const pret = charge.then(naitre).catch(e => console.error(e));
-  function habiller(v) { px.name = v.o.tient ? 'tient' : 'content'; const m = px.shadow.material; m.color.set(v.o.ombre || '#2b0f38'); m.userData.alpha = v.o.force === undefined ? 0.35 : v.o.force; }
+  function habiller(v) { px.name = v.o.humeur || (v.o.tient ? 'tient' : 'content'); px.lifeAt = px.time + 1.2; const m = px.shadow.material; m.color.set(v.o.ombre || '#2b0f38'); m.userData.alpha = v.o.force === undefined ? 0.35 : v.o.force; }
   function lancer(id) {
     const r = id in ROLES ? ROLES[id] : id;
     if (r === null) { px.stop(); return 0; }
@@ -135,11 +135,15 @@ window.Kit.pixel3d = (o = {}) => {
   }
   return {
     pret, SKINS, changer, get skin() { return skin; },
+    /** Before he is born only (while the page loads): more animations, { name: { nom, temps: [...] } }, and more moods, { name: { yeux, bouche, tenue... } }. */
+    animations(a) { plus.push(a); }, humeurs(h) { humeurs.push(h); },
     /** A place where he can be. el: a positioned box. ombre, force: the colour and the strength of his shadow. */
     poser(el, opt = {}) {
       const v = { el, o: opt,
         /** Comes here and plays. Gives how long it lasts, in seconds. */
         joue(id) { venir(v); if (!px) { attente = { v, id }; return 2; } return lancer(id) || 0; },
+        /** The mood he comes back to after each animation: content, dodo, fier, surpris, amoureux, clin, or one of humeurs(). null: content. */
+        humeur(nom) { opt.humeur = nom; if (px && hote === v) habiller(v); },
         repos() { venir(v); if (px) px.stop(); else attente = { v, id: 'content' }; },
         /** He leaves: he is no longer drawn, once the page has finished hiding him. */
         part(ms = 500) { if (boite.parentElement !== el) return; clearTimeout(depart); depart = setTimeout(() => { parti = true; }, ms); },

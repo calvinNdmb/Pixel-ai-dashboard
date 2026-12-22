@@ -4,7 +4,14 @@ window.Contenu = {
   phrases: { matin: 'Salut ! Maths dans 48 minutes.', bus: 'Le bus passe dans 13 minutes !', ecole: 'Deux devoirs pour demain.', exo: 'Prends ton temps.', juste: 'Bien joué !', faux: 'Presque ! Regarde l’indice.', pixel: 'J’ai un petit creux…', bientot: 'Bientôt !' },
   bus: { ligne: '4', heure: '7:25', dans: 13, arret: 'Les Tilleuls' },
   reveil: '6:40',
-  meteo: { temp: 4, ciel: 'Nuageux', note: 'Pluie à 16 h' },
+  meteo: { temp: 4, ciel: 'Nuageux', note: 'Pluie à 16 h',
+    heures: [{ h: '7 h', t: 4, ciel: 'nuage', conseil: 'Mets ton manteau.' }, { h: '12 h', t: 7, ciel: 'soleil', conseil: 'Beau temps à midi.' }, { h: '16 h', t: 6, ciel: 'pluie', conseil: 'Prends ton parapluie.' }, { h: '20 h', t: 1, ciel: 'nuit', conseil: 'Il fera très froid.' }],
+    jours: [{ h: 'Mer.', t: 9, ciel: 'soleil', conseil: 'Un simple pull suffit.' }, { h: 'Jeu.', t: 5, ciel: 'pluie', conseil: 'Pluie toute la journée.' }, { h: 'Ven.', t: 0, ciel: 'neige', conseil: 'De la neige !' }, { h: 'Sam.', t: 3, ciel: 'nuage', conseil: 'Gris et froid.' }] },
+  lumieres: [{ nom: 'Chambre', niveau: 80 }, { nom: 'Bureau', niveau: 60 }, { nom: 'Salon', niveau: 0 }, { nom: 'Cuisine', niveau: 0 }],
+  minuteur: { minutes: 25, max: 60, gain: 5 },
+  /* what one says to Pixel, and what he answers (two sentences: a joke and its end) */
+  parler: [{ dit: 'Fais le poisson', fait: 'poisson', repond: ['Blub, blub !'] }, { dit: 'Raconte une blague', fait: 'blague', repond: ['Que dit une imprimante dans l’eau ?', 'J’ai papier !'] }, { dit: 'Il va pleuvoir ?', fait: 'pluie', repond: ['Oui, à 16 h.'] },
+    { dit: 'Combien font 7 fois 8 ?', fait: 'calcul', repond: ['56 !'] }, { dit: 'Tu m’aimes bien ?', fait: 'amour', repond: ['Bien sûr !'] }, { dit: 'Fais dodo', fait: 'dodo', repond: ['Bonne nuit…'] }],
   cours: [
     { h: '8:00', fin: '9:00', nom: 'Maths', salle: '204', icone: 'maths', couleur: '#7c5cff' },
     { h: '9:00', fin: '10:00', nom: 'Français', salle: '112', icone: 'livre', couleur: '#ff8a3d' },

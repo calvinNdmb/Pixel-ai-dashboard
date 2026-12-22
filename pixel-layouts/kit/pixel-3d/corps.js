@@ -62,8 +62,8 @@ const ROUND = [                                                       // the sam
   'glow = shine * (0.045 + (0.07 * turn + 0.62 * pow(turn, 2.4)) * lit) * vShade;'].join('\n  ');
 const HALO = 'float h = texture2D(halo, vAt2).r; glow += shine * h * h; dull = 1.0 - 0.92 * smoothstep(0.0, 0.28, -n.y) * (1.0 - smoothstep(0.0, 0.25, vRim.x));';      // the light of his edges runs into his front; and when his belly swells, the lime light from below must not leave a stain on it
 const MIRROR = 'max(max(smoothstep(0.5, 0.72, -n.x), smoothstep(0.16, 0.24, n.x)), smoothstep(0.16, 0.3, n.y))';      // the directions in which he is a mirror for a lamp: a flat part would become a grey sheet, and a swollen one would have a white stain
-const VARNISH = 'tint = mix(vec3(1.0), vec3(0.03, 0.22, 0.075), ' + MIRROR, OFF_EDGE = '(1.0 - smoothstep(0.0, 0.25, vRim.x))';      // so there he reflects them in green, as if he were varnished; his edges keep their white glint
-const PLAIN = `${VARNISH} * ${OFF_EDGE});`, MATT = `${VARNISH} * smoothstep(0.45, 0.6, n.z) * ${OFF_EDGE});`;      // on his front; and on his hands and his sides, when they face us (never at rest)
+const VARNISH = 'tint = mix(vec3(1.0), 0.22 * shine, ' + MIRROR, OFF_EDGE = '(1.0 - smoothstep(0.0, 0.25, vRim.x))';      // so there he reflects them in the colour of his edges, as if he were varnished; the edges keep their white glint
+const PLAIN = `${VARNISH} * ${OFF_EDGE});`, MATT = `${VARNISH} * max(vBack, smoothstep(0.45, 0.6, n.z)) * ${OFF_EDGE});`;      // on his front; on his back; and on his hands and his sides, when they face us (never at rest)
 const FACE_F = 'uniform sampler2D halo, face;\nuniform vec4 spot[5], tile[5], gleam[5];\nuniform vec3 lamps[3], lampTint;\nvarying vec2 vAt2, vRest;\nvarying vec3 vWorld;';
 const FACE_V = 'uniform vec4 sheet;\nvarying vec2 vAt2, vRest;\nvarying vec3 vWorld;', FACE_P = 'vAt2 = uv; vRest = sheet.xy + uv * sheet.zw; vWorld = (modelMatrix * vec4(pos, 1.0)).xyz;';
 const FACE_P5 = [                                                     // his cheeks, his mouth, his eyes: five small drawings laid on his front (visage.js), sharp at any size, each with a soft glow around what is lit
@@ -89,7 +89,7 @@ function makeSkins(face) {
   return {
     flood, lamps, lampTint,
     front: P3.matter('front', { vertex: SKIN_V + '\n' + FACE_V, place: SKIN_P + FACE_P, fragment: SKIN_F + '\n' + FACE_F, paint: [SKIN, EDGES, HALO, PLAIN, FACE_P5, LAMPS].join('\n  '), uniforms: { ...own, ...face, lamps, lampTint, sheet: { value: new T.Vector4(BOX.x0, BOX.y0, BOX.w, BOX.h) } } }),
-    skin: P3.matter('peau', { vertex: SKIN_V, place: SKIN_P, fragment: SKIN_F, paint: [SKIN, EDGES, MATT].join('\n  '), uniforms: own }),
+    skin: P3.matter('peau', { vertex: SKIN_V + '\nvarying float vBack;', place: SKIN_P + ' vBack = step(0.5, -normal.z);', fragment: SKIN_F + '\nvarying float vBack;', paint: [SKIN, EDGES, MATT].join('\n  '), uniforms: own }),
     glove: P3.matter('peau', { vertex: SKIN_V.replace('attribute vec2 rim;', '').replace('varying vec2 vRim;', ''), place: SKIN_P.replace('vRim = rim;', ''), fragment: SKIN_F.replace('varying vec2 vRim;', ''), paint: SKIN + '\n  ' + ROUND, uniforms: own }),
   };
 }
