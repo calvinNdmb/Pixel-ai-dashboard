@@ -1,6 +1,6 @@
 # Les écrans de « Cartes 3D »
 
-« Cartes 3D » (`layouts/cartes-3d.html`) est la version choisie. Ses six premiers écrans sont dans le fichier. Les cinq autres (Jeux, Parler, Lumières, Minuteur, Météo) ont chacun le leur dans `layouts/cartes-3d/`. Ce guide dit comment en écrire un.
+« Cartes 3D » (`layouts/cartes-3d.html`) est la version choisie. Ses six premiers écrans sont dans le fichier. Les six autres (Jeux, Parler, Lumières, Minuteur, Météo, Réglages) ont chacun le leur dans `layouts/cartes-3d/`. Ce guide dit comment en écrire un.
 
 Pour qui : un enfant de 12 ans, en 2026. Écran tactile, trois formats : `pi` 800×480 (le vrai Pixel), `couche` 891×411, `debout` 411×891 (le téléphone).
 
@@ -11,7 +11,7 @@ Ce que l'utilisateur a dit, et qui passe avant tout le reste : il aime les carte
 1. **Un écran, une couleur.** Le fond est `var(--c)`, son ton plus foncé `var(--cf)`. Pas de dégradé, d'ombre portée, de contour ni de verre dépoli. La seule ombre est celle de Pixel au sol.
 2. **L'ivoire se touche.** Tout ce qu'on touche est ivoire `var(--cl)` avec la classe `touche`, et rien d'autre n'est ivoire. L'action principale peut être en encre `var(--encre)` avec le texte en `var(--c)`.
 3. **Une seule encre**, `var(--encre)`, pour tous les textes et tous les dessins. Pas d'emoji, pas d'autre couleur.
-   **Les couleurs viennent du thème** (`layouts/cartes-3d/themes.js`, choisi dans Mon Pixel) : jamais de couleur écrite en dur dans un écran, toujours `--c`, `--cf`, `--cl`, `--encre`, `--vif` (un petit signe allumé sans texte), `--nuit` et `--surnuit`. Un thème sombre inverse les rôles : l'encre y est claire. Une touche garde son liseré : `box-shadow:var(--lisere)`. Vérifie avec `THEME=retro` et `THEME=neon` devant `node tools/ecran.js`, et `node tools/contrastes.js` après avoir touché aux couleurs.
+   **Les couleurs viennent du thème** (`layouts/cartes-3d/themes.js`, choisi dans Réglages) : jamais de couleur écrite en dur dans un écran, toujours `--c`, `--cf`, `--cl`, `--encre`, `--vif` (un petit signe allumé sans texte), `--nuit` et `--surnuit`. Un thème sombre inverse les rôles : l'encre y est claire. Une touche garde son liseré : `box-shadow:var(--lisere)`. Vérifie avec `THEME=retro` et `THEME=neon` devant `node tools/ecran.js`, et `node tools/contrastes.js` après avoir touché aux couleurs.
 4. **Une seule chose énorme par écran** (Rubik 900, de 100 à 220 px) : un chiffre ou Pixel. Le reste est petit et rare. Tailles : `var(--g)` en gras pour les mots importants, `var(--p)` pour le reste. Jamais sous 17 px sur `pi`, 14 px ailleurs.
 5. **Six choses touchables au plus**, « Retour » non compris, d'au moins 56 px de haut.
 6. **Presque pas de texte.** Des mots, pas des phrases. Aucun titre d'écran (la carte l'a déjà dit), aucun mode d'emploi. Français, tutoiement, sans jargon, accents et `’` corrects.
@@ -121,3 +121,11 @@ Le temps est un niveau, et Pixel flotte dessus. Le bas de l'écran est rempli de
 Une seule question : je m'habille comment ? La température en énorme (« 4° »), et Pixel vit le temps qu'il fait. Dessous ou à côté, un conseil de quelques mots (`conseil`). Quatre tuiles ivoire (`C.meteo.heures`) : l'heure, un petit dessin (nuage, soleil, pluie, lune, neige), la température. Celle qu'on regarde est en encre. Une touche « 4 jours » retourne les tuiles (`tour`) et montre `C.meteo.jours`, puis devient « Aujourd’hui ».
 
 Quand on touche une tuile, tout l'écran change : un voile par ciel posé sur le fond (opacité seulement ; soleil : aucun, nuage : léger gris bleu, pluie : plus sombre, nuit : prune profond — et alors les textes posés sur le fond passent en ivoire), et ce qui tombe : 14 traits de pluie ou 12 flocons carrés au plus, en `transform`. Un grand nuage ou un soleil en pixels, d'un ton proche du fond, peut passer derrière Pixel. Lui : nuage, il frissonne et se frotte les mains ; soleil, il s'étire, content ; pluie, il s'abrite sous ses mains et regarde en l'air ; nuit, il bâille ; neige, il attrape un flocon ou grelotte de joie.
+
+## Réglages (lavande)
+
+On y entre par une petite carte à part, la roue, toujours visible en haut du menu : les réglages ne sont pas une carte de plus dans la main. Six touches, pas une de plus.
+
+- **Lumière** et **Son** : deux barres sans mot, qui se remplissent d'ivoire sous le doigt. La lumière assombrit vraiment toute l'appli (un voile noir ; sur le vrai Pixel, le rétroéclairage) et ne descend pas sous 10 %. Le son joue une note par cran. Pixel les vit : ébloui, à tâtons, « chut », les mains sur les oreilles.
+- **Thème** : les six thèmes. **Wi-Fi** : trois réseaux connus, celui qui est relié est en encre. **Téléphone** : le code à scanner (`http://pixel.local:8080`), toujours foncé sur clair. **Éteindre** : « Éteindre » ou « Redémarrer », puis l'écran se ferme comme une vieille télé ; on le touche, il se rallume.
+- « Retour » remonte d'un cran, puis rend la carte qu'on tenait.

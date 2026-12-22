@@ -2,7 +2,7 @@
    part 1: from the menu, each card opens its screen, "Retour" comes back, the word on the card follows. part 2: leaving in the middle of things, and going from screen to screen very fast. */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), { tour } = require('./tour.js');
 const partie = process.argv[2] || '1', root = path.join(__dirname, '..'), MIME = { '.html': 'text/html', '.js': 'text/javascript' };
-const F = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, NOMS = { jeux: 'Jeux', parler: 'Parler', lumieres: 'Lumières', minuteur: 'Minuteur', meteo: 'Météo' }, IDS = Object.keys(NOMS);
+const F = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, NOMS = { jeux: 'Jeux', parler: 'Parler', lumieres: 'Lumières', minuteur: 'Minuteur', meteo: 'Météo' }, IDS = Object.keys(NOMS), NOMS2 = 'Mon Pixel';
 (async () => {
   const rendre = await tour();
   try {
@@ -27,9 +27,14 @@ const F = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, NOMS = { j
           await tap(`#${id} .retour`); await attendu('table', 'retour de ' + id); await dors(900); const apres = await p.evaluate(() => document.querySelector('.carte.tenue')?.innerText.replace(/\s+/g, ' '));
           console.log(`${f}: ${id} : « ${avant} » puis « ${apres} »`);
         }
+        /* the settings: their own small card, and a step back at a time */
+        const avant = await tenue(); await tap('.roue'); await attendu('reglages', 'ouvrir reglages'); await dors(700);
+        for (const o of ['theme', 'wifi', 'telephone', 'arret']) { await tap(`[data-ouvre=${o}]`); await dors(350); await tap('#reglages .retour'); await dors(350); const v = await p.evaluate(() => document.querySelector('#reglages').dataset.vue + ' ' + document.querySelector('.ecran.on').id); if (v !== 'tout reglages') dire(`retour de ${o} : ${v}`); }
+        await tap('[data-ouvre=arret]'); await dors(400); await tap('.fin:not(.fort)'); await dors(5200); await attendu('table', 'redémarrer'); if (await p.locator('.eteint').count()) dire('redémarré, et encore noir');
+        await tap('.paquet'); await dors(1100); await tap('.roue'); await attendu('reglages', 'rouvrir reglages'); await dors(500); await tap('#reglages .retour'); await attendu('table', 'retour de reglages'); await dors(900); if (await tenue() !== NOMS2) dire('au retour des réglages, la carte tenue est ' + await tenue()); void avant;
       } else {
-        for (const [id, geste] of [['jeux', '.jeu:nth-child(3)'], ['parler', '#parler .micro'], ['meteo', '#meteo .autre'], ['jeux', '.jeu:nth-child(4)'], ['minuteur', '#minuteur .principal'], ['jeux', '.jeu:nth-child(1)'], ['lumieres', '#lumieres .tout'], ['jeux', '.jeu:nth-child(2)'], ['parler', '#parler .idee']]) { await aller(id); await attendu(id, 'aller à ' + id); await dors(700); await tap(geste); await dors(900); }
-        for (let i = 0; i < 24; i++) { await aller(['jeux', 'ecole', 'meteo', 'accueil', 'parler', 'minuteur', 'pixel', 'lumieres', 'menu', 'exo'][i * 7 % 10]); await dors(i % 3 ? 60 : 180); }
+        for (const [id, geste] of [['jeux', '.jeu:nth-child(3)'], ['parler', '#parler .micro'], ['meteo', '#meteo .autre'], ['jeux', '.jeu:nth-child(4)'], ['minuteur', '#minuteur .principal'], ['jeux', '.jeu:nth-child(1)'], ['lumieres', '#lumieres .tout'], ['jeux', '.jeu:nth-child(2)'], ['parler', '#parler .idee'], ['reglages', '[data-ouvre=arret]'], ['reglages', '[data-ouvre=wifi]']]) { await aller(id); await attendu(id, 'aller à ' + id); await dors(700); await tap(geste); await dors(900); }
+        for (let i = 0; i < 24; i++) { await aller(['jeux', 'ecole', 'meteo', 'accueil', 'parler', 'minuteur', 'pixel', 'reglages', 'menu', 'exo'][i * 7 % 10]); await dors(i % 3 ? 60 : 180); }
         await aller('minuteur'); await attendu('minuteur', 'après la course'); await dors(500); const t = await p.evaluate(() => document.querySelector('#minuteur .temps b').textContent); if (!/^2[34]:/.test(t)) dire('le minuteur ne continue pas : ' + t);
         await tap('#minuteur .chiffres'); await dors(300); await aller('accueil'); await attendu('table', 'accueil'); await dors(6200); const dit = await p.evaluate(() => document.body.innerText.includes('Minuteur fini')); if (!dit) dire('« Minuteur fini ! » n’est pas dit à l’accueil');
       }
