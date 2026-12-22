@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel · Orbite</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bleu:#2B4BFF;--jaune:#FFD02E;--corail:#FF5B4A;--menthe:#2EE6A8;--rose:#FF8AD1;--blanc:#fff;--creme:#FFF8EC;--encre:#0A1250}
+body{background:var(--bleu);color:#fff;font-family:Lexend,system-ui,sans-serif;font-weight:600;user-select:none;-webkit-user-select:none;touch-action:none}
+#app,.scene,.vue{position:absolute;inset:0;overflow:hidden}
+.scene{z-index:1}.vue{display:none;z-index:3;color:var(--encre)}.vue.on{display:block}
+button{font:inherit;color:inherit;border:0;padding:0;margin:0;background:none;cursor:pointer}
+button:focus-visible{outline:4px solid #fff;outline-offset:4px}
+.vue button:focus-visible{outline-color:var(--encre)}
+h1,.gros,.titre{font-family:Unbounded,system-ui,sans-serif;font-weight:800;margin:0;line-height:1}
+.a{position:absolute;left:0;top:0}
+/* le palet : un jeton épais, avec sa tranche */
+.palet{position:absolute;border-radius:50%;background:var(--c,#fff);color:var(--encre);box-shadow:0 var(--e,12px) 0 var(--t,#c9cde8);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+.palet::before{content:'';position:absolute;inset:7%;border-radius:50%;border:4px solid rgba(255,255,255,.55);pointer-events:none}
+button.palet:active,button.piece:active{margin-top:6px;box-shadow:0 6px 0 var(--t,#c9cde8)}
+.jaune{--c:var(--jaune);--t:#C98F00}.corail{--c:var(--corail);--t:#BE2F22}.menthe{--c:var(--menthe);--t:#0E9E70}.rose{--c:var(--rose);--t:#C74C9A}.blanc{--c:#fff;--t:#B9BFE6}.encre{--c:var(--encre);--t:#000428;color:#fff}.encre::before{border-color:rgba(255,255,255,.16)}
+img.kit-pixels{pointer-events:none}
+.anneau{position:absolute;border-radius:50%;border:5px dotted rgba(255,255,255,.45);pointer-events:none}
+/* Pixel, la planète */
+.tete{position:absolute;border-radius:50%;background:var(--creme);box-shadow:0 14px 0 #C9C2E4;display:grid;place-items:center}
+.tete canvas{width:90%;aspect-ratio:72/42;pointer-events:none;transition:transform .35s var(--ressort)}
+.pos{position:absolute;left:0;top:0;width:0;height:0;transition:transform .55s var(--ressort-doux),opacity .25s}
+.bulle{position:absolute;background:#fff;color:var(--encre);border-radius:30px;padding:12px 20px;font-size:20px;line-height:1.25;text-align:center;transform:translate(-50%,-50%);width:max-content;pointer-events:none}
+.bulle.non{opacity:0;transform:translate(-50%,-30%) scale(.6)}
+.bulle{transition:transform .35s var(--ressort),opacity .2s}
+/* accueil et menu */
+.porte{will-change:transform}
+.porte img{transform:translateY(calc(var(--p,0)*var(--dy))) scale(calc(.76 + var(--p,0)*.24));}
+.porte.bord span{visibility:hidden}
+.porte span{opacity:calc(1 - var(--p,0)*2.5);transform:translateY(-10px);margin-top:6px;white-space:nowrap}
+#etiquette{position:absolute;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none}
+#etiquette h1{white-space:nowrap;letter-spacing:-.03em;width:100%;line-height:1.05}
+#etiquette p{margin:0;font-size:22px;min-height:27px}
+#ouvrir{pointer-events:auto;height:60px;padding:0 34px;border-radius:30px;background:#fff;color:var(--encre);box-shadow:0 7px 0 #B9BFE6;font-size:22px;font-weight:700}
+.scene .menu,.scene .acc{transition:opacity .3s}
+.scene:not(.ouvert) .menu{opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+.scene.ouvert .acc{opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+#heure{position:absolute;text-align:center}
+#heure .gros{font-variant-numeric:tabular-nums}
+#heure p{margin:8px 0 0;font-size:22px}
+.utile{position:absolute}
+.utile .palet{left:0;top:0;width:100%;height:100%;animation:flotte 4s ease-in-out infinite alternate}
+.utile + .utile .palet{animation-delay:-2s}
+@keyframes flotte{from{transform:translateY(-5px)}to{transform:translateY(6px)}}
+.utile .titre{margin-top:4px}
+.chipmenu{position:absolute;transform:translate(-50%,-50%);height:56px;padding:0 30px;border-radius:28px;background:var(--encre);color:#fff;box-shadow:0 7px 0 #000428;font-size:22px;white-space:nowrap}
+#retour{z-index:8;left:16px;bottom:22px;top:auto;width:86px;height:86px;--e:8px}
+#retour span{font-size:18px;margin-top:2px}
+#retour{transition:transform .35s var(--ressort),opacity .2s}
+#retour.non{opacity:0;transform:scale(.2);pointer-events:none}
+#flot{position:absolute;z-index:2;border-radius:50%;display:none;pointer-events:none}
+/* école */
+.cours{font-size:27px;transition:transform .5s var(--ressort),background-color .2s}
+.cours .h{font-family:Unbounded;font-weight:800;font-size:29px;margin-top:4px}
+.cours .s{display:none;font-size:20px;font-weight:500}
+.cours.choisi .s{display:block}
+.piece{position:absolute;border-radius:34px;background:#fff;box-shadow:0 9px 0 #C98F00;--t:#C98F00;display:flex;align-items:center;overflow:hidden}
+.piece .corps{flex:1;align-self:stretch;text-align:left;display:flex;flex-direction:column;justify-content:center;font-size:22px;line-height:1.2;min-width:0;padding:0 8px 0 4px}
+.piece .corps small{font-size:18px;font-weight:500;display:block;line-height:1.15}
+.piece .corps .d{display:none;font-size:18px;font-weight:500}
+.piece.ouverte .corps .d{display:block}.piece.ouverte .corps .r{display:none}
+.coche{width:60px;height:60px;border-radius:50%;border:5px solid var(--encre);margin:0 8px 0 12px;flex:none;display:grid;place-items:center}
+.coche img{opacity:0;transform:scale(.2);transition:transform .4s var(--ressort),opacity .15s}
+.fait .coche{background:var(--encre)}.fait .coche img{opacity:1;transform:none}
+.fait .r{text-decoration:line-through;text-decoration-thickness:3px}
+/* exo */
+.question{position:absolute;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:20px;box-shadow:0 14px 0 #0E9E70;transition:background-color .25s,color .25s}
+.question .gros{white-space:nowrap}
+.question p{margin:0;font-size:20px;line-height:1.3;font-weight:500;max-width:88%}
+.question.indice{background:var(--encre);color:#fff}
+.rep{font-family:Unbounded;font-weight:800;font-size:34px;--t:#0E9E70}
+.rep.non{--c:#A8D8C8;--t:#5FA68E;opacity:.75;pointer-events:none}
+.case{position:absolute;width:40px;height:40px;border-radius:50%;border:5px solid var(--encre)}
+.case.on{background:var(--encre)}
+/* mon pixel */
+.plat{font-size:18px;touch-action:none;--t:#C74C9A}
+.stat{position:absolute;display:flex;align-items:center;gap:10px}
+.faim{position:absolute;display:flex;align-items:center;justify-content:center;gap:14px;background:#fff;border-radius:32px;box-shadow:0 8px 0 #C74C9A;padding:8px 14px;white-space:nowrap}
+.faim b{font-family:Unbounded;font-weight:800;font-size:26px}.faim span{font-size:22px;font-weight:700}
+.faim.haute{flex-direction:column;gap:10px}
+.ventre{display:flex;gap:8px}.haute .ventre{flex-direction:column-reverse}.ventre i{width:44px;height:48px;border-radius:16px;border:5px solid var(--encre);display:block}.haute .ventre i{width:72px;height:32px}.ventre i.on{background:var(--encre)}
+/* alerte */
+.action{position:absolute;border-radius:50px;font-family:Unbounded;font-weight:800;white-space:nowrap}
+.action:active{margin-top:5px}
+.confetti{position:absolute;width:34px;height:34px;border-radius:50%;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="scene" id="scene"></div>
+  <div id="flot"></div>
+  <section class="vue" id="v-ecole" aria-label="École"></section>
+  <section class="vue" id="v-exo" aria-label="Exos"></section>
+  <section class="vue" id="v-pixel" aria-label="Mon Pixel"></section>
+  <section class="vue" id="v-alerte" aria-label="Bus"></section>
+  <button class="palet blanc non" id="retour" aria-label="Retour"><svg width="35" height="35" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0A1250" d="M0 3h1v1h-1zM1 2h1v3h-1zM2 1h1v5h-1zM3 0h1v7h-1zM4 2h3v3h-3z"/></svg><span>Retour</span></button>
+</div>
+<script src="../kit/pixel52.js"></script><script src="../kit/icones.js"></script><script src="../kit/contenu.js"></script><script src="../kit/kit.js"></script>
+<script>{
+const C = Contenu, $ = s => document.querySelector(s), calme = Kit.calme;
+const ENCRE = '#0A1250', TEINTE = { ecole: 'jaune', exo: 'menthe', pixel: 'rose', jeux: 'corail', parler: 'blanc', lumieres: 'jaune', minuteur: 'corail', meteo: 'menthe' };
+const HEX = { jaune: '#FFD02E', corail: '#FF5B4A', menthe: '#2EE6A8', rose: '#FF8AD1', blanc: '#FFFFFF', bleu: '#2B4BFF' };
+const YEUX = { 1: ENCRE, 2: '#ffffff', 3: '#FF5B4A', 4: '#E8A200', 5: '#2B4BFF', 6: '#8d93c4', 7: '#b9bfe6' };
+/* géométrie de chaque format */
+const G = {
+  pi: { W: 800, H: 480,
+    acc: { p: [214, 232, 224], heure: [420, 70, 364], t: 106, bus: [362, 112, 132], maths: [362, 356, 132], bulle: [600, 300], menu: [214, 414] },
+    menu: { c: [200, 240], rx: 180, ry: 180, a: 0, ang: [0, 52, 100, 146, 180], d: 168, petit: .625, tete: 180, ico: 96, f: 31, et: [468, 70, 316, 340], t: 56, bulle: [626, 432] } },
+  couche: { W: 891, H: 411,
+    acc: { p: [240, 195, 210], heure: [460, 52, 400], t: 112, bus: [390, 92, 128], maths: [390, 302, 128], bulle: [660, 268], menu: [240, 360] },
+    menu: { c: [216, 205], rx: 162, ry: 162, a: 0, ang: [0, 54, 112, 150, 180], d: 150, petit: .66, tete: 162, ico: 80, f: 28, et: [462, 40, 413, 330], t: 60, bulle: [668, 378] } },
+  debout: { W: 411, H: 891,
+    acc: { p: [205, 455, 220], heure: [0, 56, 411], t: 108, bus: [104, 738, 144], maths: [307, 738, 144], bulle: [205, 278], menu: [205, 600] },
+    menu: { c: [205, 380], rx: 162, ry: 225, a: 90, ang: [0, 54, 112, 150, 180], d: 150, petit: .63, tete: 214, ico: 80, f: 27, et: [0, 696, 411, 180], t: 48, bulle: [205, 90] } },
+};
+let g = G[Kit.format()], F = Kit.format();
+const el = (html, parent) => { const t = document.createElement('template'); t.innerHTML = html.trim(); const e = t.content.firstChild; parent && parent.append(e); return e; };
+const place = (e, x, y, w, h = w) => Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+const autour = (e, x, y, w, h = w) => place(e, x - w / 2, y - h / 2, w, h);
+/* deux tons : encre et blanc, pour que chaque icône reste lisible sur tous les palets */
+const tons = (n, c = ENCRE) => Kit.url(n, { a: c, d: c, k: ENCRE, w: '#ffffff', b: n === 'maths' ? c : n === 'ecole' ? '#2B4BFF' : '#8A97E8', c: '#ffffff', ...(n === 'sport' ? { k: '#ffffff' } : {}) });
+const ico = (n, t, c) => `<img class="kit-pixels" alt="" draggable="false" src="${tons(n, c)}" style="width:${t}px;height:${t}px;flex:none">`;
+const anime = (e, depart, delai = 0, duree = 450, ease = '--ressort') => { if (calme) return; const fin = {}; for (const k in depart) fin[k] = getComputedStyle(e)[k]; return e.animate([depart, fin], { duration: duree, delay: delai, fill: 'backwards', easing: getComputedStyle(document.documentElement).getPropertyValue(ease).trim() || 'ease-out' }); };
+const nait = (e, i = 0) => anime(e, { opacity: 0, transform: (e.style.transform || '') + ' scale(.3)' }, 40 + i * 40);
+let minuteries = []; const plusTard = (fn, ms) => minuteries.push(setTimeout(fn, ms)); const stop = () => { minuteries.forEach(clearTimeout); minuteries = []; };
+const regarde = e => { const r = e.getBoundingClientRect(); dispatchEvent(new PointerEvent('pointermove', { clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); };
+const tete = (parent, o = {}) => { const t = el('<div class="tete"><canvas></canvas></div>', parent); return { t, v: Kit.visage(t.firstChild, { couleurs: YEUX, arrondi: .25, espace: .05, ...o }) }; };
+
+/* ---------- accueil + menu : la même scène ---------- */
+const scene = $('#scene');
+const anneau = el('<div class="anneau"></div>', scene);
+const posTete = el('<div class="pos"></div>', scene);
+const P = tete(posTete);
+P.t.setAttribute('role', 'button'); P.t.tabIndex = 0; P.t.setAttribute('aria-label', 'Pixel, ouvrir le menu');
+const heure = el(`<div class="acc" id="heure"><div class="gros">${C.heure}</div><p>${C.jour}</p></div>`, scene);
+const m = C.cours[0];
+const uBus = el(`<div class="acc utile"><button class="palet corail">${ico('bus', 48)}<b class="titre" style="font-size:22px">${C.bus.dans} min</b><span style="font-size:18px">Bus</span></button></div>`, scene);
+const uMaths = el(`<div class="acc utile"><button class="palet jaune">${ico('maths', 48)}<b class="titre" style="font-size:22px">${m.h}</b><span style="font-size:18px">${m.nom}</span></button></div>`, scene);
+const bAcc = el(`<div class="acc bulle">Salut ! Maths dans 48 minutes.</div>`, scene);
+const chip = el('<button class="acc chipmenu">Menu</button>', scene);
+const portes = C.portes.map((p, i) => { const b = el(`<button class="menu palet porte ${TEINTE[p.id]}" aria-label="${p.nom}">${ico(p.icone, 96)}<span>${p.nom}</span></button>`, scene); b.dataset.i = i; return b; });
+const etiquette = el('<div class="menu" id="etiquette"><h1></h1><p></p><button id="ouvrir">Ouvrir</button></div>', scene);
+const bMenu = el('<div class="menu bulle non">' + C.phrases.bientot + '</div>', scene);
+
+let rot = 0, vit = 0, cible = 0, roue = 0, choisi = -1, ouvert = false;
+const N = portes.length, ecart = (i, r) => ((i - r + N / 2) % N + N) % N - N / 2;
+function position(i, r = rot) {
+  const M = g.menu, d = ecart(i, r), ad = Math.abs(d), k = Math.min(3, Math.floor(ad)), t = M.ang[k] + (M.ang[k + 1] - M.ang[k]) * (ad - k);
+  const a = (M.a + (M.a === 90 ? -1 : 1) * Math.sign(d) * t) * Math.PI / 180, p = Math.max(0, 1 - ad);
+  return { x: M.c[0] + M.rx * Math.cos(a), y: M.c[1] + M.ry * Math.sin(a), s: M.petit + (1 - M.petit) * p, p, d };
+}
+function peindreRoue() {
+  portes.forEach((b, i) => {
+    const q = position(i), D = g.menu.d;
+    b.style.transform = ouvert ? `translate(${q.x - D / 2}px,${q.y - D / 2}px) scale(${q.s})` : `translate(${g.acc.p[0] - D / 2}px,${g.acc.p[1] - D / 2}px) scale(.2)`;
+    b.style.setProperty('--p', q.p.toFixed(3));
+    const ray = g.menu.d * q.s / 2; b.classList.toggle('bord', q.y - ray < 4 || q.y + ray > g.H - 4 || q.x - ray < 4 || q.x + ray > g.W - 4); b.style.zIndex = q.p > .5 ? 2 : 1;
+    b.style.visibility = ouvert && Math.abs(q.d) > 2.9 ? 'hidden' : '';
+    b.style.opacity = ouvert ? Kit.clamp((2.9 - Math.abs(q.d)) / .4, 0, 1) : '';
+  });
+  const n = ((Math.round(rot) % N) + N) % N;
+  if (n !== choisi) {
+    choisi = n; const p = C.portes[n];
+    etiquette.children[0].innerHTML = p.nom.replace(' ', '<br>'); etiquette.children[1].textContent = p.info;
+    const h = etiquette.children[0]; h.style.fontSize = g.menu.t + 'px';
+    const large = h.scrollWidth, dispo = g.menu.et[2]; if (large > dispo) h.style.fontSize = Math.floor(g.menu.t * dispo / large) + 'px';
+    bMenu.classList.add('non');
+    if (ouvert) { anime(etiquette.children[0], { transform: 'translateY(14px)', opacity: 0 }, 0, 300); regardePorte(); }
+  }
+}
+function regardePorte() {
+  const q = position(Math.round(rot), Math.round(rot)), c = g.menu.c, dx = q.x - c[0], dy = q.y - c[1], l = Math.hypot(dx, dy);
+  P.t.firstChild.style.transform = `translate(${dx / l * 10}px,${dy / l * 10}px)`;
+  dispatchEvent(new PointerEvent('pointermove', { clientX: q.x, clientY: q.y }));
+}
+function lancer() {
+  cancelAnimationFrame(roue); let t0 = performance.now();
+  if (calme) { rot = cible; vit = 0; return peindreRoue(); }
+  roue = requestAnimationFrame(function f(t) {
+    const dt = Math.min(.032, Math.max(.001, (t - t0) / 1000)); t0 = t;
+    vit += ((cible - rot) * 190 - vit * 17) * dt; rot += vit * dt;
+    if (Math.abs(cible - rot) < .002 && Math.abs(vit) < .02) { rot = cible; vit = 0; peindreRoue(); regardePorte(); return; }
+    peindreRoue(); roue = requestAnimationFrame(f);
+  });
+}
+const tourner = i => { cible = Math.round(rot + ecart(i, rot)); lancer(); };
+let prise = null, glisse = false;
+scene.addEventListener('pointerdown', e => {
+  if (!ouvert || e.target.closest('#ouvrir')) return;
+  cancelAnimationFrame(roue); glisse = false;
+  prise = { x: e.clientX, y: e.clientY, a: Math.atan2(e.clientY - g.menu.c[1], e.clientX - g.menu.c[0]), t: e.timeStamp, v: 0 };
+});
+addEventListener('pointermove', e => {
+  if (!prise || !e.isTrusted) return;
+  if (!glisse && Math.hypot(e.clientX - prise.x, e.clientY - prise.y) < 8) return;
+  glisse = true;
+  const a = Math.atan2(e.clientY - g.menu.c[1], e.clientX - g.menu.c[0]); let da = a - prise.a;
+  if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+  let dr = da * 180 / Math.PI / g.menu.ang[1] * 1.3 * (g.menu.a === 90 ? 1 : -1);
+  if (Math.hypot(e.clientX - g.menu.c[0], e.clientY - g.menu.c[1]) < 60) dr = 0;
+  const dt = Math.max(8, e.timeStamp - prise.t) / 1000; prise.v = prise.v * .4 + dr / dt * .6; prise.a = a; prise.t = e.timeStamp;
+  rot += dr; peindreRoue();
+});
+const lache = e => {
+  if (!prise) return; const v = e.timeStamp - prise.t > 90 ? 0 : Kit.clamp(prise.v, -14, 14); prise = null;
+  cible = Math.round(rot + v * .22); vit = v; lancer();
+};
+addEventListener('pointerup', lache); addEventListener('pointercancel', lache);
+scene.addEventListener('wheel', e => { if (ouvert) { cible += Math.sign(e.deltaY); lancer(); } }, { passive: true });
+addEventListener('keydown', e => { if (ouvert && !vue && /^Arrow/.test(e.key)) { cible += /Right|Down/.test(e.key) ? 1 : -1; lancer(); } });
+function entrer(i) {
+  const p = C.portes[i];
+  if (vues[p.id]) return ouvrir(p.id, portes[i]);
+  const q = position(i), b = portes[i];
+  if (!calme) b.firstElementChild.animate([{ rotate: '0deg' }, { rotate: '-22deg' }, { rotate: '18deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], { duration: 600 });
+  bMenu.classList.remove('non'); P.v.joue('surpris'); plusTard(() => bMenu.classList.add('non'), 1800);
+}
+portes.forEach((b, i) => b.addEventListener('click', e => { if (glisse && e.detail) return; if (Math.abs(ecart(i, rot)) < .4) entrer(i); else tourner(i); }));
+$('#ouvrir').onclick = () => entrer(choisi);
+
+function deployer(oui, anim = true) {
+  const change = ouvert !== oui; ouvert = oui;
+  scene.classList.toggle('ouvert', oui);
+  if (!anim) scene.querySelectorAll('.pos,.acc,.menu').forEach(x => { x.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => x.style.transition = '')); });
+  const M = g.menu, c = oui ? M.c : g.acc.p, d = oui ? M.tete : g.acc.p[2];
+  posTete.style.transform = `translate(${c[0]}px,${c[1]}px)`; autour(P.t, 0, 0, d);
+  const rayon = Math.hypot(g.acc.bus[0] - c[0], g.acc.bus[1] - c[1]) * 2;
+  autour(anneau, c[0], c[1], oui ? M.rx * 2 : rayon, oui ? M.ry * 2 : rayon);
+  if (change && anim && !calme) {
+    anime(anneau, { transform: oui ? 'scale(.5)' : 'scale(1.6)', opacity: 0 }, 0, 500, '--ressort-doux');
+    portes.forEach((b, i) => { b.style.transition = `transform .5s var(--ressort) ${Math.abs(ecart(i, rot)) * 40}ms`; });
+    plusTard(() => portes.forEach(b => b.style.transition = ''), 750);
+  } else portes.forEach(b => b.style.transition = '');
+  if (!oui) { P.t.firstChild.style.transform = ''; bMenu.classList.add('non'); }
+  choisi = -1; peindreRoue(); if (oui) regardePorte();
+  $('#retour').classList.toggle('non', !oui && !vue);
+}
+function disposer() {
+  const A = g.acc, M = g.menu;
+  place(heure, A.heure[0], A.heure[1], A.heure[2], A.t + 50); heure.firstElementChild.style.fontSize = A.t + 'px';
+  autour(uBus, ...A.bus); autour(uMaths, ...A.maths);
+  bAcc.style.left = A.bulle[0] + 'px'; bAcc.style.top = A.bulle[1] + 'px'; bAcc.style.maxWidth = (F === 'debout' ? 340 : 270) + 'px';
+  chip.style.left = A.menu[0] + 'px'; chip.style.top = A.menu[1] + 'px';
+  portes.forEach(b => { b.style.width = b.style.height = M.d + 'px'; b.style.fontSize = M.f + 'px'; const im = b.querySelector('img'); im.style.width = im.style.height = M.ico + 'px'; b.style.setProperty('--dy', '18px'); });
+  place(etiquette, M.et[0], M.et[1], M.et[2], M.et[3]);
+  etiquette.style.flexDirection = 'column'; etiquette.style.gap = F === 'debout' ? '6px' : '14px';
+  etiquette.children[1].style.fontSize = F === 'debout' ? '18px' : '22px';
+  bMenu.style.left = M.bulle[0] + 'px'; bMenu.style.top = M.bulle[1] + 'px';
+}
+const versMenu = () => { deployer(true); Kit.ici('menu'); };
+P.t.onclick = () => { if (!ouvert) versMenu(); else { P.v.joue('rire'); } };
+P.t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') P.t.onclick(); };
+chip.onclick = versMenu;
+uBus.firstChild.onclick = () => ouvrir('alerte', uBus.firstChild);
+uMaths.firstChild.onclick = () => ouvrir('ecole', uMaths.firstChild);
+
+/* ---------- la signature : le palet devient l'écran, puis redevient palet ---------- */
+const flot = $('#flot'), retour = $('#retour');
+let vue = null, origine = null, depuisMenu = false, animFlot = null;
+const vues = {};
+function disque(x, y, d, couleur, sens, fini) {
+  const R = Math.hypot(Math.max(x, g.W - x), Math.max(y, g.H - y)) + 20;
+  autour(flot, x, y, R * 2); flot.style.background = couleur; flot.style.display = 'block';
+  animFlot && animFlot.cancel();
+  if (calme) { flot.style.display = 'none'; return fini(); }
+  const k = [{ transform: `scale(${d / (2 * R)})` }, { transform: 'scale(1)' }];
+  animFlot = flot.animate(sens > 0 ? k : k.reverse(), { duration: sens > 0 ? 430 : 380, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'both' });
+  animFlot.onfinish = () => { flot.style.display = 'none'; fini(); };
+}
+function montrer(id) {
+  vue = id; scene.style.visibility = 'hidden'; const v = $('#v-' + id); v.textContent = ''; v.classList.add('on'); v.style.opacity = '';
+  v.style.background = HEX[id === 'alerte' ? 'corail' : TEINTE[id]];
+  vues[id](v); Kit.poserIcones(v); retour.classList.remove('non');
+}
+function ouvrir(id, depuis) {
+  if (vue) return;
+  stop(); const r = depuis.getBoundingClientRect(); origine = { x: r.x + r.width / 2, y: r.y + r.height / 2, d: r.width, el: depuis }; depuisMenu = ouvert;
+  Kit.ici(id); vue = id; retour.classList.remove('non');
+  disque(origine.x, origine.y, origine.d, HEX[id === 'alerte' ? 'corail' : TEINTE[id]], 1, () => montrer(id));
+}
+function fermer(ecran) {
+  stop(); const id = vue; if (!id) return;
+  const v = $('#v-' + id), o = origine || { x: g.W / 2, y: g.H / 2, d: 120 };
+  v.classList.remove('on'); vue = null; scene.style.visibility = '';
+  deployer(ecran === 'menu', false); P.v.joue('content');
+  Kit.ici(ecran);
+  disque(o.x, o.y, o.d, v.style.background, -1, () => {});
+}
+retour.onclick = () => { if (vue) return fermer(depuisMenu ? 'menu' : 'accueil'); deployer(false); Kit.ici('accueil'); };
+
+/* ---------- école ---------- */
+vues.ecole = v => {
+  const deb = F === 'debout';
+  const t = el('<h1 class="a" style="white-space:nowrap">École</h1>', v); Object.assign(t.style, { left: '20px', top: deb ? '20px' : '18px', fontSize: deb ? '32px' : '36px' });
+  let sel = 0;
+  const cs = C.cours.map((c, i) => { const b = el(`<button class="palet cours blanc">${ico(c.icone, deb ? 32 : 48)}<span class="h">${c.h}</span><span>${c.nom}</span><span class="s">Salle ${c.salle}</span></button>`, v); if (c.salle === 'Gymnase' || c.salle === 'Labo 2') b.querySelector('.s').textContent = c.salle; b.onclick = () => { sel = i; ranger(); regarde(b); }; return b; });
+  function ranger() {
+    cs.forEach((b, i) => { const on = i === sel; b.classList.toggle('choisi', on); b.classList.toggle('encre', on); b.classList.toggle('blanc', !on);
+      b.querySelector('img').src = tons(C.cours[i].icone, on ? '#FFD02E' : ENCRE); });
+    if (deb) return cs.forEach((b, i) => {
+      autour(b, 72 + (i % 3) * 133.5, 140 + Math.floor(i / 3) * 150 - (i % 3 === 1 ? 18 : 0), 124);
+      b.style.fontSize = '17px'; b.querySelector('.h').style.fontSize = '18px'; b.querySelector('.s').style.fontSize = '15px';
+    });
+    const D = 156, petit = .66, marge = 20, gap = (g.W - 2 * marge - D - 5 * D * petit) / 5; let x = marge;
+    cs.forEach((b, i) => { const s = i === sel ? 1 : petit, w = D * s, cx = x + w / 2, k = (cx - g.W / 2) / (g.W / 2); x += w + gap;
+      b.style.width = b.style.height = D + 'px'; b.style.transform = `translate(${cx - D / 2}px,${(F === 'pi' ? 146 : 110) + k * k * 36 - D / 2 + (F === 'pi' ? 16 : 10)}px) scale(${s})`; });
+  }
+  Kit.poserIcones(v); ranger();
+  cs.forEach((b, i) => anime(b, { opacity: 0, transform: b.style.transform + ' scale(.2)' }, i * 40));
+  C.devoirs.forEach((d, i) => {
+    const c = el(`<div class="piece${d.fait ? ' fait' : ''}"><button class="coche" aria-label="Cocher ${d.matiere}" style="border-color:${ENCRE}">${ico('coche', 32, '#FFD02E')}</button><button class="corps"><span class="r"><small>${d.matiere}</small><small>${d.pour}</small>${d.court}</span><span class="d">${d.detail}</span></button></div>`, v);
+    if (deb) place(c, 16, 420 + i * 118, 379, 100);
+    else { const x0 = 122, w = (g.W - x0 - 16 - 24) / 3; place(c, x0 + i * (w + 12), g.H - (F === 'pi' ? 176 : 158), w, F === 'pi' ? 154 : 134); if (F === 'pi') c.querySelector('.coche').style.marginLeft = '8px'; }
+    c.querySelector('.corps').onclick = () => { c.classList.toggle('ouverte'); anime(c.querySelector('.corps'), { opacity: 0, transform: 'scale(.85)' }, 0, 300); };
+    c.querySelector('.coche').onclick = () => { const on = c.classList.toggle('fait'); if (on) { const r = c.firstChild.getBoundingClientRect(); pluie(v, r.x + 30, r.y + 30, 10, 130); const s = el('<div class="a bulle">Bien joué !</div>', v); s.style.left = g.W * (deb ? .5 : .62) + 'px'; s.style.top = (deb ? 370 : 40) + 'px'; s.style.zIndex = 5; anime(s, { opacity: 0, transform: 'translate(-50%,0) scale(.4)' }); plusTard(() => s.remove(), 1500); } };
+    anime(c, { opacity: 0, transform: 'translateY(60px)' }, 160 + i * 60);
+  });
+};
+function pluie(v, x, y, n, portee) {
+  if (calme) return;
+  for (let i = 0; i < n; i++) {
+    const c = el('<i class="confetti"></i>', v), a = i / n * 6.283 + Math.random() * .4, r = portee * (.6 + Math.random() * .5);
+    c.style.background = ['#2B4BFF', '#FF5B4A', '#fff', '#FF8AD1', '#0A1250'][i % 5]; autour(c, x, y, 20 + (i % 3) * 8);
+    c.animate([{ transform: 'translate(0,0) scale(.3)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(1)`, opacity: 0 }], { duration: 800, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'both' }).onfinish = () => c.remove();
+  }
+}
+
+/* ---------- exo ---------- */
+vues.exo = v => {
+  const L = { pi: { q: [400, 250, 286], r: [[134, 172], [666, 172], [204, 378], [596, 378]], d: 150, s: [400, 42], p: [736, 58, 92], t: 54 },
+    couche: { q: [446, 232, 270], r: [[180, 125], [712, 125], [224, 306], [668, 306]], d: 144, s: [446, 40], p: [836, 56, 88], t: 50 },
+    debout: { q: [205, 292, 300], r: [[108, 550], [303, 550], [122, 706], [298, 706]], d: 142, s: [158, 54], p: [354, 58, 86], t: 56 } }[F];
+  let n = 0, pris = false;
+  const cases = Array.from({ length: C.serie.total }, (_, i) => { const c = el(`<i class="a case${i < C.serie.fait ? ' on' : ''}"></i>`, v); autour(c, L.s[0] + (i - 2) * 50, L.s[1], 40); return c; });
+  const M = tete(v, { arrondi: 0, espace: 0 }); autour(M.t, L.p[0], L.p[1], L.p[2]); M.t.style.boxShadow = '0 8px 0 #0E9E70';
+  const q = el('<div class="question"><div class="gros"></div><p></p></div>', v); autour(q, L.q[0], L.q[1], L.q[2]);
+  const reps = L.r.map((p, i) => { const b = el('<button class="palet blanc rep"></button>', v); autour(b, p[0], p[1], L.d); b.onclick = () => repondre(i, b); return b; });
+  function poser() {
+    const x = C.exos[n]; pris = false; q.classList.remove('indice');
+    q.children[0].textContent = x.question; q.children[0].style.fontSize = (x.question.length > 9 ? L.t * .56 : x.question.length > 7 ? L.t * .68 : L.t) + 'px';
+    q.children[1].textContent = x.consigne;
+    reps.forEach((b, i) => { b.textContent = x.choix[i]; b.className = 'palet blanc rep'; b.style.visibility = ''; nait(b, i); });
+    nait(q); M.v.joue('content');
+  }
+  function repondre(i, b) {
+    if (pris) return; const x = C.exos[n]; regarde(b);
+    if (i !== x.bon) { b.classList.add('non'); q.classList.add('indice'); q.children[1].textContent = x.indice; M.v.joue('confus'); if (!calme) b.animate([{ translate: '0' }, { translate: '-14px' }, { translate: '12px' }, { translate: '-6px' }, { translate: '0' }], { duration: 400 }); anime(q, { transform: 'scale(.88)' }); return; }
+    pris = true; b.className = 'palet rep encre'; M.v.joue('succes');
+    const gain = el(`<div class="a bulle gros" style="font-size:24px;white-space:nowrap">+${C.serie.gain} pièces</div>`, v); gain.style.left = L.q[0] + 'px'; gain.style.top = (L.q[1] + L.q[2] / 2 - 6) + 'px'; gain.style.zIndex = 4; anime(gain, { opacity: 0, transform: 'translate(-50%,40px) scale(.5)' });
+    const k = C.serie.fait + n, c = cases[k], dx = L.s[0] + (k - 2) * 50 - L.r[i][0], dy = L.s[1] - L.r[i][1];
+    b.style.zIndex = 5;
+    const vol = calme ? null : b.animate([{ transform: 'none' }, { transform: 'scale(1.15)', offset: .25 }, { transform: `translate(${dx}px,${dy}px) scale(${40 / L.d})` }], { duration: 750, delay: 180, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' });
+    plusTard(() => { c.classList.add('on'); b.style.visibility = 'hidden'; vol && vol.cancel(); b.style.zIndex = ''; anime(c, { transform: 'scale(2)' }); }, calme ? 100 : 940);
+    plusTard(() => { gain.remove(); ++n < C.exos.length ? poser() : fete(); }, 1600);
+  }
+  function fete() {
+    q.remove(); reps.forEach(b => b.remove()); M.t.remove();
+    const H = tete(v), d = F === 'debout' ? 260 : 200, cx = g.W / 2, cy = F === 'debout' ? 420 : g.H / 2 + 6; autour(H.t, cx, cy, d); H.v.joue('etoiles', true); nait(H.t);
+    const a = el('<h1 class="a" style="text-align:center;white-space:nowrap">Série complète !</h1>', v); place(a, 0, cy - d / 2 - 64, g.W, 40); a.style.fontSize = F === 'debout' ? '28px' : '36px'; nait(a, 2);
+    const s = el(`<div class="a gros" style="text-align:center;white-space:nowrap">+${C.serie.gain * C.exos.length} pièces</div>`, v); place(s, 0, cy + d / 2 + 38, g.W, 40); s.style.fontSize = '30px'; nait(s, 4);
+    pluie(v, cx, cy, 22, F === 'debout' ? 220 : 330);
+    plusTard(() => fermer(depuisMenu ? 'menu' : 'accueil'), 3200);
+  }
+  poser();
+};
+
+/* ---------- mon pixel : les plats tournent autour de lui ---------- */
+vues.pixel = v => {
+  const L = { pi: { c: [400, 214], d: 200, rx: 266, ry: 128, f: 104, a: 0, v: [176, 390, 544, 74] }, couche: { c: [392, 206], d: 212, rx: 242, ry: 140, f: 108, a: 0, v: [746, 88, 129, 301] }, debout: { c: [205, 412], d: 214, rx: 142, ry: 222, f: 104, a: -90, v: [116, 756, 279, 111] } }[F], deb = F === 'debout';
+  let ventre = C.pixel.ventre, occupe = false;
+  const niv = el(`<h1 class="a" style="white-space:nowrap">Niveau ${C.pixel.niveau}</h1>`, v); Object.assign(niv.style, { left: '20px', top: '26px', fontSize: deb ? '28px' : '30px' });
+  const or = el(`<div class="a stat gros" style="font-size:28px;left:auto">${ico('piece', 48)}${C.pixel.pieces}</div>`, v); or.style.right = '20px'; or.style.top = deb ? '16px' : '18px';
+  const faim = el(`<div class="faim${F === 'couche' ? ' haute' : ''}"><b>Ventre</b><div class="ventre"></div><span></span></div>`, v); place(faim, ...L.v);
+  if (deb) { faim.style.flexWrap = 'wrap'; faim.style.gap = '6px 10px'; faim.querySelector('b').style.fontSize = '22px'; faim.querySelector('.ventre').style.order = 3; }
+  const ventrer = () => { faim.querySelector('.ventre').innerHTML = Array.from({ length: C.pixel.ventreMax }, (_, i) => `<i class="${i < ventre ? 'on' : ''}"></i>`).join(''); faim.lastElementChild.textContent = `${ventre} sur ${C.pixel.ventreMax}`; };
+  ventrer();
+  const an = el('<div class="anneau" style="border-color:rgba(10,18,80,.28)"></div>', v); autour(an, L.c[0], L.c[1], L.rx * 2, L.ry * 2);
+  const H = tete(v); autour(H.t, L.c[0], L.c[1], L.d); H.t.style.boxShadow = '0 14px 0 #C74C9A'; H.v.joue('petit-creux'); nait(H.t);
+  const bul = el('<div class="a bulle non"></div>', v);
+  C.pixel.plats.forEach((id, i) => {
+    const a = (L.a + i * 60) * Math.PI / 180, x = L.c[0] + L.rx * Math.cos(a), y = L.c[1] + L.ry * Math.sin(a);
+    const b = el(`<button class="palet blanc plat"><i data-plat="${id}" data-taille="${F === 'pi' ? 60 : 48}"></i><span>${PixelPlats[id].label}</span></button>`, v); autour(b, x, y, L.f); b.style.zIndex = 2; nait(b, i);
+    let d0 = null, dx = 0, dy = 0, fini = false;
+    b.onpointerdown = e => { if (occupe) return; d0 = [e.clientX, e.clientY]; dx = dy = 0; fini = false; b.setPointerCapture(e.pointerId); H.v.joue('trepigne'); };
+    b.onpointermove = e => { if (!d0) return; dx = e.clientX - d0[0]; dy = e.clientY - d0[1]; b.style.transform = `translate(${dx}px,${dy}px) scale(1.1)`; };
+    b.onpointerup = () => { if (!d0) return; d0 = null; fini = true; if (Math.hypot(dx, dy) < 12 || Math.hypot(x + dx - L.c[0], y + dy - L.c[1]) < L.d * .75) manger(); else { b.style.transform = ''; anime(b, { transform: `translate(${dx}px,${dy}px)` }); } };
+    b.onpointercancel = () => { d0 = null; b.style.transform = ''; };
+    b.onclick = e => { if (!e.detail) { dx = dy = 0; manger(); } };
+    function manger() {
+      if (occupe) return; occupe = true;
+      const tx = L.c[0] - x, ty = L.c[1] + L.d * .2 - y; b.style.transform = `translate(${tx}px,${ty}px) scale(.15)`; b.style.opacity = 0;
+      anime(b, { transform: `translate(${dx}px,${dy}px) scale(1)`, opacity: 1 }, 0, 420, '--sortie');
+      plusTard(() => H.v.joue('mange'), 250);
+      plusTard(() => { ventre = Math.min(C.pixel.ventreMax, ventre + 1); ventrer(); anime(faim, { transform: 'scale(1.25)' }); anime(H.t, { transform: 'scale(1.14)' }); if (ventre === C.pixel.ventreMax) H.v.joue('repu'); }, 900);
+      plusTard(() => { b.style.transform = ''; b.style.opacity = ''; nait(b); occupe = false; }, 1500);
+    }
+  });
+  bul.textContent = C.phrases.pixel; bul.style.left = L.c[0] + 'px'; bul.style.top = (deb ? 108 : L.c[1] - L.d / 2 + 6) + 'px'; bul.style.zIndex = 4; if (deb) bul.style.whiteSpace = 'nowrap'; else { bul.style.width = '146px'; bul.style.fontSize = '18px'; bul.style.padding = '8px 10px'; }
+  plusTard(() => bul.classList.remove('non'), 500); plusTard(() => bul.classList.add('non'), 2800);
+};
+
+/* ---------- alerte bus ---------- */
+vues.alerte = v => {
+  const L = { pi: { n: [430, 40, 340], t: 168, p: [232, 212, 250], b: [232, 42], i: [430, 280, 340], oui: [430, 368, 200, 86], non: [646, 372, 138, 78] },
+    couche: { n: [470, 22, 400], t: 160, p: [240, 184, 220], b: [240, 34], i: [470, 242, 400], oui: [470, 310, 230, 80], non: [716, 314, 156, 72] },
+    debout: { n: [0, 36, 411], t: 172, p: [205, 448, 220], b: [205, 318], i: [0, 594, 411], oui: [20, 676, 371, 90], non: [122, 796, 269, 72] } }[F];
+  const n = el(`<div class="a" style="text-align:center"><div class="gros" style="font-size:${L.t}px;letter-spacing:-.04em">${C.bus.dans}</div><div class="gros" style="font-size:34px">minutes</div></div>`, v); place(n, L.n[0], L.n[1], L.n[2], L.t + 40); nait(n, 1);
+  const H = tete(v); autour(H.t, ...L.p); H.t.style.boxShadow = '0 14px 0 #BE2F22'; H.v.joue('notification', true); nait(H.t);
+  const bus = el(`<div class="a palet jaune" style="--t:#C98F00">${ico('bus', 64)}</div>`, v); autour(bus, L.p[0] - L.p[2] * .46, L.p[1] + L.p[2] * .34, 104); nait(bus, 3);
+  if (!calme) bus.animate([{ translate: '0' }, { translate: '10px' }, { translate: '0' }], { duration: 900, iterations: Infinity, easing: 'ease-in-out' });
+  const b = el(`<div class="a bulle" style="white-space:nowrap">${C.phrases.bus}</div>`, v); b.style.left = L.b[0] + 'px'; b.style.top = L.b[1] + 'px'; if (F === 'debout') b.style.fontSize = '18px';
+  const i = el(`<div class="a" style="text-align:center;font-size:22px;white-space:nowrap">Bus ${C.bus.ligne} · ${C.bus.heure} · ${C.bus.arret}</div>`, v); place(i, L.i[0], L.i[1], L.i[2], 30);
+  const oui = el('<button class="a action" style="background:#0A1250;color:#fff;box-shadow:0 9px 0 #000428;font-size:28px">J’y vais</button>', v); place(oui, ...L.oui); nait(oui, 4);
+  const non = el('<button class="a action" style="background:#fff;box-shadow:0 7px 0 #BE2F22;font-size:18px;font-family:Lexend;font-weight:700">Dans 5 min</button>', v); place(non, ...L.non); nait(non, 5);
+  oui.onclick = () => { H.v.joue('succes'); pluie(v, L.oui[0] + L.oui[2] / 2, L.oui[1] + 40, 14, 180); plusTard(() => fermer('accueil'), 900); };
+  non.onclick = () => { fermer('accueil'); plusTard(() => ouvrir('alerte', uBus.firstChild), 8000); };
+};
+
+/* ---------- aller(ecran) : remet tout au propre ---------- */
+function aller(e) {
+  stop(); animFlot && animFlot.cancel(); flot.style.display = 'none'; cancelAnimationFrame(roue); prise = null; rot = cible = vit = 0;
+  document.querySelectorAll('.vue').forEach(v => { v.classList.remove('on'); v.textContent = ''; });
+  vue = null; origine = null; depuisMenu = false; scene.style.visibility = '';
+  g = G[F]; disposer(); ouvert = false; deployer(e === 'menu', false); P.v.joue('content');
+  if (e === 'menu') portes.forEach((b, i) => anime(b, { opacity: 0 }, Math.abs(ecart(i, 0)) * 50, 300));
+  if (e === 'accueil') { nait(uBus, 3); nait(uMaths, 5); }
+  if (e === 'ecole' || e === 'exo' || e === 'pixel') { deployer(true, false); const i = C.portes.findIndex(p => p.id === e); rot = cible = i; choisi = -1; peindreRoue(); const q = position(i); origine = { x: q.x, y: q.y, d: g.menu.d }; depuisMenu = true; montrer(e); }
+  if (e === 'alerte') { vue = null; plusTard(() => ouvrir('alerte', uBus.firstChild), 500); }
+}
+Kit.poserIcones();
+Kit.surFormat(f => { if (f !== F) { F = f; g = G[f]; aller(Kit.ecran || 'accueil'); } });
+Kit.pret(aller);
+document.fonts.ready.then(() => { choisi = -1; peindreRoue(); });
+}</script>
+</body>
+</html>
