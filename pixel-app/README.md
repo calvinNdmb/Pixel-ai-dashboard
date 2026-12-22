@@ -1006,6 +1006,8 @@ Tes réglages, tes pièces et ses souvenirs restent : ils sont dans `~/.config/p
 
 ## Démarrage discret et écran noir
 
+**Le bureau du Pi se voit avant Pixel ?** C'est normal au départ : Pixel est une page que le bureau ouvre en plein écran. `sh deploy/demarrage.sh enable`, puis **Redémarrer** : l'écran reste noir jusqu'à la première image de Pixel (voir « Options sur le Pi »). Une fois Pixel affiché, la flèche de la souris ne se montre nulle part.
+
 **Au quotidien**, fais glisser ton doigt du haut vers le bas de l'écran du Pi et touche **Écran noir**. Un toucher ou une touche du clavier réveille l'affichage sans relancer le Pi ni l'écran Freenove. Cette option couvre l'image en noir. Le rétroéclairage peut rester allumé et le Pi continue à fonctionner, y compris le son, le minuteur et les connexions. Le bouton physique conserve sa fonction d'alimentation.
 
 **Si tu vois le logo Freenove**, compare un démarrage après avoir rebranché l'alimentation avec **Redémarrer** dans le menu, en laissant le 5 V branché. Un logo affiché par la carte de l'écran avant Linux échappe aux commandes du Pi. La [notice des modèles 5 et 7 pouces](https://docs.freenove.com/projects/fnk0078/en/latest/fnk0078/codes/tutorial/5_7_inch.html) et la [FAQ Freenove](https://docs.freenove.com/projects/fnk0078/en/latest/fnk0078/codes/tutorial/FAQS.html#how-to-adjust-backlight-brightness) décrivent le rétroéclairage sans donner de commande pour désactiver le logo. Si ta carte dispose d'un interrupteur **Backlight**, tu peux tester un démarrage avec le rétroéclairage coupé, puis le rallumer une fois Pixel prêt. Sur certaines variantes à poussoir, Freenove indique un appui long pour couper et un autre appui pour rallumer. Ne change ni les fils ni le pilote graphique pour ce test.

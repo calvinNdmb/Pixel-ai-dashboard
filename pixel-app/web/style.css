@@ -83,6 +83,7 @@ body[data-mode="clavier"] .monitor{display:none}
 body[data-mode="clavier"] .kb .cmd{margin:0 0 14px}
 /* Pixel's own 800x480 screen */
 body.kiosk{overflow:hidden;cursor:none;background:#000}
+body.kiosk *{cursor:none!important}                     /* a button would show the hand, on a screen nobody has a mouse for */
 #pixelNight,#pixelNight::backdrop{background:#000;cursor:none}
 #pixelNight{margin:0;padding:0;border:0;outline:none;width:100%;height:100%;max-width:none;max-height:none;touch-action:none}
 body.kiosk .device{max-width:none;padding:0;height:100%;justify-content:center}

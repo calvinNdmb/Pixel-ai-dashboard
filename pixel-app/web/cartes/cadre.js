@@ -9,6 +9,7 @@
 window.Cadre = (() => {
   'use strict';
   const TAILLES = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, root = document.documentElement, meta = document.querySelector('meta[name=viewport]');
+  if (new URLSearchParams(location.search).has('kiosk')) root.dataset.ici = 'pi';      // dès maintenant : la flèche de la souris ne se montre pas le temps que le reste se charge (cartes.css)
   const C = { format: '', x: 0, y: 0, bords, caler }; let pris = null, forme = 0, sens = '', demandee = 0, sonde = null, verif = 0;
   /* les parts de l'écran à laisser libres : celles que l'appli donne, sinon celles du navigateur */
   function libres() {

@@ -29,6 +29,7 @@ let navigateur;
   assert.strictEqual(await page.locator('#ancien iframe').getAttribute('src'), '/ancien?kiosk=1&startup=direct');
   await page.frameLocator('#ancien iframe').locator('canvas').first().waitFor({ timeout: 8000 });
   await page.waitForTimeout(1500);
+  assert.deepStrictEqual(await page.frameLocator('#ancien iframe').locator('body').evaluate(b => [...new Set([...b.querySelectorAll('*')].map(e => getComputedStyle(e).cursor))]), ['none'], 'pas de flèche de souris dans le cadre');
   if (process.env.IMAGE) await page.screenshot({ path: process.env.IMAGE });
   await dire('cast.stop', {}); await ouvert(false); assert.strictEqual(await cadres(), 0, 'le cadre est retiré');
   console.log('ok  un texte envoyé ouvre l’ancienne page, sa fin la referme');

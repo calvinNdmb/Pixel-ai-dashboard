@@ -112,3 +112,4 @@ fi
 echo
 echo "C'est installé. Mets ta clé API Anthropic dans /etc/pixel.env (sudo nano /etc/pixel.env),"
 echo "puis redémarre : sudo reboot"
+[ -f "$HOME/.config/pixel/startup-direct" ] || echo "Pour ne plus voir le bureau du Pi avant Pixel (écran noir à la place) : sh deploy/demarrage.sh enable"

@@ -318,5 +318,5 @@ html[data-pixels] :is(b,strong,.gros,.q,.heure){letter-spacing:0!important}
 .annonce{position:fixed;left:50%;top:calc(18px + var(--sh));translate:-50% 0;max-width:min(620px,92vw);width:max-content;padding:14px 26px;border-radius:26px;background:var(--clair);color:var(--prune);font-weight:700;font-size:var(--p);line-height:1.25;text-align:center;text-wrap:balance;z-index:900;pointer-events:none;transition:transform .4s var(--ressort),opacity .2s}
 .annonce.non{opacity:0;transform:translateY(-90px);visibility:hidden;transition:transform .25s,opacity .2s,visibility 0s .25s}
 [hidden]{display:none!important}
-/* l'écran du Pi : pas de flèche de souris */
-html[data-ici=pi]{cursor:none}
+/* l'écran du Pi : pas de flèche de souris, sur rien (une carte est un bouton, qui montrerait la main) */
+html[data-ici=pi],html[data-ici=pi] *{cursor:none!important}

@@ -21,6 +21,7 @@ const libre = () => new Promise(r => { const s = net.createServer().listen(0, '1
 
     let p = await ouvrir('2026-11-10T07:12:00'), v = await vue(p);      // un mardi d'école
     dit('le matin : l’heure, le bus dans 13 minutes, l’école au-dessus', v.heure === '7:12' && v.bus === 'Bus 4 13 min' && v.moment === 'matin' && v.dessus === 'ecole' && !v.alerte, JSON.stringify(v));
+    const fleches = q => q.evaluate(() => [...new Set([...document.querySelectorAll('*')].map(e => getComputedStyle(e).cursor))]); dit('sur le Pi : pas de flèche de souris, même sur une carte', (await fleches(p)).join() === 'none', await fleches(p));
     await p.a('2026-11-10T07:15:10'); await dodo(1500); v = await vue(p); dit('dix minutes avant : l’alerte prend l’écran', v.alerte, JSON.stringify(v));
     dit('elle dit le bus et les minutes', await p.evaluate(() => document.querySelector('.qui').textContent === 'Bus 4 · 7:25' && document.querySelector('.quand13 b').textContent === '10'), await p.evaluate(() => document.querySelector('#alerte').innerText));
     await p.click('.choix.tard'); await dodo(1200); v = await vue(p); dit('« Dans 5 min » la ferme', !v.alerte && v.ecran === 'table', JSON.stringify(v));
@@ -43,7 +44,7 @@ const libre = () => new Promise(r => { const s = net.createServer().listen(0, '1
 
     p = await ouvrir('2026-11-14T10:00:00'); v = await vue(p); dit('un samedi : pas de bus', v.bus === null && !v.alerte && v.moment === 'matin', JSON.stringify(v)); await p.close();
     p = await ouvrir('2026-11-10T03:00:00'); v = await vue(p); dit('en pleine nuit : le soir, pas le matin', v.moment === 'soir', JSON.stringify(v)); await p.close();
-    p = await ouvrir('2026-11-10T10:00:00', 'x=1'); await p.evaluate(() => Pont.agir('screen.show', { screen: 'meteo' })); await dodo(700); v = await vue(p); dit('un téléphone ne suit pas l’écran du Pi', v.ecran === 'table', JSON.stringify(v)); await p.close();
+    p = await ouvrir('2026-11-10T10:00:00', 'x=1'); await p.evaluate(() => Pont.agir('screen.show', { screen: 'meteo' })); await dodo(700); v = await vue(p); dit('un téléphone ne suit pas l’écran du Pi', v.ecran === 'table', JSON.stringify(v)); dit('ailleurs que sur le Pi, la souris reste', (await fleches(p)).includes('pointer'), await fleches(p)); await p.close();
     p = await ouvrir('2026-11-10T10:00:00'); await p.evaluate(() => Pont.agir('screen.show', { screen: 'visage' })); await dodo(500); await p.evaluate(() => Pont.agir('screen.show', { screen: 'meteo' })); await dodo(900); v = await vue(p); dit('le Stream Deck mène l’écran du Pi', v.ecran === 'meteo', JSON.stringify(v));
     await p.click('#meteo .retour'); await dodo(1500); let s = await p.evaluate(() => Pont.S.screen); dit('revenir au doigt rend l’écran visage au Stream Deck', s === 'visage', s);
     await p.evaluate(() => Kit.aller('minuteur')); await p.evaluate(() => Kit.aller('lumieres')); await p.evaluate(() => Kit.aller('accueil')); await dodo(1500); v = await vue(p); s = await p.evaluate(() => Pont.S.screen); dit('trois écrans très vite : pas de retour en arrière', v.ecran === 'table' && s === 'visage', JSON.stringify([v, s]));
