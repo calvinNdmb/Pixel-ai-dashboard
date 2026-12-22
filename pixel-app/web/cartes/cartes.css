@@ -3,12 +3,16 @@
 @font-face{font-family:Rubik;font-weight:700;font-display:block;src:url("polices/rubik-700.woff2") format("woff2")}
 @font-face{font-family:Rubik;font-weight:900;font-display:block;src:url("polices/rubik-900.woff2") format("woff2")}
 @font-face{font-family:"Jersey 10";font-weight:400 900;font-display:block;src:url("polices/jersey-10.woff2") format("woff2")}
-:root{--g:30px;--p:22px}
+:root{--g:30px;--p:22px;--cg:0px;--ch:0px;--cd:0px;--cb:0px;--sg:0px;--sh:0px;--sd:0px;--sb:0px;
+  /* inset d'un voile ou d'un fond qui doit couvrir tout l'écran, bordure de .ecran comprise (cadre.js) */
+  --partout:calc(-1*var(--ch)) calc(-1*var(--cd)) calc(-1*var(--cb)) calc(-1*var(--cg))}
 html[data-format=couche],html[data-format=debout]{--g:24px;--p:18px}
 body{background:var(--prune);color:var(--clair);font-family:var(--police);font-weight:500;font-size:var(--p);user-select:none;touch-action:none}
 button{font:inherit;color:inherit;border:0;padding:0;margin:0;background:none;cursor:pointer;touch-action:none}
 button:focus-visible{outline:4px solid var(--clair);outline-offset:3px}
-.ecran{position:fixed;inset:0;overflow:hidden;overflow:clip;display:none}
+/* la bordure : ce qui reste autour de l'image dessinée (cadre.js). Rien n'est coupé à son bord, seulement à celui de l'écran */
+.ecran{position:fixed;inset:0;display:none;border:0 solid transparent;border-width:var(--ch) var(--cd) var(--cb) var(--cg)}
+html.clavier .ecran{top:calc(-1*var(--leve));bottom:auto;height:var(--page);box-sizing:border-box}
 .ecran.on{display:block}
 .abs{position:absolute}
 img.kit-pixels{pointer-events:none}
@@ -47,7 +51,7 @@ img.kit-pixels{pointer-events:none}
 .temps b{font-weight:700}
 :is(.heure,.temps):active{transform:scale(.94)}
 /* le soir, l'écran baisse */
-#table::after{content:'';position:absolute;inset:0;z-index:400;background:var(--nuit);opacity:0;pointer-events:none;transition:opacity 1.2s}
+#table::after{content:'';position:absolute;inset:var(--partout);z-index:400;background:var(--nuit);opacity:0;pointer-events:none;transition:opacity 1.2s}
 html[data-moment=soir] #table::after{opacity:var(--soir)}
 .matin{position:absolute;left:32px;top:88px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;z-index:330;transition:transform .4s var(--ressort),opacity .2s}
 .matin.non{opacity:0;transform:translateY(-14px);visibility:hidden}
@@ -71,6 +75,8 @@ html[data-moment=soir] #table::after{opacity:var(--soir)}
 @keyframes tour{50%{scale:.06 1.06}}
 .paquet{position:absolute;display:flex;align-items:center;justify-content:center;width:212px;height:56px;border-radius:28px;background:var(--ivoire);color:var(--encre);box-shadow:var(--lisere);font-weight:700;font-size:var(--g);white-space:nowrap;z-index:300;transition:transform .45s var(--ressort),opacity .2s}
 .paquet:active{transform:scale(.92)!important}
+/* son image déborde un peu de chaque côté : sinon sa main est coupée quand il fait coucou */
+#table .visage .p3{left:-9%;right:-9%}
 .visage{position:absolute;z-index:2;transition:transform .4s var(--ressort-doux),opacity .2s}
 .bulle{position:absolute;border-radius:22px;padding:12px 20px;background:var(--prune3);color:var(--clair);font-weight:700;line-height:1.25;width:max-content;max-width:360px;text-wrap:balance;z-index:320;pointer-events:none;transition:scale .4s var(--ressort),opacity .2s}
 #table .bulle{white-space:nowrap;max-width:none;background:var(--ivoire);color:var(--encre)}
@@ -136,7 +142,7 @@ html[data-moment=soir] #table::after{opacity:var(--soir)}
 #exo .passant{left:96px;top:314px;width:220px;height:275px}
 #ecole .passant{left:560px;top:286px;width:232px;height:290px}
 #ecole .passant .bulle{left:50%;translate:-50% 0;top:-18px}
-.fete{position:absolute;inset:0;background:var(--c);z-index:315;display:none;align-items:center;justify-content:center;gap:24px}
+.fete{position:absolute;inset:var(--partout);background:var(--c);z-index:315;display:none;align-items:center;justify-content:center;gap:24px}
 .fete.on{display:flex;animation:fondu .25s}
 @keyframes fondu{from{opacity:0}}
 .fete .tete{position:relative;width:296px;height:370px;margin:-20px 0 -10px}
@@ -280,7 +286,7 @@ html[data-pixels] :is(b,strong,.gros,.q,.heure){letter-spacing:0!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- une phrase de Pixel, par-dessus tout ---------- */
-.annonce{position:fixed;left:50%;top:18px;translate:-50% 0;max-width:min(620px,92vw);width:max-content;padding:14px 26px;border-radius:26px;background:var(--clair);color:var(--prune);font-weight:700;font-size:var(--p);line-height:1.25;text-align:center;text-wrap:balance;z-index:900;pointer-events:none;transition:transform .4s var(--ressort),opacity .2s}
+.annonce{position:fixed;left:50%;top:calc(18px + var(--sh));translate:-50% 0;max-width:min(620px,92vw);width:max-content;padding:14px 26px;border-radius:26px;background:var(--clair);color:var(--prune);font-weight:700;font-size:var(--p);line-height:1.25;text-align:center;text-wrap:balance;z-index:900;pointer-events:none;transition:transform .4s var(--ressort),opacity .2s}
 .annonce.non{opacity:0;transform:translateY(-90px);visibility:hidden;transition:transform .25s,opacity .2s,visibility 0s .25s}
 [hidden]{display:none!important}
 /* l'écran du Pi : pas de flèche de souris */

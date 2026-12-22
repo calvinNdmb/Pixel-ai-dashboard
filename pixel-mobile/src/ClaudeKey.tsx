@@ -1,10 +1,10 @@
 /* The phone's own API key. Only the last four characters of a saved key are kept for display. */
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { LAYER, useBack } from './back';
 import { forgetKey, looksLikeKey, readKey, saveKey } from './claude';
 import { ScreenHeader } from './ScreenHeader';
-import { C, control, inputFrame, panel, pixelText, primary } from './theme';
+import { C, control, inputFrame, NARROW, panel, pixelText, primary } from './theme';
 
 export function ClaudeKey({ onClose, onSaved }: { onClose(): void; onSaved?(): void }) {
   const [suffix, setSuffix] = useState<string | null>();
@@ -14,6 +14,7 @@ export function ClaudeKey({ onClose, onSaved }: { onClose(): void; onSaved?(): v
   const [focused, setFocused] = useState(false);
   const [short, setShort] = useState(false);
   const typing = focused && short;
+  const stack = useWindowDimensions().width < NARROW && !typing;
   const pending = useRef(false);
   const close = () => { if (!pending.current) onClose(); };
   useBack(LAYER.notifs, close);
@@ -67,8 +68,8 @@ export function ClaudeKey({ onClose, onSaved }: { onClose(): void; onSaved?(): v
                 <Text style={s.removeText}>Supprimer</Text>
               </Pressable> : null}
             </View> : null}
-            <View style={s.row}>
-              <TextInput style={[s.input, focused && s.focus]} value={typed} onChangeText={value => { setTyped(value); setError(''); }}
+            <View style={[s.row, stack && s.stack]}>
+              <TextInput style={[s.input, stack && s.stacked, focused && s.focus]} value={typed} onChangeText={value => { setTyped(value); setError(''); }}
                 placeholder={suffix ? 'Nouvelle clé sk-ant-…' : 'Collez votre clé sk-ant-…'} placeholderTextColor={C.soft}
                 onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} editable={!busy && suffix !== undefined}
                 autoCapitalize="none" autoCorrect={false} autoComplete="off" importantForAutofill="no" secureTextEntry
@@ -106,6 +107,8 @@ const s = StyleSheet.create({
   remove: { ...control, minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' },
   removeText: { ...pixelText, color: C.amber, fontSize: 22 },
   row: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
+  stack: { flexDirection: 'column' },
+  stacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   input: { ...inputFrame, ...pixelText, flex: 1, minHeight: 48, color: C.plastic, fontSize: 22, paddingHorizontal: 10, paddingVertical: 6 },
   focus: { borderColor: C.green },
   save: { ...primary, minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14 },

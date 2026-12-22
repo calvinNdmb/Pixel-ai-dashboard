@@ -76,7 +76,7 @@
   const hauteur = () => $('.pose').offsetHeight;
   const niveau = m => { const g = GEO[T.fmt()]; return g.bas - rang(Math.min(MAX, m)) / 19 * (g.bas - g.haut); };
   function places() {
-    const g = GEO[T.fmt()], h = hauteur(), sol = g.sol - PIEDS * h, dessous = innerHeight + 10;
+    const g = GEO[T.fmt()], h = hauteur(), sol = g.sol - PIEDS * h, dessous = innerHeight - Cadre.y + 10;
     if (etat === 'fini') return [dessous, sol];
     const m = restant() / 60000;
     if (m >= 1) { const s = niveau(m); return [s, s - FLOTTE * h]; }
@@ -183,7 +183,7 @@
 <div class="temps"><button class="chiffres"><b></b><span>min</span></button><p></p></div>
 <div class="touches"><button class="principal"></button><button class="touche moins" aria-label="Moins"></button><button class="touche plus" aria-label="Plus"></button><button class="touche cinq">+5 min</button></div>`,
     css: `
-#minuteur .niveau{position:absolute;left:0;top:0;width:100%;height:0;pointer-events:none}
+#minuteur .niveau{position:absolute;left:calc(-1*var(--cg));top:0;right:calc(-1*var(--cd));height:0;pointer-events:none}
 #minuteur .niveau svg{position:absolute;left:0;top:-8px;fill:var(--cf);animation:minuteur-vague 11s linear infinite}
 #minuteur .fond{z-index:0}
 #minuteur .devant{z-index:2;opacity:.72}

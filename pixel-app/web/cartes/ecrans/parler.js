@@ -303,7 +303,7 @@ html[data-format=debout] #parler .grandface{top:8px}
 #parler[data-etat=ecoute] .voix{opacity:1}
 #parler:not([data-etat=repos]) .idees{visibility:hidden}
 #parler[data-etat=pense] .micro,#parler[data-etat=reponse] .micro,#parler[data-etat=chute] .micro{opacity:0;visibility:hidden;transform:scale(.4)}
-#parler .suite{position:absolute;inset:0;z-index:200;display:none}
+#parler .suite{position:absolute;inset:var(--partout);z-index:200;display:none}
 #parler:not([data-etat=repos]) .suite{display:block}
 #parler .suite:focus-visible{outline-offset:-6px}
 html[data-format=couche] #parler .champ{left:420px;top:62px;width:450px}

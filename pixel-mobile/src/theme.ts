@@ -10,6 +10,8 @@ export const C = {
   green: CRT.green, blue: '#3fa7ff', amber: '#ff8a3d', violet: '#7c5cff', rose: '#ff6fb5', coral: '#ff5a5f',
 };
 export const pixelText = { fontFamily: CRT.font, includeFontPadding: false };
+// Narrower than this (a phone held upright), what stood side by side is stacked.
+export const NARROW = 510;
 // The border keeps its width in the panel's own colour: a focus or a warning still shows by colouring it.
 export const panel = { backgroundColor: CRT.panel, borderWidth: 2, borderRadius: 16, borderColor: CRT.panel };
 export const control = { ...panel, borderBottomWidth: 4, borderBottomColor: CRT.bottom };

@@ -1,8 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LAYER, useBack } from './back';
-import { C, control, inputFrame, panel, pixelText, primary } from './theme';
+import { C, control, inputFrame, NARROW, panel, pixelText, primary } from './theme';
 import { ScreenHeader } from './ScreenHeader';
 
 const KEY = 'pixel_parent_pin';
@@ -58,6 +58,7 @@ export function ParentGate({ onClose, onUnlock, change = false }: { onClose(): v
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now);
+  const stack = useWindowDimensions().width < NARROW;
   const active = useRef(false);
   const pending = useRef(false);
   const close = () => { if (!pending.current) onClose(); };
@@ -127,8 +128,8 @@ export function ParentGate({ onClose, onUnlock, change = false }: { onClose(): v
             <Text style={s.action}>Réessayer</Text>
           </Pressable>
         </View> : lock === undefined ? <Text style={s.hint}>Vérification…</Text> : (
-          <View style={s.columns}>
-            <View style={s.prompt}>
+          <View style={[s.columns, stack && s.stack]}>
+            <View style={[s.prompt, stack && s.stacked]}>
               <View style={s.heading}>
                 <Image source={require('../assets/menu/lock.png')} resizeMode="contain" accessible={false} style={s.lock} />
                 <View style={s.caption}>
@@ -149,7 +150,7 @@ export function ParentGate({ onClose, onUnlock, change = false }: { onClose(): v
               </Text> : null}
             </View>
             {/* A local keypad leaves the full prompt visible even in a short landscape window. */}
-            <View style={s.keypad}>
+            <View style={[s.keypad, stack && s.stacked]}>
               {KEYPAD.map(row => (
                 <View key={row[0]} style={s.row}>
                   {row.map(key => {
@@ -158,7 +159,7 @@ export function ParentGate({ onClose, onUnlock, change = false }: { onClose(): v
                     return (
                       <Pressable key={key} accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }}
                         accessibilityLabel={erase ? 'Effacer le dernier chiffre' : key} onPress={() => press(key)}
-                        style={({ pressed }) => [s.key, enter && s.confirm, (pressed || disabled) && s.dim]}>
+                        style={({ pressed }) => [s.key, stack && s.tall, enter && s.confirm, (pressed || disabled) && s.dim]}>
                         <Text style={enter ? s.action : erase ? s.erase : s.number}>{key}</Text>
                       </Pressable>
                     );
@@ -177,6 +178,9 @@ const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: C.desk },
   body: { flexGrow: 1, paddingHorizontal: 14, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
   columns: { flexDirection: 'row', width: '100%', maxWidth: 750, alignItems: 'center', gap: 14 },
+  stack: { flexDirection: 'column', maxWidth: 420 },
+  stacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%' },
+  tall: { minHeight: 64 },
   prompt: { ...panel, flex: 1, gap: 10, padding: 12, justifyContent: 'center', alignSelf: 'stretch' },
   heading: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   lock: { width: 30, height: 33 },

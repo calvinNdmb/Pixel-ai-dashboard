@@ -94,7 +94,7 @@ function placer() {
   paquet.style.left = L.paquet[0] + dx + 'px'; paquet.style.top = L.paquet[1] + 'px'; paquet.style.transform = menu ? 'translateY(130px)' : '';
   const v = $('#table .visage'), [vx, vy, vw] = L.pixel;
   Object.assign(v.style, { left: vx + dx + 'px', top: vy + 'px', width: vw + 'px', height: vw * 1.25 + 'px', opacity: menu ? 0 : 1, transform: menu ? 'translateY(60px) scale(.8)' : '', pointerEvents: menu ? 'none' : '' }); v.tabIndex = menu ? -1 : 0;
-  if (!menu) { const q = $('.temps').getBoundingClientRect(); if (q.width) Object.assign(ciel.dataset, { x: q.left + q.width / 2, y: q.top + q.height / 2, s: .3, r: 0 }); }
+  if (!menu) { const q = $('.temps').getBoundingClientRect(); if (q.width) Object.assign(ciel.dataset, { x: q.left + q.width / 2 - Cadre.x, y: q.top + q.height / 2 - Cadre.y, s: .3, r: 0 }); }
 }
 /* la carte du devant s'anime : son dessin s'efface, Pixel en sort et la mime */
 let mimer = 0, devant = -1;
@@ -107,7 +107,7 @@ function dessins(i) { devant = i; cartes.forEach((c, k) => { const d = $('.dessi
 function bulleTable(texte, ms = 3000) {
   const L = PLACE[fmt()], B = $('#table .bulle'), [x, y] = etat === 'menu' ? L.mbulle : L.bulle;
   B.style.left = x + (etat !== 'menu' && fmt() === 'pi' && !C.bus ? 80 : 0) + 'px'; B.style.top = y + 'px'; B.style.translate = '-50% 0'; dire('table', texte, ms);
-  if (etat !== 'menu' && fmt() !== 'debout') B.style.left = Math.max(parseFloat(B.style.left), $('.temps').getBoundingClientRect().right + 14 + B.offsetWidth / 2) + 'px';      // pas sur la météo
+  if (etat !== 'menu' && fmt() !== 'debout') B.style.left = Math.max(parseFloat(B.style.left), $('.temps').getBoundingClientRect().right - Cadre.x + 14 + B.offsetWidth / 2) + 'px';      // pas sur la météo
 }
 function cacherMatin() { $('.matin').classList.add('non'); }
 
@@ -193,11 +193,11 @@ function toucher(i) {
 let garde = 2;
 function fabriquerVol(g, coul, face) {
   const vol = document.createElement('div'); vol.className = 'vol'; const piv = document.createElement('div'); piv.className = 'pivot'; piv.dataset.coul = face.closest('[data-coul]').dataset.coul;
-  piv.style.left = g.x - 100 + 'px'; piv.style.top = g.y - 140 + 'px';
+  const gx = g.x + Cadre.x, gy = g.y + Cadre.y; piv.style.left = gx - 100 + 'px'; piv.style.top = gy - 140 + 'px';      // le vol couvre tout l'écran, bordure comprise
   const recto = face.cloneNode(true); recto.classList.remove('tour'); const de = recto.querySelector('.dessin'); if (de) { de.style.opacity = ''; de.style.transform = ''; }
   const verso = document.createElement('div'); verso.className = 'verso';
   piv.append(recto, verso); vol.append(piv); document.body.append(vol);
-  const S = Math.max(innerWidth / 176, innerHeight / 256) * 1.1, dx = innerWidth / 2 - g.x, dy = innerHeight / 2 - g.y;
+  const S = Math.max(innerWidth / 176, innerHeight / 256) * 1.1, dx = innerWidth / 2 - gx, dy = innerHeight / 2 - gy;
   return { vol, piv, k: [{ transform: `translate(0px,0px) rotate(${g.r}deg) scale(${g.s}) rotateY(0deg)` }, { transform: `translate(${dx * .25}px,${dy * .25 - 30}px) rotate(0deg) scale(${g.s * 1.16}) rotateY(40deg)`, offset: .3 }, { transform: `translate(${dx}px,${dy}px) rotate(0deg) scale(${S}) rotateY(180deg)` }] };
 }
 const lireGeo = el => ({ x: +el.dataset.x, y: +el.dataset.y, s: +el.dataset.s, r: +el.dataset.r });
@@ -212,7 +212,7 @@ function envoler(g, coul, face, el, puis) {
 function ouvrirEcran(ecran, el) {
   if (enVol) return; stop(); if (Kit.calme) { Kit.aller(ecran); return; }
   const carte = el.classList.contains('carte'), face = $('.face', carteDe(ecran));
-  garde = Math.round(pos); const r = el.getBoundingClientRect(), g = carte ? lireGeo(el) : { x: r.left + r.width / 2, y: r.top + r.height / 2, s: .5, r: 0 };
+  garde = Math.round(pos); const r = el.getBoundingClientRect(), g = carte ? lireGeo(el) : { x: r.left + r.width / 2 - Cadre.x, y: r.top + r.height / 2 - Cadre.y, s: .5, r: 0 };
   envoler(g, COUL(ecran), face, el, () => Kit.aller(ecran));
 }
 /* le retour : la couleur se replie dans sa carte */
@@ -235,5 +235,5 @@ function revenir(ecran) {
 function reprendre() { devant = -1; dessins(-1); animerDevant(120); }
 $$('.retour').forEach(b => {
   b.innerHTML = FLECHE + 'Retour';
-  b.onclick = () => { const s = b.closest('.ecran').id; if (modules[s]?.retour?.()) return; if (s === 'table') { stop(); taire('table'); etat = 'accueil'; placer(); Kit.ici('accueil'); visages.table.joue('salut'); } else revenir(s); };
+  b.onclick = () => { const s = b.closest('.ecran').id; if (modules[s]?.retour?.()) return; if (s === 'table') { stop(); taire('table'); etat = 'accueil'; dessins(-1); placer(); Kit.ici('accueil'); visages.table.joue('salut'); } else revenir(s); };
 });

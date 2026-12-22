@@ -22,7 +22,7 @@ function fixture() {
   function open() {
     const gate = {};
     load(gate, name => ({
-      'expo-secure-store': store, 'react-native': { StyleSheet: { create: s => s } }, './theme': { C: {} },
+      'expo-secure-store': store, 'react-native': { StyleSheet: { create: s => s }, useWindowDimensions: () => ({ width: 844, height: 390 }) }, './theme': { C: {} },
     })[name] ?? {}, time);
     return gate;
   }

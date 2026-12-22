@@ -93,9 +93,14 @@ const son = {
 /* ---------- Pixel en 3D : un seul, qui va là où on l'appelle ---------- */
 let enVol = false, vols = 0, etat = 'accueil';
 const main = $('#table .main');
+/* un appui long sur lui : 2D ou 3D (kit/pixel3d.js). Il le dit là où il a une bulle libre */
+function enVue(plat) {
+  const la = $('.ecran.on:not(#alerte)')?.id, mot = plat ? 'Mode 2D' : 'Mode 3D'; try { navigator.vibrate?.(18); } catch { /* pas de vibreur */ }
+  if (la === 'table') bulleTable(mot, 1300); else if (la === 'pixel') dire('pixel', mot, 1300);
+}
 /* à l'accueil il tient le paquet : les cartes suivent ses mouvements */
 const suivre = (px, u) => { if (etat !== 'accueil') return; const g = px.group.position; main.style.translate = `${(Kit.clamp(g.x, -4, 4) * u).toFixed(1)}px ${(Kit.clamp(-g.y, -5, 4) * u).toFixed(1)}px`; };
-const troisD = Kit.pixel3d({ occupe: () => enVol }), ombre = id => () => Themes.ombre(COUL(id));
+const troisD = Kit.pixel3d({ occupe: () => enVol, vue: enVue }), ombre = id => () => Themes.ombre(COUL(id));
 const encrer = () => troisD.encres(el => { const e = el && el.closest('[data-coul],.ecran'); return Themes.encres(e ? e.id === 'alerte' ? 'bus' : e.dataset.coul || e.id : ''); });
 encrer();
 const visages = {

@@ -1,10 +1,10 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { File } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Image, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LAYER, useBack } from './back';
 import { ScreenHeader } from './ScreenHeader';
-import { C, CRT, control, panel, pixelText, primary } from './theme';
+import { C, CRT, control, NARROW, panel, pixelText, primary } from './theme';
 
 const MAX_BYTES = 4 * 1024 * 1024;
 type Props = { image?: string; onChangePhoto?: () => void; onCancel(): void; onRead(jpeg: string): void };
@@ -23,6 +23,7 @@ function CameraButton({ label, press, disabled = false, secondary = false }: {
 export function AgendaCamera({ image, onChangePhoto, onCancel, onRead }: Props) {
   const [permission, ask, refresh] = useCameraPermissions({ get: !onChangePhoto });
   const camera = useRef<CameraView>(null);
+  const stack = useWindowDimensions().width < NARROW;
   const active = useRef(true), pending = useRef(false);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -104,7 +105,7 @@ export function AgendaCamera({ image, onChangePhoto, onCancel, onRead }: Props) 
           </>}
         </ScrollView>
       ) : (
-        <View style={s.row}>
+        <View style={[s.row, stack && s.stack]}>
           <View style={s.frame}>
             {jpeg ? (
               <Image style={s.fill} source={{ uri: `data:image/jpeg;base64,${jpeg}` }} resizeMode="contain"
@@ -116,7 +117,7 @@ export function AgendaCamera({ image, onChangePhoto, onCancel, onRead }: Props) 
             )}
             {busy ? <ActivityIndicator style={StyleSheet.absoluteFill} color={C.green} size="large" /> : null}
           </View>
-          <ScrollView style={s.side} contentContainerStyle={s.actions}>
+          <ScrollView style={[s.side, stack && s.under]} contentContainerStyle={s.actions}>
             {error ? <Text style={s.warning} accessibilityRole="alert">{error}</Text> : null}
             {jpeg ? <>
               <Text style={s.text}>Photo lisible, sans nom, école ni visage ?</Text>
@@ -149,6 +150,8 @@ const s = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row', gap: 12, paddingHorizontal: 14, paddingBottom: 10 },
   frame: { ...panel, flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000', overflow: 'hidden' },
   side: { flexGrow: 0, width: '38%', minWidth: 228, maxWidth: 310 },
+  stack: { flexDirection: 'column' },
+  under: { width: '100%', maxWidth: '100%', maxHeight: '45%' },
   actions: { flexGrow: 1, justifyContent: 'center', gap: 9, paddingVertical: 4 },
   title: { ...pixelText, color: C.blue, fontSize: 24, textTransform: 'uppercase', flexShrink: 1 },
   text: { ...pixelText, color: CRT.text, fontSize: 20, lineHeight: 21 },

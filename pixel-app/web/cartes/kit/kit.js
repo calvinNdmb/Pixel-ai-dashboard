@@ -8,9 +8,9 @@ window.Kit = (() => {
 
   /* ---------- the screen: html[data-format] is pi (800x480), couche (891x411) or debout (411x891) ---------- */
   const root = document.documentElement;
-  const lire = () => (innerHeight > innerWidth ? 'debout' : innerHeight < 445 ? 'couche' : 'pi');
-  const suivre = [];
-  function format() { const f = lire(); if (root.dataset.format !== f) { root.dataset.format = f; suivre.forEach(fn => fn(f)); } return f; }
+  const lire = () => window.Cadre?.format || (innerHeight > innerWidth ? 'debout' : innerHeight < 445 ? 'couche' : 'pi');      // cadre.js : la taille la plus proche, l'image ajustée à l'écran
+  const suivre = []; let vu = '';
+  function format() { const f = lire(); root.dataset.format = f; if (vu !== f) { vu = f; suivre.forEach(fn => fn(f)); } return f; }
   format(); addEventListener('resize', format);
 
   /* ---------- springs, as CSS easings ---------- */

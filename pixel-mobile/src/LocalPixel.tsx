@@ -24,6 +24,7 @@ export type LocalHandle = { ping(): void };
 type Props = {
   ref?: Ref<LocalHandle>;
   ancien?: boolean;                                     // the former page; App.tsx gives it its own key
+  under?: boolean;                                      // a banner is shown above it (Linked.tsx)
   onMenu(): void;                                       // the back button (or "Pixel sur ce téléphone ⋯" on the page): the app's menu
   onIdle?(idle: number, busy: boolean): void;           // the answer to ping(): how long nobody has touched him, a timer running here
 };
@@ -33,12 +34,12 @@ type Props = {
 const restoreScript = (given: object) =>
   `window.PIXEL_LOCAL_STATE = ${JSON.stringify(given)}; if (window.PixelLocal) window.PixelLocal.restore(window.PIXEL_LOCAL_STATE);`;
 
-export function LocalPixel({ ref, ancien, onMenu, onIdle }: Props) {
+export function LocalPixel({ ref, ancien, under, onMenu, onIdle }: Props) {
   const web = useRef<WebView<object>>(null);
   const [page, setPage] = useState<{ uri: string; boot: string } | null>(null);
   const [broken, setBroken] = useState(false);
   const [round, setRound] = useState(0);                // a new round: the page loads again (its process was killed)
-  const plugs = usePlugs('phone', web, round);
+  const plugs = usePlugs('phone', web, round, undefined, under);
   const poche = usePoche();
   useEffect(() => {
     let alive = true;

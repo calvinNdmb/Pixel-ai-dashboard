@@ -69,7 +69,7 @@ function resultat(c) {
     $('.c', en).textContent = ''; en.classList.remove('avec'); b?.classList.add('juste'); visages.exo.joue('succes'); montrer('exo', 1600);
     anime(b || en, [{ transform: 'none' }, { transform: 'scale(1.12) rotate(6deg)', offset: .3 }, { transform: 'scale(.95) rotate(-3deg)', offset: .6 }, { transform: 'none' }], { duration: 520 });
     const n = bourse.pieces - ex.pieces; if (n <= 0) return;
-    const g = creer('div', 'gain', '+' + n), o = (b || en).getBoundingClientRect(); g.style.left = o.left + o.width / 2 - 28 + 'px'; g.style.top = o.top - 24 + 'px'; z.append(g);
+    const g = creer('div', 'gain', '+' + n), o = (b || en).getBoundingClientRect(); g.style.left = o.left - Cadre.x + o.width / 2 - 28 + 'px'; g.style.top = o.top - Cadre.y - 24 + 'px'; z.append(g);
     anime(g, [{ transform: 'scale(.4)' }, { transform: 'scale(1.3)', offset: .25 }, { transform: 'translateY(-90px)', opacity: 0 }], { duration: 1100, fill: 'forwards' });
     return;
   }

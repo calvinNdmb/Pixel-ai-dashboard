@@ -264,7 +264,7 @@
       <div class="vide" hidden><p></p><button class="touche associer">Associer</button></div>
       <button class="touche tout" hidden></button><button class="touche autre" hidden></button>`,
     css: `
-      #lumieres .nuit{position:absolute;inset:0;background:var(--nuit);opacity:0;pointer-events:none;transition:opacity .5s}
+      #lumieres .nuit{position:absolute;inset:var(--partout);background:var(--nuit);opacity:0;pointer-events:none;transition:opacity .5s}
       #lumieres.direct .nuit{transition:none}
       #lumieres .ciel{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
       #lumieres .ciel.on{opacity:1;visibility:visible;transition:opacity 1.2s 1s}

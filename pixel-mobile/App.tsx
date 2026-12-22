@@ -1,8 +1,8 @@
-/* Pixel always opens in landscape. The top right shortcut, clock and Android back open the native menu.
+/* Pixel follows the phone, upright or on its side. The top right shortcut, clock and Android back open the native menu.
    Pixel lives locally unless a parent links a Pi. Both WebViews use the same plugs (src/plugs.ts).
    Older Pis may still serve their own full control panel. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { NavigationBar } from 'expo-navigation-bar';
@@ -25,8 +25,9 @@ import { Reveil } from './src/Reveil';
 import { PixelMenu } from './src/PixelMenu';
 import { onOpen, type ScreenId } from './src/cartesPlug';
 import { closeSheet, openPanel, showOnPhone, usePanels, visitFormer, type PanelId } from './src/plugs';
+import { usePiPlein } from './src/plein';
 import { usePoche } from './src/poche';
-import { C, control, inputFrame, panel as frame, pixelText, primary } from './src/theme';
+import { C, control, inputFrame, NARROW, panel as frame, pixelText, primary } from './src/theme';
 import { useKeyboardLimit } from './src/keyboard';
 import { parseMessage, sameOrigin, usePlugs, webProps } from './src/webBridge';
 
@@ -61,10 +62,10 @@ export default function App() {
   const panels = usePanels();                                            // Caractère, Photo, Exos: the page shown has them (plugs.ts)
   const linked = useRef<LinkedHandle>(null);                             // "Mon Pixel (Pi)" while the phone's Pixel stands in: try him now
   useEffect(() => {
-    // The manifest covers launch. Permit either horizontal direction, including on return from Camera.
-    const landscape = () => ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
-    landscape();
-    const sub = AppState.addEventListener('change', state => { if (state === 'active') landscape(); });
+    // Every direction, as the phone is held, also when Android's own rotation is off: on its stand he lies on his side.
+    const turn = () => ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.ALL).catch(() => {});
+    turn();
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') turn(); });      // including on return from Camera
     return () => sub.remove();
   }, []);
   useEffect(() => {
@@ -119,6 +120,7 @@ export default function App() {
   const piUrl = url && home === 'pi' ? url : null;                       // linked, and Pixel lives on the Pi
   const where = useCallback((w: 'pi' | 'phone') => { setSeen(w); if (w === 'pi') setAncien(false); }, []);
   const onPhone = !piUrl || seen === 'phone';                            // the page shown is the phone's own Pixel
+  const piPlein = usePiPlein(), plein = !setup && (onPhone ? !ancien : piPlein);   // it draws up to the edges, under the camera (plein.ts)
   const showPanel = (id: PanelId) => {                                   // Photo, Caractère… without the Pi: his former page, for the time of the panel
     if (panels.includes(id) || !onPhone || ancien) return openPanel(id);
     visitFormer(id, () => setAncien(false)); setAncien(true);
@@ -128,8 +130,8 @@ export default function App() {
       <StatusBar hidden />
       <NavigationBar hidden />
       <View style={[s.fill, { maxHeight: keyboardLimit }]}>
-        {/* The face paints behind a side cutout. The touch controls keep their own safe margins. */}
-        <SafeAreaView edges={poche.on && !setup ? ['top', 'bottom'] : undefined}
+        {/* The page paints behind a cutout. Its touch controls keep their own safe margins. */}
+        <SafeAreaView edges={plein ? [] : poche.on && !setup ? ['top', 'bottom'] : undefined}
           style={[s.fill, poche.on && poche.bg ? { backgroundColor: poche.bg } : null]}>
           {url === undefined ? <ActivityIndicator style={s.fill} color={C.green} />
             : setup ? <Setup compact={keyboardLimit !== undefined} initial={linkDraft} onDone={save} onCancel={() => { setSetup(false); openMenu(); }} />
@@ -174,6 +176,7 @@ function Setup({ initial, onDone, onCancel, compact }: { compact: boolean; initi
   const [scan, setScan] = useState(false);
   const [typed, setTyped] = useState(initial ?? 'http://pixel.local:8080/?t=');
   const [focused, setFocused] = useState(false);
+  const stack = useWindowDimensions().width < NARROW;
   const done = useRef(false);
   const valid = isPixelUrl(typed);
   const denied = perm && !perm.granted && !perm.canAskAgain;
@@ -198,8 +201,8 @@ function Setup({ initial, onDone, onCancel, compact }: { compact: boolean; initi
       <ScrollView contentContainerStyle={s.setupPage} keyboardShouldPersistTaps="handled" bounces={false}>
         {!compact && <ScreenHeader title="Relier le téléphone au Pi" onBack={onCancel} />}
         <View style={s.setupBody}>
-          <View style={s.columns}>
-            <View style={[s.card, compact && s.hidden]}>
+          <View style={[s.columns, stack && s.stack]}>
+            <View style={[s.card, stack && s.stacked, compact && s.hidden]}>
               <Text style={s.heading} accessibilityRole="header">Avec le QR code</Text>
               <Text style={[s.hint, denied && s.warning]} accessibilityLiveRegion="polite">
                 {denied ? 'Autorisez la caméra dans les réglages du téléphone ou saisissez l’adresse du Pi.'
@@ -210,7 +213,7 @@ function Setup({ initial, onDone, onCancel, compact }: { compact: boolean; initi
                 <Text style={s.btnText}>Scanner le QR code</Text>
               </Pressable>
             </View>
-            <View style={[s.card, compact && s.typing]}>
+            <View style={[s.card, stack && s.stacked, compact && s.typing]}>
               {!compact && <Text style={s.heading} accessibilityRole="header">Avec l’adresse du Pi</Text>}
               {!compact && <Text style={s.hint}>Ajoutez le code après ?t=</Text>}
               <TextInput style={[s.input, compact && s.grow, focused && s.focus]} value={typed} onChangeText={setTyped}
@@ -264,7 +267,9 @@ const s = StyleSheet.create({
   setupPage: { flexGrow: 1 },
   setupBody: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 },
   columns: { flexDirection: 'row', width: '100%', maxWidth: 760, gap: 14 },
+  stack: { flexDirection: 'column' },
   card: { ...frame, flex: 1, padding: 12, gap: 8 },
+  stacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   typing: { flexDirection: 'row', alignItems: 'center', padding: 6 },
   hidden: { display: 'none' },
   heading: { ...pixelText, color: C.blue, fontSize: 25 },

@@ -9,6 +9,7 @@
    While the Pi's page is shown, the app reads its last snapshot (plugs.ts piSeed) so that the phone's Pixel looks like him. */
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LocalPixel, type LocalHandle } from './LocalPixel';
 import { usePoche } from './poche';
 import { C, pixelText, primary } from './theme';
@@ -52,6 +53,7 @@ export function Linked({ ref, url, Page, hold, ancien, onMenu, onRelink, onWhere
   const [hidden, setHidden] = useState(false);          // the banner closed (until something changes)
   const [round, setRound] = useState(0);                // each visit to the Pi: a new page
   const poche = usePoche();                             // Pixel de poche: the whole screen is his, no banner
+  const insets = useSafeAreaInsets(), banner = !hidden && !poche.on;
   const local = useRef<LocalHandle>(null), fails = useRef(0), upSince = useRef(0), backRef = useRef(false), holdRef = useRef(false);
   useEffect(() => { backRef.current = back; }, [back]);
   useEffect(() => { holdRef.current = !!hold; }, [hold]);
@@ -112,14 +114,15 @@ export function Linked({ ref, url, Page, hold, ancien, onMenu, onRelink, onWhere
     : 'Pi hors ligne. Pixel reste sur ce téléphone.';
   return (
     <View style={s.fill}>
-      {hidden || poche.on ? null : (
-        <View style={s.banner} accessibilityRole="alert">
+      {banner ? (
+        // the page below goes up to the edges (plein.ts), the banner keeps clear of the camera; the former page is already inside the safe area (App.tsx)
+        <View style={[s.banner, !ancien && { paddingTop: insets.top + 2, paddingLeft: insets.left + 14, paddingRight: insets.right + 14 }]} accessibilityRole="alert">
           <Text style={s.text} numberOfLines={2}>{text}</Text>
           {back ? <Btn label="Revenir" onPress={goPi} /> : why === 'refus' ? <Btn label="Relier" onPress={onRelink} /> : null}
           <Pressable onPress={() => setHidden(true)} style={s.dismiss} accessibilityRole="button" accessibilityLabel="Cacher ce message"><Text style={s.hide}>Masquer</Text></Pressable>
         </View>
-      )}
-      <LocalPixel key={ancien ? 'ancien' : 'cartes'} ref={local} ancien={ancien} onMenu={onMenu} onIdle={onIdle} />
+      ) : null}
+      <LocalPixel key={ancien ? 'ancien' : 'cartes'} ref={local} ancien={ancien} under={banner} onMenu={onMenu} onIdle={onIdle} />
     </View>
   );
 }

@@ -2,6 +2,7 @@
      const { poser } = Kit.pixel3d({ occupe: () => enVol });
      const v = poser(element, { ombre: '#3a1030', force: .3 });      // element: a positioned box, higher than wide (4 : 5)
      v.joue('succes');  v.part();  v.bouche();
+   Held for half a second, he goes flat (2D), or back to 3D: this screen remembers it. vue(plat): told each time.
    ombre, force: his shadow. tient: true, he holds something in front of him (the cards) when he does nothing. humeur: the mood he comes back to. image(px, unite): told after each picture.
    One page has one Pixel and one canvas: he goes to the box that calls him. He is not drawn at all when his box is hidden, once he has left (part),
    or while "occupe" says that something heavier is moving. Load order: kit.js, then this file; accessoires.js too if he can wear something. */
@@ -88,6 +89,9 @@ window.Kit.pixel3d = (o = {}) => {
   /* what he wears (accessoires.js): one thing at a time, kept from one visit to the next like his skin */
   const HABITS = (window.Kit.accessoires || { LISTE: {} }).LISTE; let habit = null, garderobe = null; try { const g = localStorage.getItem('pixel-habit'); if (HABITS[g]) habit = g; } catch { /* private page */ }
   function habillerDe(id) { habit = HABITS[id] ? id : null; try { habit ? localStorage.setItem('pixel-habit', habit) : localStorage.removeItem('pixel-habit'); } catch { /* private page */ } if (garderobe) garderobe.mettre(habit); }
+  /* flat or not: the skin says it (retro is flat), unless a long press on him said otherwise */
+  let vueVoulue = ''; try { const g = localStorage.getItem('pixel-vue'); if (g === '2d' || g === '3d') vueVoulue = g; } catch { /* private page */ }
+  const enPlat = () => vueVoulue ? vueVoulue === '2d' : !!SKINS[skin].plat;
   const lin = s => { const c = new window.THREE.Color(s.peau); return [c.r * s.vif, c.g * s.vif, c.b * s.vif]; };
   function peindre() { const u = px.skins.skin.uniforms, s = SKINS[skin]; u.skin.value.set(...lin(s)); u.rimTint.value.set(...s.bord); aPeindre = false; aAplatir = true; teindre(); }
 
@@ -107,9 +111,17 @@ window.Kit.pixel3d = (o = {}) => {
     while (n) { const k = pile[--n], x = k % W; if (x) va(k - 1); if (x < W - 1) va(k + 1); if (k >= W) va(k - W); if (k < N - W) va(k + W); }
     for (let k = 0; k < N; k++) out[k] = dehors[k] ? 0 : teintes[idx[k]]; ctx.putImageData(image, 0, 0);
   }
+  function garderVue(v) { vueVoulue = v; try { v ? localStorage.setItem('pixel-vue', v) : localStorage.removeItem('pixel-vue'); } catch { /* private page */ } }
+  /** From 3D to flat and back: he turns on himself like a card. False: this machine has no 3D, he is always flat. */
+  function basculer() {
+    if (!px || !px.renderer || px.lost) return false; const plat = !enPlat(), mince = 'scaleX(.04) scaleY(1.05)'; garderVue(plat === !!SKINS[skin].plat ? '' : plat ? '2d' : '3d');
+    const faire = () => { teindre(); aAplatir = true; if (o.vue) o.vue(plat); }; if (Kit.calme) { faire(); return true; }
+    boite.animate([{ transform: 'none' }, { transform: mince }], { duration: 140, easing: 'ease-in', fill: 'forwards' }).onfinish = e => { faire(); requestAnimationFrame(() => requestAnimationFrame(() => { e.target.cancel(); boite.animate([{ transform: mince }, { transform: 'scaleX(1.1) scaleY(.96)', offset: .55 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' }); })); };
+    return true;
+  }
   /** Another skin: the colour rises in him from his feet, then it is his. */
   function changer(nom) {
-    if (!SKINS[nom]) return 0; skin = nom; try { localStorage.setItem('pixel-skin', nom); } catch { /* private page */ }
+    if (!SKINS[nom]) return 0; skin = nom; try { localStorage.setItem('pixel-skin', nom); } catch { /* private page */ } if (vueVoulue === '3d') garderVue('');      // the retro skin is flat again the next time
     if (!px) return 0; const s = SKINS[nom]; window.P3.TINTS.skin = [lin(s), s.bord]; const d = px.play('k-skin'); aPeindre = true; return d;
   }
 
@@ -127,6 +139,13 @@ window.Kit.pixel3d = (o = {}) => {
   /* turned with the finger: that is not a touch */
   let d0 = null; boite.addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY]; }, true);
   boite.addEventListener('click', e => { if (d0 && e.detail && Math.hypot(e.clientX - d0[0], e.clientY - d0[1]) > 8) e.stopPropagation(); }, true);
+  /* held in place: 2D or 3D. The finger that lets go then is not a touch either, for the page or for him */
+  let tenu = false, appui = 0; const lache = () => clearTimeout(appui);
+  addEventListener('pointerdown', () => { tenu = false; lache(); }, true); addEventListener('click', e => { if (tenu && e.detail) { e.stopImmediatePropagation(); e.preventDefault(); } tenu = false; }, true);      // on the page, not on him: his picture has changed under the finger, the browser gives the touch to what holds him
+  boite.addEventListener('pointerdown', e => { if (e.button) return; appui = setTimeout(() => { if (o.occupe && o.occupe()) return; if (px && px.drag) px.drag.moved = true; tenu = basculer(); }, 550); }, true);
+  boite.addEventListener('pointermove', e => { if (d0 && Math.hypot(e.clientX - d0[0], e.clientY - d0[1]) > 8) lache(); }, true);
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) boite.addEventListener(n, lache, true);
+  boite.addEventListener('contextmenu', e => e.preventDefault());      // a long touch also asks for the menu of the browser
 
   // the Android app's single offline file (tools/build_cartes_bundle.py) already holds the engine: nothing to load
   const charge = window.PIXEL_3D_DEDANS === true ? Promise.resolve() : FICHIERS.reduce((p, f) => { const s = document.createElement('script'); s.src = base + f + '.js'; s.async = false; const q = new Promise((ok, non) => { s.onload = ok; s.onerror = () => non(new Error('Pixel 3D : ' + f + '.js manque')); }); document.head.append(s); return p.then(() => q); }, Promise.resolve());
@@ -142,8 +161,8 @@ window.Kit.pixel3d = (o = {}) => {
     const taille = px.ecran.size.bind(px.ecran), dessine = px.ecran.draw.bind(px.ecran); px.ecran.rain = () => {};
     px.ecran.size = (w, h, x, y, vue, echelle) => { const W = boite.offsetWidth, H = boite.offsetHeight; if (W && H) taille(W, H, W / 2, H / 2, vue, echelle); };
     px.ecran.draw = (P, niveau) => { const r = dessine(P, niveau); if (niveau === null) repeindre(); return r; }; px.resize();
-    px.frame = now => { if (parti || !large || (o.occupe && o.occupe())) { px.last = now; return; } vrai(now); if (aAplatir) { aAplatir = false; aplatir(!!SKINS[skin].plat); } if (hote && hote.o.image) hote.o.image(px, boite.offsetHeight / 50.16); };      // nobody can see him: nothing is computed
-    new ResizeObserver(() => { large = boite.offsetWidth; }).observe(boite); scene.addEventListener('webglcontextrestored', () => { if (SKINS[skin].plat) { px.stop(); aAplatir = true; } });
+    px.frame = now => { if (parti || !large || (o.occupe && o.occupe())) { px.last = now; return; } vrai(now); if (aAplatir) { aAplatir = false; aplatir(enPlat()); } if (hote && hote.o.image) hote.o.image(px, boite.offsetHeight / 50.16); };      // nobody can see him: nothing is computed
+    new ResizeObserver(() => { large = boite.offsetWidth; }).observe(boite); scene.addEventListener('webglcontextrestored', () => { if (enPlat()) { px.stop(); aAplatir = true; } });
     if (window.Kit.accessoires) { garderobe = window.Kit.accessoires.porter(px); garderobe.mettre(habit); }
     Kit.pixel = px; if (attente) { const a = attente; attente = null; habiller(a.v); lancer(a.id); }
   }
@@ -161,7 +180,7 @@ window.Kit.pixel3d = (o = {}) => {
     large = boite.offsetWidth; if (px) { habiller(v); px.resize(); } else if (window.P3 && window.P3.Pixel) naitre();
   }
   return {
-    pret, SKINS, changer, get skin() { return skin; },
+    pret, SKINS, changer, get skin() { return skin; }, basculer, get plat() { return enPlat(); },
     /** What he can wear, what he wears, and to put it on (null: nothing). */
     HABITS, habiller: habillerDe, get habit() { return habit; },
     /** Other inks for the flat skin: fn(the box he is in) gives four colours, or nothing for his greens. Called again when the page has new colours: his shadow follows too. */

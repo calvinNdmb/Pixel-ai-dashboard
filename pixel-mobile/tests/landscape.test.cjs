@@ -52,8 +52,9 @@ function fixture() {
     tapPhoto: () => tap('Photographier un exercice') };
 }
 
-test('landscape remains requested from Android startup', () => {
-  assert.equal(require('../app.json').expo.orientation, 'landscape');
+test('the app turns with the phone, from Android startup on', () => {
+  assert.equal(require('../app.json').expo.orientation, 'default');
+  assert.match(fs.readFileSync(require.resolve('../App.tsx'), 'utf8'), /lockAsync\(ScreenOrientation\.OrientationLock\.ALL\)/);
 });
 
 test('photo opens from the home menu in pocket mode, Android back closes the sheet', () => {

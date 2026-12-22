@@ -5,7 +5,7 @@
      (window.ReactNativeWebView.postMessage), may run a script before the page's own (beforeLoad) or send it one
      (page.inject), and knows when the page starts loading, is ready, or goes away. */
 import { useEffect, useMemo, type RefObject } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WebView } from 'react-native-webview';
 import { PLUGS } from './plugs';
 
@@ -41,14 +41,16 @@ export const fromFile = (url: string | undefined) => url === 'null' || (!!url &&
 const docOf = (u: string) => u.replace(/[?#].*$/, '');
 const docs = new WeakMap<Page, string>();                // the document each WebView shows: start() only for a new one
 
-/* the plugs, for one WebView; view: its key, a new one (its process was gone) is a new page, the old one is gone */
-export function usePlugs(kind: Page['kind'], web: RefObject<WebView<object> | null>, view = 0, url?: string) {
+/* the plugs, for one WebView; view: its key, a new one (its process was gone) is a new page, the old one is gone;
+   under: something of the app is above the page (a banner): the top of the screen is not its own */
+export function usePlugs(kind: Page['kind'], web: RefObject<WebView<object> | null>, view = 0, url?: string, under = false) {
   const origin = url ? originOf(url) : undefined;
   const page = useMemo<Page>(() => ({ kind, view, origin, inject: js => web.current?.injectJavaScript(`${js}\ntrue;`) }), [kind, web, view, origin]);
-  const { left, right } = useSafeAreaInsets();
+  const { left, top, right, bottom } = useSafeAreaInsets(), { width, height } = useSafeAreaFrame();
   // Some Android WebViews do not expose the cutout through CSS safe-area-inset-right.
-  // Refresh after a page load and when the user turns the phone the other way round.
-  const inset = `document.documentElement?.style.setProperty('--px-safe-left','${Math.ceil(left)}px');` + `document.documentElement?.style.setProperty('--px-safe-right','${Math.ceil(right)}px');`;
+  // Refresh after a page load and when the user turns the phone. The « Cartes » page counts in shares of the screen (cadre.js).
+  const inset = `document.documentElement?.style.setProperty('--px-safe-left','${Math.ceil(left)}px');` + `document.documentElement?.style.setProperty('--px-safe-right','${Math.ceil(right)}px');`
+    + `window.Cadre?.bords?.(${JSON.stringify({ left, top: under ? 0 : top, right, bottom, width, height })});`;
   useEffect(() => { page.inject(inset); }, [page, inset]);
   useEffect(() => () => { for (const p of PLUGS) { try { p.gone?.(page); } catch { /* one plug failing leaves the others */ } } }, [page]);
   return useMemo(() => {

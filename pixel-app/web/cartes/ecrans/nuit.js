@@ -119,7 +119,7 @@
 #nuit .alarme :is(.moins,.plus){width:76px}#nuit .alarme .sonne{width:196px}
 #nuit.sans .sonne b{opacity:.45}
 /* presque noir : il reste l'heure, le réveil, et lui */
-#nuit .noirceur{position:absolute;inset:0;z-index:320;background:#000;opacity:0;pointer-events:none;transition:opacity 1.1s}
+#nuit .noirceur{position:absolute;inset:var(--partout);z-index:320;background:#000;opacity:0;pointer-events:none;transition:opacity 1.1s}
 #nuit[data-vue=dort] .noirceur{opacity:.45}
 #nuit[data-vue=dort] :is(.moins,.plus,.retour){opacity:0;pointer-events:none}
 #nuit[data-vue=dort] .sonne{background:none;pointer-events:none;box-shadow:none}
@@ -216,7 +216,7 @@ window.Ecrans.reveil = T => {
     html: '<div class="aube"></div><button class="grandface" aria-label="Taper dans la main de Pixel"></button><div class="heure2"></div><button class="touche encore">Encore 5 min</button>',
     css: `
 /* le jour se lève : la nuit s'efface de l'écran */
-#reveil .aube{position:absolute;inset:0;background:var(--nuit);opacity:0;pointer-events:none;animation:reveil-aube 2.6s cubic-bezier(.3,0,.5,1) backwards}
+#reveil .aube{position:absolute;inset:var(--partout);background:var(--nuit);opacity:0;pointer-events:none;animation:reveil-aube 2.6s cubic-bezier(.3,0,.5,1) backwards}
 @keyframes reveil-aube{from{opacity:1}}
 #reveil .retour{display:none}
 #reveil .grandface{left:8px;top:-34px;width:420px;height:525px}

@@ -2,7 +2,7 @@
    Android calendar never receive them. A photo lives only for the current import. */
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import PixelNative from '../modules/pixel-native';
 import { CALENDAR_KEY as CALENDAR, DIARY_KEY as KEY, saved } from './appData';
 import { decodeDiary, type Homework, MAX_HOMEWORK, mergeHomework } from './homework';
@@ -15,7 +15,7 @@ import { ClaudeKey } from './ClaudeKey';
 import { LessonEditor } from './LessonEditor';
 import { ParentGate } from './ParentGate';
 import { ScreenHeader } from './ScreenHeader';
-import { C, control, panel, pixelText, primary } from './theme';
+import { C, control, NARROW, panel, pixelText, primary } from './theme';
 import { decodeCalendar, defaultCalendar, holidayFor, type SchoolCalendar, weekFor } from './schoolCalendar';
 import { SchoolSettings } from './SchoolSettings';
 import { compare, conflicts, dateOf, DAYS, isoDay, type Lesson, lessonsOn,
@@ -60,12 +60,14 @@ function LessonRow({ lesson, edit, review = false, warning = false }: {
   lesson: Lesson; edit(): void; review?: boolean; warning?: boolean;
 }) {
   const when = lesson.date ? shortDate(lesson.date) + '/' + lesson.date.slice(2, 4) : DAYS[lesson.day - 1] + (lesson.week ? ' · ' + lesson.week : '');
+  const stack = useWindowDimensions().width < NARROW;      // the subject on its own line
+  const hour = <Text style={s.hour}>{lesson.start}{lesson.end ? ' – ' + lesson.end : ''}</Text>;
+  const subject = <Text style={[s.subject, stack && s.whole, warning && s.gold]}>{lesson.subject}</Text>;
+  const repeat = <Text style={s.muted}>{review ? when : lesson.date ? 'Ce jour' : lesson.week ? 'Semaine ' + lesson.week : 'Chaque semaine'}</Text>;
   return (
     <Pressable onPress={edit} accessibilityRole="button" accessibilityHint="Modifier le cours"
       style={({ pressed }) => [s.lesson, warning && s.alert, pressed && s.dim]}>
-      <Text style={s.hour}>{lesson.start}{lesson.end ? ' – ' + lesson.end : ''}</Text>
-      <Text style={[s.subject, warning && s.gold]}>{lesson.subject}</Text>
-      <Text style={s.muted}>{review ? when : lesson.date ? 'Ce jour' : lesson.week ? 'Semaine ' + lesson.week : 'Chaque semaine'}</Text>
+      {stack ? <View style={s.grow}>{subject}<View style={s.under}>{hour}{repeat}</View></View> : <>{hour}{subject}{repeat}</>}
       <Text style={s.arrow}>›</Text>
     </Pressable>
   );
@@ -73,6 +75,7 @@ function LessonRow({ lesson, edit, review = false, warning = false }: {
 
 function Week({ selected, select, today, calendar }: { calendar: SchoolCalendar; selected: string; select(value: string): void; today: string }) {
   const monday = shift(selected, 1 - weekday(dateOf(selected)));
+  const short = useWindowDimensions().width < NARROW;      // 22, not 22/12: the whole date is written below
   return (
     <View style={s.week}>
       <Button label="‹" description="Semaine précédente" press={() => select(shift(selected, -7))} />
@@ -83,7 +86,7 @@ function Week({ selected, select, today, calendar }: { calendar: SchoolCalendar;
             accessibilityLabel={day + ' ' + shortDate(date) + (holiday ? ' · ' + holiday.label : '')}
             style={({ pressed }) => [s.day, date === today && s.today, active && s.accent, pressed && s.dim]}>
             <Text style={[s.date, !!holiday && s.gold, active && s.dark]}>{day.slice(0, 3)}</Text>
-            <Text style={[s.date, active && s.dark]}>{shortDate(date)}</Text>
+            <Text style={[s.date, active && s.dark]}>{short ? date.slice(8) : shortDate(date)}</Text>
           </Pressable>
         );
       })}
@@ -94,6 +97,7 @@ function Week({ selected, select, today, calendar }: { calendar: SchoolCalendar;
 
 type Props = { initial: boolean; homeworkOnly?: boolean; onClose(): void; onMaths?: () => void };
 export function Agenda({ initial, homeworkOnly, onClose, onMaths }: Props) {
+  const stack = useWindowDimensions().width < NARROW;
   const [work, setWork] = useState<Homework[]>([]);
   const [draftWork, setDraftWork] = useState<Homework[]>([]);
   const [editingWork, setEditingWork] = useState<Homework>();
@@ -321,8 +325,8 @@ export function Agenda({ initial, homeworkOnly, onClose, onMaths }: Props) {
     };
     return (
       <View style={s.fill}>
-        <View style={s.toolbar}>
-          <View style={s.fill}><ScreenHeader title="Vérifie la lecture" onBack={back} /></View>
+        <View style={[s.toolbar, stack && s.wrap]}>
+          <View style={stack ? s.line1 : s.fill}><ScreenHeader title="Vérifie la lecture" onBack={back} /></View>
           <Button label={`Enregistrer (${count})`} accent disabled={!count || incomplete || needCycle || conflict >= 0} press={commit} />
         </View>
         <ScrollView contentContainerStyle={s.list}>
@@ -358,14 +362,14 @@ export function Agenda({ initial, homeworkOnly, onClose, onMaths }: Props) {
   }
   const empty = homeworkOnly ? !work.length : !lessons.length && !work.length && !configured;
   if (step === 'source' || empty) return (
-    <ScrollView style={s.fill} contentContainerStyle={s.intro}>
-      <View style={s.introText}>
+    <ScrollView style={s.fill} contentContainerStyle={[s.intro, stack && s.introStack]}>
+      <View style={[s.introText, stack && s.stacked]}>
         <Image source={homeworkOnly ? require('../assets/menu/book.png') : require('../assets/menu/calendar.png')} accessible={false} style={s.icon} resizeMode="contain" />
         <Text style={s.heading} accessibilityRole="header">{homeworkOnly ? 'Mes devoirs' : 'Ton agenda'}</Text>
         <Text style={s.muted}>{homeworkOnly ? 'Montre la page de tes devoirs avec les dates.' : 'Choisis une photo de ton emploi du temps ou de tes devoirs.'} Masque les noms et les visages.</Text>
         {!homeworkOnly && step === 'board' ? <Button label="Semaines et vacances" press={openSettings} /> : null}
       </View>
-      <View style={s.choices}>
+      <View style={[s.choices, stack && s.stacked]}>
         <Button label="Choisir une photo" press={pick} accent />
         <Button label="Prendre une photo" press={camera} />
         {step !== 'source' ? <View style={s.actions}>
@@ -380,8 +384,8 @@ export function Agenda({ initial, homeworkOnly, onClose, onMaths }: Props) {
     const due = work.filter(h => !h.done), finished = work.filter(h => h.done);
     return (
       <View style={s.fill}>
-        <View style={s.toolbar}>
-          <View style={s.fill}><ScreenHeader title="Mes devoirs" onBack={back} /></View>
+        <View style={[s.toolbar, stack && s.wrap]}>
+          <View style={stack ? s.line1 : s.fill}><ScreenHeader title="Mes devoirs" onBack={back} /></View>
           {onMaths ? <Button label="Maths" press={onMaths} /> : null}
           <Button label="+ Devoir" press={addWork} />
           <Button label="Photo" press={() => setStep('source')} accent />
@@ -402,8 +406,8 @@ export function Agenda({ initial, homeworkOnly, onClose, onMaths }: Props) {
   const visible = lessonsOn(lessons, date, week, !!holiday);
   return (
     <View style={s.fill}>
-      <View style={s.toolbar}>
-        <View style={s.fill}><ScreenHeader title="Mon agenda" onBack={back} /></View>
+      <View style={[s.toolbar, stack && s.wrap]}>
+        <View style={stack ? s.line1 : s.fill}><ScreenHeader title="Mon agenda" onBack={back} /></View>
         <Button label="+ Devoir" press={addWork} /><Button label="+ Cours" press={add} />
         <Button label="Photo" description="Mettre à jour par photo" press={() => setStep('source')} accent />
       </View>
@@ -432,6 +436,8 @@ export function Agenda({ initial, homeworkOnly, onClose, onMaths }: Props) {
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: C.desk },
   center: { flexGrow: 1, backgroundColor: C.desk, justifyContent: 'center', alignItems: 'center', gap: 16, padding: 18 },
+  introStack: { flexDirection: 'column', justifyContent: 'center' },
+  stacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%' },
   intro: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 20, padding: 16,
     width: '100%', maxWidth: 920, alignSelf: 'center' },
   introText: { flex: 1, gap: 9 },
@@ -449,12 +455,16 @@ const s = StyleSheet.create({
   dark: { color: C.desk },
   dim: { opacity: 0.55 },
   toolbar: { flexDirection: 'row', gap: 6, paddingRight: 12, alignItems: 'center' },
+  wrap: { flexWrap: 'wrap', justifyContent: 'flex-end' },
+  line1: { width: '100%' },
   week: { flexDirection: 'row', gap: 5, paddingVertical: 5, paddingHorizontal: 12 },
   day: { ...control, flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center' },
   today: { borderColor: C.green },
   date: { ...pixelText, color: C.plastic, fontSize: 18, lineHeight: 20 },
   list: { paddingHorizontal: 12, paddingVertical: 8, gap: 7, width: '100%', maxWidth: 1000, alignSelf: 'center' },
   grow: { flex: 1 },
+  whole: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+  under: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   weekLabel: { ...pixelText, color: C.green, fontSize: 20 },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 7, minHeight: 32 },
   lesson: { ...panel, minHeight: 54, flexDirection: 'row', gap: 12, paddingHorizontal: 12,

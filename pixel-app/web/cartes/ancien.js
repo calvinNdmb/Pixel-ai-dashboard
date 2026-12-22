@@ -62,9 +62,9 @@
     boite = document.createElement('div'); boite.id = 'ancien';
     boite.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#000';
     const f = cadre = document.createElement('iframe'); f.title = 'Pixel'; f.allow = 'autoplay; camera; microphone; fullscreen; clipboard-write';
-    f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
+    f.style.cssText = 'position:absolute;left:var(--sg,0px);top:var(--sh,0px);width:calc(100% - var(--sg,0px) - var(--sd,0px));height:calc(100% - var(--sh,0px) - var(--sb,0px));border:0';      // pas sous la caméra (cadre.js)
     const x = document.createElement('button'); x.type = 'button'; x.className = 'ancien-croix'; x.setAttribute('aria-label', 'Fermer'); x.textContent = '✕';
-    x.style.cssText = 'position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:60px;height:60px;border:2px solid #fff8;border-radius:50%;background:#000a;color:#fff;font:700 28px/1 sans-serif;padding:0;cursor:pointer';
+    x.style.cssText = 'position:absolute;right:max(10px,var(--sd,0px));top:max(10px,var(--sh,0px));width:60px;height:60px;border:2px solid #fff8;border-radius:50%;background:#000a;color:#fff;font:700 28px/1 sans-serif;padding:0;cursor:pointer';
     x.onclick = fermer;
     f.src = adresse(); boite.append(f, x); document.body.append(boite); window.Ancien.change?.();
     const tot = setInterval(() => museler(f, panneau), 2); f.addEventListener('load', () => { museler(f, panneau); clearInterval(tot); }); setTimeout(() => clearInterval(tot), 15000);

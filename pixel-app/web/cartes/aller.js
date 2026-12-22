@@ -9,7 +9,7 @@ function aller(ecran) {
   cartes.forEach(c => c.style.visibility = ''); clearTimeout(mimer); bus.classList.remove('vu'); bus.style.visibility = '';
   if (id === 'table') {
     etat = ecran === 'menu' ? 'menu' : 'accueil'; pos = utile(); placer();
-    if (etat === 'menu') { devant = -1; dessins(-1); animerDevant(300); } else visages.table.joue(premiere ? 'bonjour' : 'salut'); premiere = false;
+    devant = -1; dessins(-1); if (etat === 'menu') animerDevant(300); else visages.table.joue(premiere ? 'bonjour' : 'salut'); premiere = false;
     if (moment === 'lever' && etat === 'accueil' && !vuLever) { vuLever = true; apres(Kit.calme ? 0 : 900, () => montrerMatin(5000)); }      // il vient de le réveiller : la date, et par quoi on commence
     if (ecran === 'alerte' && C.bus) apres(Kit.calme ? 0 : 500, sonner);
   } else if (modules[id]) { actuel = modules[id]; actuel.entrer(); }
@@ -34,6 +34,7 @@ window.PixelSheet = { close() { reculer(); feuille = null; feuilleOuverte(ouvert
 if (window.Ancien) window.Ancien.change = () => feuilleOuverte(ouverte());
 const PANNEAUX = { exos: 'exo', jeux: 'jeux', reveil: 'nuit', minuteur: 'minuteur' }, ANCIENS = ['caractere', 'habitudes', 'photo', 'souvenirs', 'album', 'amis'];
 window.PixelPanel = id => { if (PANNEAUX[id]) { vols++; enVol = false; $$('.vol').forEach(v => v.remove()); Kit.aller(PANNEAUX[id]); return true; } return !!window.Ancien?.ouvrir?.(id); };
+if (window.Cadre) Pont.app({ plein: true });      // la page va jusqu'aux bords de l'écran, sous la caméra (cadre.js) : l'appli ne la rétrécit pas (pixel-mobile, src/plein.ts)
 Pont.app({ panels: [...Object.keys(PANNEAUX).filter(id => id !== 'reveil' || reveil.possible), ...(Pont.ici === 'local' ? [] : ANCIENS)] });
 window.PixelApp = { agenda(d) { if (d && typeof d === 'object') { agendaRecu = JSON.stringify(d); envoyerAgenda(); } } };
 let agendaRecu = '', agendaEnvoye = ''; const envoyerAgenda = () => { if (agendaRecu && agendaRecu !== agendaEnvoye && Pont.agir('cartes.agenda', JSON.parse(agendaRecu))) agendaEnvoye = agendaRecu; };

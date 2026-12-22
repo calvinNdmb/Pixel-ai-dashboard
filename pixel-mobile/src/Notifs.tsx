@@ -3,11 +3,11 @@
    app closed. No Pi: they stay on the phone, and only the phone's own Pixel sees them, while the app is open (plugs.ts).
    Linking a Pi switches them off: sending them out to him is a choice of its own (PixelNativeModule setPixel). */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppState, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { notifications as PixelNative, type NotifSettings, type PhoneApp } from '../modules/pixel-native';
 import { LAYER, useBack } from './back';
 import { ScreenHeader } from './ScreenHeader';
-import { C, control, inputFrame, panel, pixelText, primary } from './theme';
+import { C, control, inputFrame, NARROW, panel, pixelText, primary } from './theme';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -20,6 +20,7 @@ export function Notifs({ linked, onClose, onLocalTest }: Props) {
   const [short, setShort] = useState(false);
   const [focused, setFocused] = useState(false);
   const typing = short && focused;
+  const stack = useWindowDimensions().width < NARROW;
   const [test, setTest] = useState<{ busy?: boolean; ok?: boolean; message?: string }>({});
   const refresh = useCallback(() => { PixelNative?.getNotif().then(setSt, () => {}); }, []);
   useEffect(() => {
@@ -67,7 +68,7 @@ export function Notifs({ linked, onClose, onLocalTest }: Props) {
   return (
     <View style={s.fill} onLayout={e => setShort(e.nativeEvent.layout.height < 210)}>
       {!typing ? <ScreenHeader title="Notifications" onBack={onClose} /> : null}
-      <View style={[s.columns, typing && s.tight]}>
+      <View style={[s.columns, stack && s.stack, typing && s.tight]}>
         {!typing ? (
           <ScrollView style={s.settings} contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
             <Line label={linked ? 'Envoyer au Pi' : 'Afficher sur Pixel'} value={!!st?.on} onChange={setOn}
@@ -143,6 +144,7 @@ const s = StyleSheet.create({
   grow: { flex: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   columns: { flex: 1, flexDirection: 'row', gap: 12, paddingHorizontal: 14, paddingVertical: 8, maxWidth: 960, width: '100%', alignSelf: 'center' },
+  stack: { flexDirection: 'column' },
   settings: { flex: 1.1 },
   list: { gap: 9, paddingBottom: 8 },
   line: { ...control, padding: 10, gap: 4 },

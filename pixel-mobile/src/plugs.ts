@@ -1,5 +1,6 @@
 /* The app's native features for Pixel's pages, each written once for both (webBridge.ts says how a plug works):
    - keepAwake: in Pixel mode (his face alone, or the Pixel de poche while he is awake) the phone's screen stays on;
+   - pleinPlug (plein.ts): a page of the Pi that draws up to the edges of the screen;
    - pochePlug (poche.ts): Pixel de poche held sideways, full screen, with the phone's accelerometer and battery;
    - phoneNotifs: no Pi linked, the phone's notifications (only if switched on, only the apps ticked) make the phone's own
      Pixel react while the app is open; nothing leaves the phone (with a Pi linked, the native listener sends them to him);
@@ -22,6 +23,7 @@ import { photoPlug } from './photoPlug';
 import { cartesPlug } from './cartesPlug';
 import { landscapeBoot, landscapeReady } from './landscape';
 import { getNextAlarm } from './Reveil';
+import { pleinPlug } from './plein';
 import { pochePlug } from './poche';
 import type { Page, Plug } from './webBridge';
 
@@ -212,4 +214,4 @@ const companion: Plug = {
   gone: stopClock,
 };
 
-export const PLUGS: Plug[] = [companion, keepAwake, pochePlug, phoneNotifs, piSeed, panels, visitPlug, sheets, cameraPlug, photoPlug, quizPlug, cartesPlug];
+export const PLUGS: Plug[] = [companion, pleinPlug, keepAwake, pochePlug, phoneNotifs, piSeed, panels, visitPlug, sheets, cameraPlug, photoPlug, quizPlug, cartesPlug];

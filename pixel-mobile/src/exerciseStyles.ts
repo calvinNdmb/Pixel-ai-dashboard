@@ -161,6 +161,17 @@ body.landscape #exos button:active{transform:translateY(2px)}
   body.landscape #exos .ex-seg{gap:4px}
   body.landscape #exos .ex-seg button{padding-inline:4px;min-width:36px}
 }
+/* The phone held upright: one column. The photo above, the typed sum below; at Maths, the two big buttons, then the rest. */
+@media(orientation:portrait) and (max-width:670px){
+  body.landscape #exos.ex-app #exCours:has(.ex-source){grid-template-columns:minmax(0,1fr);align-content:start;min-height:0}
+  body.landscape #exos:has(#exBody:not([hidden]) .ex-home){grid-template-columns:minmax(0,1fr);grid-template-rows:var(--head) auto auto auto}
+  body.landscape #exos .ex-home{grid-area:2/1}
+  body.landscape #exos .ex-themes{grid-area:3/1}
+  body.landscape #exos #exMore{grid-area:4/1}
+  body.landscape #exos #exBody:has(.ex-question){grid-template-columns:minmax(0,1fr);align-content:center;row-gap:18px}
+  body.landscape #exos .ex-home button{min-height:72px;font-size:var(--key)}
+  body.landscape #exos .ex-choices button{min-height:72px}
+}
 body.landscape #exos .ex-operators{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 body.landscape #exos .ex-operators button{font:30px/1 monospace;padding:0;color:var(--blue)}
 body.landscape #exos .ex-model:has(.ex-operators) #exExpression:placeholder-shown{min-height:clamp(50px,15vh,70px)}

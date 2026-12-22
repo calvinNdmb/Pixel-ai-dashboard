@@ -1,5 +1,11 @@
 # Pixel pour Android
 
+## Android 1.6.1
+
+L’interface s’adapte à l’écran de ton téléphone : rien n’est coupé en bas, et la couleur va jusqu’aux bords, sous la caméra aussi. L’appli suit le téléphone, debout ou couché, même quand la rotation d’Android est bloquée. Les menus et les écrans de l’appli tiennent debout eux aussi. **Appuie longtemps sur Pixel** pour le passer en 2D, et encore une fois pour revenir en 3D : le téléphone s’en souvient.
+
+Avec un Pi relié, mets aussi le Pi à jour : c’est lui qui envoie sa page.
+
 ## Android 1.6.0
 
 Pixel a une nouvelle interface, « Cartes », sur le Pi comme sur le téléphone, et le menu de l’appli prend ses couleurs. La page reçoit de l’appli ton trajet de bus et ton agenda (cours, devoirs, semaine A/B/C, vacances) : elle seule, et avec un Pi relié elle les garde sur ton Pi. Un devoir coché sur la page l’est aussi dans ton agenda. Sans Pi, **Photographier un exercice**, son caractère, ses habitudes, ses souvenirs et l’album s’ouvrent sur la page d’avant, et la nouvelle revient quand tu fermes. **Menu → Mon Pixel → L’ancien Pixel** montre toute l’interface d’avant ; **Le nouveau Pixel** y revient, et l’appli rouvre toujours sur la nouvelle.
@@ -43,7 +49,7 @@ Avec **Ajouter les horaires du matin**, saisis les départs habituels séparés 
 
 ### Le menu
 
-Pixel démarre en plein écran horizontal et reste en paysage dans les menus et les exercices. Le menu principal reprend le style rétro de Pixel avec la police VT323 et ses icônes en pixels. Le décor de Pixel s’étend jusqu’aux bords de l’écran, y compris avec un ancien Pi associé. Le visage et l’horloge gardent leurs proportions. **Menu** apparaît en haut à droite du visage, à l’écart de l’encoche. L’heure et le prochain réveil restent en bas. Le bouton Retour d’Android ouvre le menu depuis le visage. Dans le menu, il revient au niveau précédent ou referme le menu.
+Pixel démarre en plein écran et suit le téléphone, debout ou couché, dans les menus et les exercices aussi. Le menu principal reprend le style rétro de Pixel avec la police VT323 et ses icônes en pixels. Le décor de Pixel s’étend jusqu’aux bords de l’écran, y compris avec un ancien Pi associé. Le visage et l’horloge gardent leurs proportions. **Menu** apparaît en haut à droite du visage, à l’écart de l’encoche. L’heure et le prochain réveil restent en bas. Le bouton Retour d’Android ouvre le menu depuis le visage. Dans le menu, il revient au niveau précédent ou referme le menu.
 
 Pour photographier un exercice, ouvre **Menu → Photographier un exercice → Prendre en photo**. Tu peux aussi choisir une photo de la galerie ou taper le calcul. La première fois, Android peut demander l’autorisation d’utiliser l’appareil photo. Les applications externes, dont la caméra, contrôlent leur propre orientation.
 
@@ -160,7 +166,7 @@ Utilise **Menu** en haut à droite pour la photo, les quatre rubriques et l’es
 
 ## Pixel de poche
 
-Le visage s’affiche en paysage sur les deux versions de Pixel. Le téléphone lui transmet les mouvements et le niveau de la batterie. Ferme un panneau pour retrouver le visage. Tu peux ouvrir les exercices sans tourner le téléphone.
+Le visage s’affiche debout ou couché. Le téléphone lui transmet les mouvements et le niveau de la batterie. Ferme un panneau pour retrouver le visage. Tu peux ouvrir les exercices sans tourner le téléphone.
 
 ## Partager sur Pixel
 
@@ -303,8 +309,9 @@ Côté Pixel (dossier `pixel-app`) : `node tests/test_local.js` pour le Pixel du
 | `src/Notifs.tsx` | L'écran des notifications du téléphone. |
 | `src/webBridge.ts` | Ce que les deux vues web partagent : leurs réglages, les messages de la page, les fonctions natives branchées. |
 | `src/plugs.ts` | Les fonctions natives des deux pages : l'écran allumé, Pixel de poche, les notifications pour le Pixel du téléphone, l'image du Pi, ses panneaux (Caractère, Nourrir, Exos) pour le menu. |
-| `src/landscape.ts` | Le bouton Menu et la navigation en paysage sur la page locale et celle du Pi. Pour tester, lance `node tests/landscape.web.cjs` avec Chromium et Playwright. |
-| `src/poche.ts` | Pixel de poche : l'écran en paysage, l'accéléromètre et la batterie pour la page, le plein écran. |
+| `src/landscape.ts` | Le bouton Menu et la navigation de l’ancienne page, sur le téléphone et sur un Pi pas encore mis à jour. Pour tester, lance `node tests/landscape.web.cjs` avec Chromium et Playwright. |
+| `src/plein.ts` | La page qui va jusqu'aux bords de l'écran : l'appli lui dit ce que prennent la caméra et les coins (`Cadre.bords`, `src/webBridge.ts`). |
+| `src/poche.ts` | Pixel de poche : l'accéléromètre et la batterie pour la page, le plein écran. |
 | `src/back.ts` | Le bouton retour : ce qui est au-dessus le prend. |
 | `src/localStore.ts` | Ce que l'appli garde pour le Pixel du téléphone. |
 | `src/theme.ts` | Les couleurs de Pixel. |

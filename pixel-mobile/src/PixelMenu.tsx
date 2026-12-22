@@ -7,7 +7,7 @@ import { LAYER, useBack } from './back';
 import { ParentGate } from './ParentGate';
 import type { PanelId } from './plugs';
 import { ScreenHeader } from './ScreenHeader';
-import { C, CRT, control as button, pixelText } from './theme';
+import { C, CRT, control as button, NARROW, pixelText } from './theme';
 
 type Props = {
   initial?: 'home' | 'day';
@@ -41,6 +41,8 @@ export function PixelMenu({ initial = 'home', ancien, onAncien, where, host, pan
   // The cutout and rounded corners can leave less room than the whole display.
   const [available, setAvailable] = useState<{ width: number; height: number }>();
   const { width, height } = available ?? screen;
+  // Held upright: the photo above, then two by two, each icon over its name.
+  const tall = width < NARROW && height > width;
   const compact = width < 720 || height < 352 || screen.fontScale > 1.1;
   const medium = !compact && (width < 838 || screen.fontScale > 1);
   const back = () => setSection(section === 'alarms' ? 'day' : section === 'forget' || section === 'change' ? 'parents' : 'home');
@@ -82,8 +84,8 @@ export function PixelMenu({ initial = 'home', ancien, onAncien, where, host, pan
     const run = typeof action === 'string' ? go(() => onPanel(action)) : action;
     return (
       <Pressable onPress={run} accessibilityRole="button"
-        style={({ pressed }) => [s.card, compact && s.cardSmall, { backgroundColor: color }, pressed && s.pressed]}>
-        <View style={[s.bubble, compact && s.bubbleSmall]}>
+        style={({ pressed }) => [s.card, compact && s.cardSmall, tall && s.half, { backgroundColor: color }, pressed && s.pressed]}>
+        <View style={[s.bubble, compact && !tall && s.bubbleSmall]}>
           <Image source={icons[icon]} accessible={false} resizeMode="contain" style={compact ? s.icon : s.bigIcon} />
         </View>
         <View style={s.cardCaption}>
@@ -97,19 +99,19 @@ export function PixelMenu({ initial = 'home', ancien, onAncien, where, host, pan
     : 'Cette activité n’est pas encore disponible. Réessaie dans un instant.'}</Text>;
   const tile = (icon: Icon, label: string, hint: string, color: string, onPress: () => void) => (
     <Pressable onPress={onPress} accessibilityRole="button"
-      style={({ pressed }) => [s.tile, medium && s.tileMedium, compact && s.tileSmall, { backgroundColor: color }, pressed && s.pressed]}>
-      <View style={[s.bubble, compact && s.bubbleSmall]}>
-        <Image source={icons[icon]} accessible={false} resizeMode="contain" style={compact ? s.iconSmall : medium ? s.iconMedium : s.icon} />
+      style={({ pressed }) => [s.tile, medium && s.tileMedium, compact && s.tileSmall, tall && s.tileTall, { backgroundColor: color }, pressed && s.pressed]}>
+      <View style={[s.bubble, compact && !tall && s.bubbleSmall]}>
+        <Image source={icons[icon]} accessible={false} resizeMode="contain" style={tall ? s.icon : compact ? s.iconSmall : medium ? s.iconMedium : s.icon} />
       </View>
-      <View style={s.caption}>
-        <Text style={[s.name, medium && s.mediumName, compact && s.smallName]}>{label}</Text>
+      <View style={tall ? null : s.caption}>
+        <Text style={[s.name, medium && s.mediumName, compact && s.smallName, tall && s.tallName]}>{label}</Text>
         {!compact && hint ? <Text style={[s.hint, medium && s.mediumHint]}>{hint}</Text> : null}
       </View>
     </Pressable>
   );
   return (
     <View style={s.gate} accessibilityViewIsModal>
-      <View style={s.sheet} onLayout={({ nativeEvent: { layout } }) => {
+      <View style={[s.sheet, tall && s.sheetTall]} onLayout={({ nativeEvent: { layout } }) => {
         setAvailable({ width: layout.width, height: layout.height });
       }}>
         {section === 'home' ? (
@@ -122,15 +124,15 @@ export function PixelMenu({ initial = 'home', ancien, onAncien, where, host, pan
         ) : <ScreenHeader onBack={back} title={TITLES[section]} />}
         <ScrollView key={section} contentContainerStyle={[s.list, compact && s.listSmall]} bounces={false}>
           {section === 'home' ? <>
-            <View style={[s.main, compact && s.mainSmall]}>
+            <View style={[s.main, compact && s.mainSmall, tall && s.mainTall]}>
               {has('photo') ? (
-                <Pressable style={({ pressed }) => [s.photo, compact && s.photoSmall, pressed && s.dim]}
+                <Pressable style={({ pressed }) => [s.photo, compact && s.photoSmall, tall && s.photoTall, pressed && s.dim]}
                   onPress={go(() => onPanel('photo'))} accessibilityRole="button">
-                  <Image source={icons.camera} accessible={false} resizeMode="contain" style={compact ? s.cameraSmall : s.camera} />
-                  <Text style={[s.photoText, compact && s.photoTextSmall]}>Photographier un exercice</Text>
+                  <Image source={icons.camera} accessible={false} resizeMode="contain" style={compact && !tall ? s.cameraSmall : s.camera} />
+                  <Text style={[s.photoText, compact && !tall && s.photoTextSmall]}>Photographier un exercice</Text>
                 </Pressable>
               ) : null}
-              <View style={[s.activities, compact && s.tight]}>
+              <View style={[s.activities, compact && s.tight, tall && s.two]}>
                 <View style={[s.row, compact && s.tight]}>
                   {tile('book', 'Mes devoirs', 'À faire et maths', C.blue, go(onHomework))}
                   {tile('game', 'Mes jeux', 'Jouer avec Pixel', C.violet,
@@ -156,27 +158,27 @@ export function PixelMenu({ initial = 'home', ancien, onAncien, where, host, pan
             </View>
           </> : null}
           {section === 'pixel' ? <>
-            <View style={s.cards}>
+            <View style={[s.cards, tall && s.wrap]}>
               {card('caractere', 'Son caractère', 'pixel', C.green)}
               {card('souvenirs', 'Ses souvenirs', 'heart', C.rose)}
               {card('album', 'L’album photo', 'album', C.blue)}
               {card('habitudes', 'Ses habitudes', 'timer', C.violet)}
               {!has('caractere') && !has('souvenirs') && !has('album') && !has('habitudes') && !host ? unavailable : null}
             </View>
-            {host || onAncien ? <View style={s.switches}>
+            {host || onAncien ? <View style={[s.switches, tall && s.lines]}>
               {onAncien ? <Item label={ancien ? 'Le nouveau Pixel' : 'L’ancien Pixel'} onPress={go(onAncien)} /> : null}
               {host && where !== 'pi' ? <Item label={where === 'fallback' ? 'Réessayer sur le Pi' : 'Passer au Pi'} onPress={go(onPi)} /> : null}
               {host && where !== 'phone' ? <Item label={where === 'fallback' ? 'Rester sur ce téléphone' : 'Passer au téléphone'} onPress={go(onPhone)} /> : null}
             </View> : null}
           </> : null}
-          {section === 'day' ? <View style={s.cards}>
+          {section === 'day' ? <View style={[s.cards, tall && s.wrap]}>
             {card(go(onAgenda), 'Mon agenda', 'calendar', C.blue)}
             {card(go(onBus), 'Mon bus', 'bus', C.green)}
             {has('reveil') ? card(() => setSection('alarms'), 'Réveils', 'alarm', C.amber)
               : card(go(onAlarm), 'Réveil du téléphone', 'alarm', C.amber)}
             {card('minuteur', 'Minuteur', 'timer', C.violet)}
           </View> : null}
-          {section === 'alarms' ? <View style={s.cards}>
+          {section === 'alarms' ? <View style={[s.cards, tall && s.wrap]}>
             {card(go(onAlarm), 'Réveil du téléphone', 'alarm', C.amber)}
             {card('reveil', 'Réveil du Pi', 'pixel', C.green)}
           </View> : null}
@@ -208,8 +210,9 @@ export function PixelMenu({ initial = 'home', ancien, onAncien, where, host, pan
 }
 
 function Item({ label, hint, onPress, warn }: { label: string; hint?: string; onPress(): void; warn?: boolean }) {
+  const alone = useWindowDimensions().width < NARROW;      // one to a line
   return (
-    <Pressable style={({ pressed }) => [s.item, pressed && s.pressed]} onPress={onPress} accessibilityRole="button">
+    <Pressable style={({ pressed }) => [s.item, alone && s.alone, pressed && s.pressed]} onPress={onPress} accessibilityRole="button">
       <View style={s.caption}>
         <Text style={[s.label, warn && s.warn]}>{label}</Text>
         {hint ? <Text style={s.note}>{hint}</Text> : null}
@@ -222,6 +225,16 @@ function Item({ label, hint, onPress, warn }: { label: string; hint?: string; on
 const s = StyleSheet.create({
   gate: { ...StyleSheet.absoluteFill, backgroundColor: C.desk },
   sheet: { flex: 1, width: '100%', maxHeight: 560, alignSelf: 'center', marginVertical: 'auto' },
+  sheetTall: { maxHeight: 820 },
+  mainTall: { flexDirection: 'column', gap: 10 },
+  photoTall: { width: '100%', flex: 1, minHeight: 170, gap: 14 },
+  two: { flex: 1.5, gap: 10 },
+  tileTall: { flexDirection: 'column', justifyContent: 'center', gap: 12, minHeight: 124 },
+  tallName: { fontSize: 27, textAlign: 'center' },
+  wrap: { flexWrap: 'wrap', alignContent: 'flex-start' },
+  half: { flexGrow: 1, flexShrink: 1, flexBasis: '45%', minHeight: 180, gap: 14 },
+  lines: { flexWrap: 'wrap' },
+  alone: { flexBasis: '100%' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, paddingHorizontal: 22, height: 64 },
   headerSmall: { height: 58, paddingHorizontal: 12, gap: 12 },
   title: { ...pixelText, fontSize: 41, color: C.plastic },

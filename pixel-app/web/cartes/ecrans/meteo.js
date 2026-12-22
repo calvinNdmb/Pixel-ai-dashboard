@@ -148,13 +148,13 @@
       + '<div class="rien"><p aria-live="polite"></p><form autocomplete="off"><input name="ville" maxlength="60" placeholder="Ta ville" aria-label="Ta ville"><button class="touche">OK</button></form></div>'
       + '<div class="moments">' + [0, 1, 2, 3].map(i => `<button class="touche moment" style="--i:${i}"><b></b><span class="image"></span><strong></strong></button>`).join('') + '</div>',
     css: `
-      #meteo .air{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}
+      #meteo .air{position:absolute;inset:var(--partout);pointer-events:none;opacity:0;transition:opacity .35s}
       #meteo .v-nuage{background:#4F638C;opacity:0}#meteo.c-nuage .v-nuage{opacity:.3}
       #meteo .v-pluie{background:#2E3F78}#meteo.c-pluie .v-pluie{opacity:.5}
       #meteo .v-nuit{background:var(--nuit)}#meteo.c-nuit .v-nuit{opacity:.9}
       #meteo .v-neige{background:#6A62C8}#meteo.c-neige .v-neige{opacity:.34}
       #meteo .v-orage{background:var(--nuit)}#meteo.c-orage .v-orage{opacity:.78}
-      #meteo .eclair{position:absolute;inset:0;background:var(--surnuit);opacity:0;pointer-events:none}
+      #meteo .eclair{position:absolute;inset:var(--partout);background:var(--surnuit);opacity:0;pointer-events:none}
       #meteo.c-orage:not(.calme) .eclair{animation:meteo-eclair 5s linear infinite}
       @keyframes meteo-eclair{0%,88%,100%{opacity:0}90%{opacity:.3}95%{opacity:0}}
       #meteo .g-orage{left:0;top:26px;color:#565C86}
@@ -183,7 +183,7 @@
       #meteo .nuitee{opacity:0;transition:opacity .35s}#meteo.c-nuit .nuitee{opacity:1}
       #meteo .nuitee i{position:absolute;width:8px;height:8px;background:#A98CC4}
 
-      #meteo .tombe{position:absolute;inset:0;pointer-events:none;display:none;overflow:hidden}
+      #meteo .tombe{position:absolute;inset:var(--partout);pointer-events:none;display:none;overflow:hidden}
       #meteo:is(.c-pluie,.c-orage) .gouttes,#meteo.c-neige .flocons{display:block;animation:fondu .3s}
       #meteo .tombe i{position:absolute;top:0;transform:translateY(var(--y));animation-iteration-count:infinite;animation-timing-function:linear}
       #meteo .gouttes i{width:6px;height:38px;border-radius:3px;background:#D3EBFF;opacity:.85;rotate:11deg;animation-name:meteo-goutte}
