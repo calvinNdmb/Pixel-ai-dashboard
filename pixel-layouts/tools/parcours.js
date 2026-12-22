@@ -14,6 +14,7 @@ const F = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, MIME = { '
     const glisser = async (dx, x = w / 2, y = h * .45) => { await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 6; i++) await p.mouse.move(x + dx * i / 6, y, { steps: 1 }); await p.mouse.up(); };
     const ici = () => p.evaluate(() => [...document.querySelectorAll('.ecran.on')].map(e => e.id).join('+'));
     const attendu = async e => { const v = await ici(); if (v !== e) console.log(`${f}: écran « ${v} » au lieu de « ${e} »`); };
+    await require('./theme.js').prendre(p);
     await p.goto(`http://127.0.0.1:${srv.address().port}/layouts/${id}.html`); await p.waitForFunction(() => window.Kit && Kit.pixel, null, { timeout: 15000 });
     await vue('bonjour', 1100); await tap('.visage'); await vue('touché', 1300); await tap('.bus'); await vue('bus', 700);
     await tap('.paquet'); await vue('vers le menu', 200); await vue('menu', 1300);

@@ -26,11 +26,11 @@
 #jeux .et-temps{position:absolute;left:200px;right:32px;top:46px;height:20px;border-radius:10px;background:var(--cf);overflow:hidden}
 #jeux .et-temps i{display:block;width:100%;height:100%;background:var(--encre);transform-origin:0 50%}
 #jeux .et-pixel{position:absolute;left:calc(50% - 86px);bottom:0;width:172px;height:215px;pointer-events:none}
-#jeux .et-etoile{position:absolute;left:0;top:0;width:${COTE}px;height:${COTE}px;display:flex;align-items:center;justify-content:center;color:var(--ivoire);visibility:hidden;pointer-events:none;z-index:2;will-change:transform}
+#jeux .et-etoile{position:absolute;left:0;top:0;width:${COTE}px;height:${COTE}px;display:flex;align-items:center;justify-content:center;color:var(--vif);visibility:hidden;pointer-events:none;z-index:2;will-change:transform}
 #jeux .et-etoile.trois{color:var(--encre)}
 #jeux .et-etoile.vue{visibility:visible}
 #jeux .et-etoile.vit{visibility:visible;pointer-events:auto}
-#jeux .et-carre{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px;background:var(--ivoire);opacity:0;pointer-events:none;z-index:3}
+#jeux .et-carre{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px;background:var(--vif);opacity:0;pointer-events:none;z-index:3}
 html[data-format=couche] #jeux .et-compte{top:66px;height:200px;font-size:200px}
 html[data-format=couche] #jeux .et-temps{left:184px;right:20px;top:34px}
 html[data-format=couche] #jeux .et-pixel{left:calc(50% - 72px);width:144px;height:180px}
@@ -51,7 +51,7 @@ html[data-format=debout] #jeux .et-pixel{left:196px;bottom:14px;width:190px;heig
         if (T.calme) return;
         for (let i = 0; i < 6; i++) {
           const c = carres[carre = (carre + 1) % carres.length], a = (i + .5) / 6 * Math.PI * 2, R = encre ? 100 : 72;
-          c.style.background = encre ? 'var(--encre)' : 'var(--ivoire)'; c.getAnimations().forEach(n => n.cancel());
+          c.style.background = encre ? 'var(--encre)' : 'var(--vif)'; c.getAnimations().forEach(n => n.cancel());
           c.animate([{ transform: `translate(${x}px,${y}px) scale(1.5)`, opacity: 1 }, { transform: `translate(${x + Math.cos(a) * R}px,${y + Math.sin(a) * R}px) scale(1)`, opacity: 1, offset: .6 }, { transform: `translate(${x + Math.cos(a) * R * 1.2}px,${y + Math.sin(a) * R + 24}px) scale(.2) rotate(120deg)`, opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.2,.7,.4,1)' });
         }
       };

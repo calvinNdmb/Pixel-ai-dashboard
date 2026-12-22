@@ -60,7 +60,7 @@
   }
   /* son ombre fonce avec la pièce : sur la nuit, une ombre orange ferait une tache */
   function ombrer(d) {
-    if (!v) return; const jour = [138, 52, 0], nuit = [12, 2, 20];
+    if (!v) return; const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), jour = n(T.ombre()), nuit = [12, 2, 20];
     v.o.ombre = '#' + jour.map((c, i) => Math.round(c + (nuit[i] - c) * d).toString(16).padStart(2, '0')).join('');
     v.o.force = 0.35 + 0.2 * d;
     const m = window.Kit.pixel?.shadow.material; if (m && T.section.classList.contains('on')) { m.color.set(v.o.ombre); m.userData.alpha = v.o.force; }
@@ -171,17 +171,17 @@
         <span class="sombre"></span><span class="niveau"></span><span class="haut"><span class="lampe on"></span><span class="lampe off"></span><b class="pc"></b></span><span class="piece">${l.nom}</span></button>`).join('')}
       <button class="touche tout"></button>`,
     css: `
-      #lumieres .nuit{position:absolute;inset:0;background:#2B1038;opacity:0;pointer-events:none;transition:opacity .5s}
+      #lumieres .nuit{position:absolute;inset:0;background:var(--nuit);opacity:0;pointer-events:none;transition:opacity .5s}
       #lumieres.direct .nuit{transition:none}
       #lumieres .ciel{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
       #lumieres .ciel.on{opacity:1;visibility:visible;transition:opacity 1.2s 1s}
-      #lumieres .ciel i{position:absolute;background:var(--ivoire);opacity:.6}
+      #lumieres .ciel i{position:absolute;background:var(--surnuit);opacity:.6}
       #lumieres .ciel.on.vit i{animation:lumieres-scintille 2.8s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.73s)}
       @keyframes lumieres-scintille{from{opacity:.2}to{opacity:.8}}
       /* éteinte : elle s'assombrit un peu avec la pièce ; allumée : ce qui reste à remplir est pâle */
-      #lumieres .sombre{position:absolute;inset:0;background:#2B1038;opacity:0;transition:opacity .5s}
+      #lumieres .sombre{position:absolute;inset:0;background:var(--nuit);opacity:0;transition:opacity .5s}
       #lumieres .allumee .sombre{visibility:hidden}
-      #lumieres .tuile.allumee{background:#FFD3AE}
+      #lumieres .tuile.allumee{background:color-mix(in srgb,var(--c) 36%,var(--ivoire))}
       #lumieres button:focus-visible{outline-color:var(--ivoire)}
       #lumieres .grandface:focus-visible{outline-offset:-24px;border-radius:40px}
       #lumieres .tuile{position:absolute;left:calc(392px + var(--x)*195px);top:calc(28px + var(--y)*184px);width:181px;height:170px;overflow:hidden;background:var(--cf);border-radius:26px;isolation:isolate}
@@ -212,7 +212,7 @@
     entrer() {
       doigts.clear(); T.section.classList.remove('direct'); T.section.classList.add('net');
       if (!v) {
-        v = T.pixel($('.grandface'), { ombre: '#8a3400' });
+        v = T.pixel($('.grandface'));
         $$('.tuile').forEach((b, i) => {
           $('.lampe.on', b).append(T.dessin(ALLUMEE, 72)); $('.lampe.off', b).append(T.dessin(ETEINTE, 72));
           b.onpointerdown = e => poser(b, i, e); b.onpointermove = e => tirer(b, i, e);
@@ -242,6 +242,7 @@
       $$('.tuile').forEach((b, i) => lacher(b, i)); $('.ciel').classList.remove('on');
     },
     format,
+    theme: peindre,
     info,
   };
 };

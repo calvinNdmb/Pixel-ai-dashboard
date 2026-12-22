@@ -15,6 +15,7 @@ const F = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, NOMS = { j
       const tap = async s => { for (const l of await p.locator(s).all()) { const q = await l.boundingBox(); if (q && q.width && await l.isVisible()) return p.mouse.click(q.x + q.width / 2, q.y + q.height / 2); } dire('introuvable ' + s); };
       const attendu = async (e, ou) => { for (let i = 0; i < 12; i++) { if (await ici() === e) return; await dors(250); } dire(`${ou} : écran « ${await ici()} » au lieu de « ${e} »`); };
       const tenue = () => p.evaluate(() => document.querySelector('.carte.tenue')?.getAttribute('aria-label'));
+      await require('./theme.js').prendre(p);
       await p.goto(`http://127.0.0.1:${srv.address().port}/layouts/cartes-3d.html`); await p.waitForFunction(() => window.Kit && Kit.pixel, null, { timeout: 20000 }); await dors(800);
       if (partie === '1') {
         await tap('.paquet'); await dors(1300);

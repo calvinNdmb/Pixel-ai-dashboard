@@ -15,7 +15,7 @@
     [1.75, '~sec', { x: 0, bow: 0.16, jolt: [0, -30] }, 'visage:joie', { d: { at: [14, 6, 5], vers: 'haut', palm: 'avant', doigts: 'ecartee', size: 1.5 }, g: { at: [12.6, -7, 2], vers: 'dehors', palm: 'arriere', doigts: 'poing', size: 1.1 } }],
     [2.5, null]] } });
   const J = {
-    pixel: (el, opt = {}) => T.pixel(el, { ombre: '#2f5a10', ...opt }),
+    pixel: (el, opt = {}) => T.pixel(el, opt),
     points(n) { $('.pips').innerHTML = '<i></i>'.repeat(n); },
     point(i, etat) { const p = $$('.pips i')[i]; if (p) p.className = etat; },
     fini({ titre = '', pieces = 0, gagne = true }) {

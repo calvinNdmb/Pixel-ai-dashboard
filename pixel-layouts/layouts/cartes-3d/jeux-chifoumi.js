@@ -79,7 +79,7 @@
 #jeux .ch-t.choisie.ecrasee{transform:translate(calc((1 - var(--i))*var(--dx) + var(--vx)),calc((1 - var(--i))*var(--dy) + var(--vy) + var(--h)*.5)) scale(1.65,.38)}
 #jeux .ch-t.partie{opacity:0;pointer-events:none;transform:scale(.6)}
 #jeux .ch-lui{position:absolute;left:290px;top:46px;translate:-50% 0;display:flex;gap:14px}
-#jeux .ch-lui i{width:20px;height:20px;border-radius:10px;background:var(--cl);transition:transform .45s var(--ressort),background-color .2s}
+#jeux .ch-lui i{width:20px;height:20px;border-radius:10px;background:var(--vif);transition:transform .45s var(--ressort),background-color .2s}
 #jeux .ch-lui i.gagne{background:var(--encre);transform:scale(1.25)}
 #jeux[data-jeu=chifoumi] .pips{right:90px}
 html[data-format=couche] #jeux .ch{--x:671px;--y:76px;--w:180px;--h:96px;--dy:110px}

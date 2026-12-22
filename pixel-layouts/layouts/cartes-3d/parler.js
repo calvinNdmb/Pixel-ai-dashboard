@@ -94,7 +94,7 @@
   /* « ? », « ! » et « h. » restent avec le mot d'avant, « à » avec le mot d'après */
   const enMots = s => s.split(' ').reduce((l, m) => (l.length && (/^([?!…]|h\.)$/.test(m) || /(^| )à$/.test(l[l.length - 1])) ? l[l.length - 1] += ' ' + m : l.push(m), l), []);
   function couper(mots, boiteL, boiteH, max) {
-    regle.font = '900 100px Rubik, system-ui, sans-serif';
+    regle.font = '900 100px ' + getComputedStyle(T.section).fontFamily;
     const large = l => regle.measureText(l.join(' ')).width;
     let mieux = null;
     const essayer = lignes => { const s = Math.min(max, boiteL * .97 / Math.max(...lignes.map(large)) * 100, boiteH / (lignes.length * 1.08)); if (!mieux || s > mieux.s * (lignes.length > mieux.lignes.length ? 1.16 : 1.005)) mieux = { s, lignes }; };      /* une ligne de plus seulement si on y gagne vraiment */
@@ -211,8 +211,8 @@ html[data-format=debout] #parler .mots{left:20px;width:371px;top:448px;height:34
 html[data-format=debout] #parler[data-etat=ecoute] .mots,html[data-format=debout] #parler[data-etat=pense] .mots{top:634px;height:162px}`,
     entrer() {
       if (!v) {
-        v = T.pixel($('.grandface'), { ombre: '#175a86' }); file = [...C.parler];
-        $('.micro').append(T.dessin(MICRO, 96, '#6CC6FF'));
+        v = T.pixel($('.grandface'), {}); file = [...C.parler];
+        $('.micro').append(T.dessin(MICRO, 96, 'var(--c)'));
         $('.grandface').onclick = () => jouer('rire');
         $('.micro').onclick = () => ecouter(C.parler.indexOf(file[0]));
         $$('.idee').forEach(b => b.onclick = () => ecouter(+b.dataset.q));

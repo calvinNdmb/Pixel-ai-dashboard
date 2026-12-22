@@ -111,7 +111,7 @@
       #meteo .air{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}
       #meteo .v-nuage{background:#4F638C;opacity:0}#meteo.c-nuage .v-nuage{opacity:.3}
       #meteo .v-pluie{background:#2E3F78}#meteo.c-pluie .v-pluie{opacity:.5}
-      #meteo .v-nuit{background:#2B1038}#meteo.c-nuit .v-nuit{opacity:.9}
+      #meteo .v-nuit{background:var(--nuit)}#meteo.c-nuit .v-nuit{opacity:.9}
       #meteo .v-neige{background:#6A62C8}#meteo.c-neige .v-neige{opacity:.34}
       #meteo .decor,#meteo .nuitee{position:absolute;inset:0;pointer-events:none}
       #meteo .grand{position:absolute;opacity:0;transform:translateY(26px) scale(.9);transition:opacity .35s,transform .5s var(--ressort)}
@@ -135,7 +135,7 @@
       #meteo .grandface{left:16px;top:46px;background:none;border:0;padding:0}
       #meteo .degres{position:absolute;left:392px;width:376px;top:90px;height:156px;text-align:center;font-size:200px;font-weight:900;line-height:156px;letter-spacing:-6px;white-space:nowrap;pointer-events:none;padding-left:24px;box-sizing:border-box;transform-origin:50% 70%}
       #meteo .conseil{position:absolute;left:380px;width:400px;top:254px;text-align:center;font-size:var(--g);font-weight:700;line-height:38px;white-space:nowrap;pointer-events:none}
-      #meteo.c-nuit .degres,#meteo.c-nuit .conseil{color:var(--ivoire)}
+      #meteo.c-nuit .degres,#meteo.c-nuit .conseil{color:var(--surnuit)}
       #meteo .autre{position:absolute;right:32px;top:28px;width:180px;height:56px;border-radius:28px;font-weight:700;font-size:var(--p);white-space:nowrap}
       #meteo .moment{position:absolute;left:calc(392px + var(--i)*97px);top:310px;width:85px;height:142px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;line-height:1.1;white-space:nowrap}
       #meteo .moment b{font-size:var(--p);font-weight:700}
@@ -163,10 +163,18 @@
       html[data-format=debout] #meteo .g-nuit{left:272px;top:44px}
       html[data-format=debout] #meteo .gouttes.devant i,html[data-format=debout] #meteo .flocons.devant i{translate:6vw 0}
       #meteo.net :is(.air,.grand,.nuitee){transition:none}
+      html[data-pixels] #meteo .degres{font-size:168px;margin-top:10px}
+      /* un thème d'une seule couleur, ou sombre : le ciel ne change que de force, et ses dessins sont d'un ton du fond */
+      html:is([data-mono],[data-theme=neon]) #meteo .grand{color:color-mix(in srgb,var(--cf) 45%,var(--c))}
+      html:is([data-mono],[data-theme=neon]) #meteo.c-nuit .grand{color:color-mix(in srgb,var(--surnuit) 22%,var(--nuit))}
+      html:is([data-mono],[data-theme=neon]) #meteo .air{background:var(--nuit)}
+      html:is([data-mono],[data-theme=neon]) #meteo:is(.c-nuage .v-nuage,.c-neige .v-neige){opacity:0}
+      html:is([data-mono],[data-theme=neon]) #meteo.c-pluie .v-pluie{opacity:.3}
+      html:is([data-mono],[data-theme=neon]) #meteo :is(.gouttes i,.flocons i,.nuitee i){background:var(--vif)}
     `,
     entrer() {
       if (!v) {
-        v = T.pixel(T.$('.grandface'), { ombre: '#14324a', force: 0.3 });
+        v = T.pixel(T.$('.grandface'), { force: 0.3 });
         const tailles = { soleil: 200, nuage: 360, pluie: 360, nuit: 124, neige: 360 };
         CIELS.forEach(c => T.$('.g-' + c).append(T.dessin(DESSINS[c === 'pluie' || c === 'neige' ? 'nuage' : c], tailles[c], 'currentColor')));
         T.$$('.moment').forEach((b, i) => b.onclick = () => { b.classList.remove('entre', 'tourne'); choisir(i); });

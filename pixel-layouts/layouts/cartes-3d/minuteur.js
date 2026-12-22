@@ -16,7 +16,7 @@
   let etat = 'regle', minutes = DEPART, fin = 0, reste = 0, veille = 0, aDire = false, ouvert = false;
   /* ce qui ne vaut que pour la visite */
   let v = null, geste = null, libre = 0, garde = 0;
-  const opt = { ombre: '#8a2030', force: .001 };       // (0 voudrait dire « comme d'habitude » : .001, pas d'ombre sur l'eau)
+  const opt = { ombre: T.ombre, force: .001 };       // (0 voudrait dire « comme d'habitude » : .001, pas d'ombre sur l'eau)
 
   T.animations({ 'minuteur-sonne': { nom: 'Sonne', temps: [
     [0, '~sec', { squash: -0.2 }, 'yeux:serres', 'bouche:serree', { mains: { de: [-1, -1, 2] } }],
@@ -186,7 +186,7 @@
 #minuteur .plus{left:336px;width:80px}
 #minuteur .cinq{left:244px;width:172px}
 #minuteur .touches .bout>*{opacity:.3}
-#minuteur .touches .cinq.bout{color:#22092D66}
+#minuteur .touches .cinq.bout{color:color-mix(in srgb,var(--encre) 40%,transparent)}
 #minuteur[data-etat=regle] .cinq,#minuteur:not([data-etat=regle]) :is(.moins,.plus),#minuteur[data-etat=fini] .cinq{display:none}
 #minuteur[data-etat=fini] .principal{width:100%}
 html[data-format=couche] #minuteur .pose{left:570px;width:240px;height:300px}

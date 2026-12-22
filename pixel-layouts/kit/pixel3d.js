@@ -79,20 +79,40 @@ window.Kit.pixel3d = (o = {}) => {
     menthe: { nom: 'Menthe', peau: '#06a04a', vif: 2.6, bord: [0.1, 1, 0.24] },
     mangue: { nom: 'Mangue', peau: '#ff6a00', vif: 2.8, bord: [1, 0.72, 0.1] },
     nuit: { nom: 'Nuit', peau: '#2f2450', vif: 1.6, bord: [0.55, 1, 0.1] },
+    rose: { nom: 'Rose', peau: '#ff2f8e', vif: 3, bord: [1, 0.62, 0.86] },
+    /* flat: the drawing of the engine's old screen, without the screen. encres: what is dark in him, his skin, his edges, what shines */
+    retro: { nom: 'Rétro', peau: '#0f7a34', vif: 1.6, bord: [0.3, 1, 0.45], plat: true, encres: ['#020a05', '#0a3e1a', '#22963e', '#78ff8c'] },
   };
   let skin = o.skin && SKINS[o.skin] ? o.skin : 'violet';
   try { const garde = localStorage.getItem('pixel-skin'); if (SKINS[garde]) skin = garde; } catch { /* private page */ }
   const lin = s => { const c = new window.THREE.Color(s.peau); return [c.r * s.vif, c.g * s.vif, c.b * s.vif]; };
-  function peindre() { const u = px.skins.skin.uniforms, s = SKINS[skin]; u.skin.value.set(...lin(s)); u.rimTint.value.set(...s.bord); }
+  function peindre() { const u = px.skins.skin.uniforms, s = SKINS[skin]; u.skin.value.set(...lin(s)); u.rimTint.value.set(...s.bord); aPeindre = false; aAplatir = true; teindre(); }
+
+  /* ---------- flat: a machine without 3D, or a skin that wants it. He keeps his place, his size and all his animations; around him one sees the page ---------- */
+  let teintes = null, dehors = null, pile = null, encres = null, aPeindre = false, aAplatir = false;      // aPeindre: a new skin is on its way; aAplatir: flat or not, to be looked at between two pictures (in the middle of one, the engine would undo half of it)
+  function aplatir(oui) { if (!px.renderer || px.only2d === oui) return; px.only2d = oui; px.cut(oui ? 1 : 0); px.shown = ''; }
+  function teindre() {
+    const s = SKINS[skin], n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), p = n(s.peau);
+    const l = s.plat ? ((encres && encres(hote && hote.el)) || s.encres).map(n) : [p.map(v => v * .16), p.map(v => v * .8), p.map(v => v + (255 - v) * .42), [214, 255, 196]];
+    teintes = new Uint32Array([...l.map(([r, g, b]) => (255 << 24 | b << 16 | g << 8 | r) >>> 0), 0]);
+  }
+  /** Paints him again in his own inks. What is dark and touches the edge of the picture is not him: it is left empty. */
+  function repeindre() {
+    const { W, H, idx, out, ctx, image } = px.ecran, N = W * H; if (!N || !teintes) return; if (!dehors || dehors.length !== N) { dehors = new Uint8Array(N); pile = new Int32Array(N); } dehors.fill(0); let n = 0;
+    const va = k => { if (!dehors[k] && (idx[k] === 0 || idx[k] === 4)) { dehors[k] = 1; pile[n++] = k; } };
+    for (let i = 0; i < W; i++) { va(i); va(i + N - W); } for (let j = 0; j < N; j += W) { va(j); va(j + W - 1); }
+    while (n) { const k = pile[--n], x = k % W; if (x) va(k - 1); if (x < W - 1) va(k + 1); if (k >= W) va(k - W); if (k < N - W) va(k + W); }
+    for (let k = 0; k < N; k++) out[k] = dehors[k] ? 0 : teintes[idx[k]]; ctx.putImageData(image, 0, 0);
+  }
   /** Another skin: the colour rises in him from his feet, then it is his. */
   function changer(nom) {
     if (!SKINS[nom]) return 0; skin = nom; try { localStorage.setItem('pixel-skin', nom); } catch { /* private page */ }
-    if (!px) return 0; const s = SKINS[nom]; window.P3.TINTS.skin = [lin(s), s.bord]; return px.play('k-skin');
+    if (!px) return 0; const s = SKINS[nom]; window.P3.TINTS.skin = [lin(s), s.bord]; const d = px.play('k-skin'); aPeindre = true; return d;
   }
 
   /* ---------- his box: the two canvases of the engine ---------- */
   const st = document.createElement('style');
-  st.textContent = '.p3{position:absolute;inset:0}.p3 canvas{position:absolute}.p3 .p3-scene{inset:0;width:100%;height:100%;touch-action:none;outline:0}.p3 .p3-ecran{display:none;image-rendering:pixelated;pointer-events:none}.p3.plat{overflow:hidden;border-radius:28px;inset:9% 15% 17%}';
+  st.textContent = '.p3{position:absolute;inset:0}.p3 canvas{position:absolute}.p3 .p3-scene{inset:0;width:100%;height:100%;touch-action:none;outline:0}.p3 .p3-ecran{display:none;image-rendering:pixelated;pointer-events:none}';
   document.head.append(st);
   const boite = document.createElement('div'); boite.className = 'p3'; boite.setAttribute('aria-hidden', 'true');
   boite.innerHTML = '<canvas class="p3-ecran"></canvas><canvas class="p3-scene"></canvas>';
@@ -109,19 +129,19 @@ window.Kit.pixel3d = (o = {}) => {
     if (!window.P3.ANIMATIONS['k-oui']) { window.P3.TINTS.skin = [[0, 0, 0], [0, 0, 0]]; window.P3.animations(courtes());
       window.P3.HUMEURS.tient = { ...window.P3.HUMEURS.content, nom: 'Tient ses cartes', tenue: [{ mains: { at: [12.6, -11.4, 5], vers: [0.15, 1, 0], palm: 'dedans', doigts: 'poing', size: 1.15 } }] };
       plus.forEach(a => window.P3.animations(a)); humeurs.forEach(h => { for (const n in h) window.P3.HUMEURS[n] = { ...window.P3.HUMEURS.content, ...h[n] }; }); }
-    px = new window.P3.Pixel(scene, { ecran, veille: 0 }); const vrai = px.frame.bind(px); large = boite.offsetWidth;
+    px = new window.P3.Pixel(scene, { ecran, veille: 0, onplay: nom => { if (aPeindre && nom !== 'k-skin') peindre(); } });      // (another animation took the place of the new skin: he has it all the same)
+    const vrai = px.frame.bind(px); large = boite.offsetWidth;
     peindre();
-    if (px.only2d) {      // no 3D here: he lives in his old green screen. It is measured without the scale of the box it is in
-      boite.classList.add('plat'); const taille = px.ecran.size.bind(px.ecran);
-      px.ecran.size = (w, h, x, y, vue) => { const W = boite.offsetWidth, H = boite.offsetHeight; if (W && H) taille(W, H, W / 2, H / 2, vue, Math.min(W / 37, H / 44)); };
-      px.resize();
-    }
-    px.frame = now => { if (parti || !large || (o.occupe && o.occupe())) { px.last = now; return; } vrai(now); if (hote && hote.o.image) hote.o.image(px, boite.offsetHeight / 50.16); };      // nobody can see him: nothing is computed
-    new ResizeObserver(() => { large = boite.offsetWidth; }).observe(boite);
+    /* flat, he is measured without the scale of the box he is in, no code falls behind him, and he is painted in his inks */
+    const taille = px.ecran.size.bind(px.ecran), dessine = px.ecran.draw.bind(px.ecran); px.ecran.rain = () => {};
+    px.ecran.size = (w, h, x, y, vue, echelle) => { const W = boite.offsetWidth, H = boite.offsetHeight; if (W && H) taille(W, H, W / 2, H / 2, vue, echelle); };
+    px.ecran.draw = (P, niveau) => { const r = dessine(P, niveau); if (niveau === null) repeindre(); return r; }; px.resize();
+    px.frame = now => { if (parti || !large || (o.occupe && o.occupe())) { px.last = now; return; } vrai(now); if (aAplatir) { aAplatir = false; aplatir(!!SKINS[skin].plat); } if (hote && hote.o.image) hote.o.image(px, boite.offsetHeight / 50.16); };      // nobody can see him: nothing is computed
+    new ResizeObserver(() => { large = boite.offsetWidth; }).observe(boite); scene.addEventListener('webglcontextrestored', () => { if (SKINS[skin].plat) { px.stop(); aAplatir = true; } });
     Kit.pixel = px; if (attente) { const a = attente; attente = null; habiller(a.v); lancer(a.id); }
   }
   const pret = charge.then(naitre).catch(e => console.error(e));
-  function habiller(v) { px.name = v.o.humeur || (v.o.tient ? 'tient' : 'content'); px.lifeAt = px.time + 1.2; const m = px.shadow.material; m.color.set(v.o.ombre || '#2b0f38'); m.userData.alpha = v.o.force === undefined ? 0.35 : v.o.force; }
+  function habiller(v) { px.name = v.o.humeur || (v.o.tient ? 'tient' : 'content'); px.lifeAt = px.time + 1.2; const m = px.shadow.material; m.color.set((typeof v.o.ombre === 'function' ? v.o.ombre() : v.o.ombre) || '#2b0f38'); m.userData.alpha = v.o.force === undefined ? 0.35 : v.o.force; if (px.only2d) teindre(); }
   function lancer(id) {
     const r = id in ROLES ? ROLES[id] : id;
     if (r === null) { px.stop(); return 0; }
@@ -135,6 +155,8 @@ window.Kit.pixel3d = (o = {}) => {
   }
   return {
     pret, SKINS, changer, get skin() { return skin; },
+    /** Other inks for the flat skin: fn(the box he is in) gives four colours, or nothing for his greens. Called again when the page has new colours: his shadow follows too. */
+    encres(fn) { encres = fn; if (px && hote) habiller(hote); },
     /** Before he is born only (while the page loads): more animations, { name: { nom, temps: [...] } }, and more moods, { name: { yeux, bouche, tenue... } }. */
     animations(a) { plus.push(a); }, humeurs(h) { humeurs.push(h); },
     /** A place where he can be. el: a positioned box. ombre, force: the colour and the strength of his shadow. */

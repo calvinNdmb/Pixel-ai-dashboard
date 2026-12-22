@@ -92,7 +92,7 @@
 #jeux .cc{--w:210px;--h:256px;--x:55px;--pas:240px;--y:200px;--lw:200px;--lh:250px;--monte:-180px}
 html[data-format=couche] #jeux .cc{--w:220px;--h:232px;--x:85px;--pas:250px;--y:158px;--lw:196px;--lh:244px;--monte:-154px}
 html[data-format=debout] #jeux .cc{--w:117px;--h:220px;--x:17px;--pas:130px;--y:400px;--lw:190px;--lh:238px;--monte:-168px}
-#jeux .cc-carte{position:absolute;left:calc(var(--x) + var(--p)*var(--pas));top:var(--y);width:var(--w);height:var(--h);z-index:3;display:grid;place-items:center;border-radius:26px;box-shadow:0 0 0 6px var(--c)}
+#jeux .cc-carte{position:absolute;left:calc(var(--x) + var(--p)*var(--pas));top:var(--y);width:var(--w);height:var(--h);z-index:3;display:grid;place-items:center;border-radius:26px;box-shadow:var(--lisere),0 0 0 6px var(--c)}
 #jeux .cc-carte.ouverte{background:var(--cf)}
 #jeux .cc-carte.echange{opacity:.35}
 #jeux .cc-carte>span{opacity:0;scale:.2;transition:scale .4s var(--ressort),opacity .15s}

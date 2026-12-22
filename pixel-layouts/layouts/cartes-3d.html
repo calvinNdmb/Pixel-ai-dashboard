@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pixel · Cartes, avec Pixel en 3D</title>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="cartes-3d/themes.js"></script><script>Themes.poser()</script>
 <style>
-:root{--prune:#2B1038;--prune2:#43204F;--prune3:#5A2F69;--clair:#FFF6E6;--ivoire:#FFF6E6;--encre:#22092D;--g:30px;--p:22px}
+/* les couleurs viennent du thème : cartes-3d/themes.js */
+:root{--g:30px;--p:22px}
 html[data-format=couche],html[data-format=debout]{--g:24px;--p:18px}
-body{background:var(--prune);color:var(--clair);font-family:Rubik,system-ui,sans-serif;font-weight:500;font-size:var(--p);user-select:none;touch-action:none}
+body{background:var(--prune);color:var(--clair);font-family:var(--police);font-weight:500;font-size:var(--p);user-select:none;touch-action:none}
 button{font:inherit;color:inherit;border:0;padding:0;margin:0;background:none;cursor:pointer;touch-action:none}
 button:focus-visible{outline:4px solid var(--clair);outline-offset:3px}
 .ecran{position:fixed;inset:0;overflow:hidden;overflow:clip;display:none}
@@ -16,22 +18,12 @@ button:focus-visible{outline:4px solid var(--clair);outline-offset:3px}
 .abs{position:absolute}
 img.kit-pixels{pointer-events:none}
 
-/* les écrans colorés : le fond, l'ivoire pour tout ce qui se touche, un ton plus foncé, l'encre */
-#ecole{--c:#FFCB2B;--cl:var(--ivoire);--cf:#FFCB2B}
-#exo{--c:#17C3B2;--cl:var(--ivoire);--cf:#11A797}
-#pixel{--c:#FF8FC7;--cl:var(--ivoire);--cf:#F070AF}
-#alerte{--c:#FF8A3D;--cl:var(--ivoire);--cf:#F5741F}
-#jeux{--c:#8EDB4B;--cl:var(--ivoire);--cf:#74C531}
-#parler{--c:#6CC6FF;--cl:var(--ivoire);--cf:#47AEF0}
-#lumieres{--c:#FF8A3D;--cl:var(--ivoire);--cf:#F5741F}
-#minuteur{--c:#FF6B6B;--cl:var(--ivoire);--cf:#EE4F54}
-#meteo{--c:#9AD7FF;--cl:var(--ivoire);--cf:#74C0F0}
 .ecran:not(#table){background:var(--c);color:var(--encre)}
 .ecran:not(#table) button:focus-visible{outline-color:var(--encre)}
 
 /* ---------- la carte ---------- */
 .carte{position:absolute;left:0;top:0;width:200px;height:280px;text-align:center}
-.face{position:absolute;inset:0;display:block;border:9px solid var(--ivoire);border-radius:30px;background:var(--c);color:var(--encre);transition:transform .12s;overflow:hidden}
+.face{position:absolute;inset:0;display:block;border:9px solid var(--bord);border-radius:30px;background:var(--c);color:var(--encre);transition:transform .12s;overflow:hidden}
 .carte:active .face{transform:scale(.95)}
 .face>span{position:absolute;left:0;right:0;display:block;white-space:nowrap}
 .dessin{top:38px;height:96px;transition:opacity .2s,transform .4s var(--ressort)}
@@ -61,7 +53,6 @@ img.kit-pixels{pointer-events:none}
 .matin span{white-space:nowrap}
 .matin button{height:56px;padding:0 20px;border-radius:16px;background:var(--prune3);font-weight:700;white-space:nowrap}
 .bus{transition:transform .55s var(--ressort),opacity .25s}
-.bus .face{--c:#FF8A3D}
 .bus .face .couche{inset:0;transition:opacity .15s}
 .couche>span{position:absolute;left:0;right:0;display:block}
 .couche img{position:absolute;left:59px;top:18px}
@@ -73,7 +64,7 @@ img.kit-pixels{pointer-events:none}
 .bus .devant{opacity:1}.bus.vu .devant{opacity:0}.bus.vu .detail{opacity:1}
 .tour{animation:tour .4s var(--sortie)}
 @keyframes tour{50%{scale:.06 1.06}}
-.paquet{position:absolute;display:flex;align-items:center;justify-content:center;width:212px;height:56px;border-radius:28px;background:var(--clair);color:var(--encre);font-weight:700;font-size:var(--g);white-space:nowrap;z-index:300;transition:transform .45s var(--ressort),opacity .2s}
+.paquet{position:absolute;display:flex;align-items:center;justify-content:center;width:212px;height:56px;border-radius:28px;background:var(--ivoire);color:var(--encre);box-shadow:var(--lisere);font-weight:700;font-size:var(--g);white-space:nowrap;z-index:300;transition:transform .45s var(--ressort),opacity .2s}
 .paquet:active{transform:scale(.92)!important}
 .visage{position:absolute;z-index:2;transition:transform .4s var(--ressort-doux),opacity .2s}
 .bulle{position:absolute;border-radius:22px;padding:12px 20px;background:var(--prune3);color:var(--clair);font-weight:700;line-height:1.25;width:max-content;max-width:360px;text-wrap:balance;z-index:320;pointer-events:none;transition:scale .4s var(--ressort),opacity .2s}
@@ -81,7 +72,7 @@ img.kit-pixels{pointer-events:none}
 .bulle.non{opacity:0;scale:.7}
 .ecran:not(#table) .bulle{background:var(--cl);color:var(--encre)}
 .retour{position:absolute;left:32px;top:28px;height:56px;padding:0 22px 0 18px;border-radius:28px;display:flex;align-items:center;gap:10px;font-weight:700;z-index:310;background:var(--prune2);transition:transform .12s,opacity .25s}
-.ecran:not(#table) .retour{background:var(--cl)}
+.ecran:not(#table) .retour{background:var(--cl);box-shadow:var(--lisere)}
 .retour:active{transform:scale(.9)}
 .retour svg{width:18px;height:18px}
 #table[data-etat=accueil] .retour{opacity:0;pointer-events:none;visibility:hidden}
@@ -89,7 +80,7 @@ img.kit-pixels{pointer-events:none}
 
 .entre{animation:entre .5s var(--ressort) backwards;animation-delay:calc(var(--i)*45ms)}
 @keyframes entre{from{opacity:0;translate:0 70px;scale:.88}}
-.touche{border-radius:22px;background:var(--cl);transition:transform .12s,opacity .25s}
+.touche{border-radius:22px;background:var(--cl);box-shadow:var(--lisere);transition:transform .12s,opacity .25s}
 .touche:active{transform:scale(.94)}
 
 /* ---------- école ---------- */
@@ -107,7 +98,7 @@ img.kit-pixels{pointer-events:none}
 .devoir.vu .long{display:block}
 .cocher{position:absolute;right:12px;top:12px;bottom:12px;width:100px;border-radius:14px;background:var(--cf);font-weight:700;white-space:nowrap;transition:transform .12s}
 .cocher:active{transform:scale(.9)}
-.devoir.fait{background:none;height:56px;top:392px}
+.devoir.fait{background:none;box-shadow:none;height:56px;top:392px}
 .devoir.fait .lire{flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;right:0}
 .devoir.fait :is(.mat,.long,.cocher){display:none}
 .devoir.fait .mot{display:block;font-size:var(--p);font-weight:500}
@@ -120,7 +111,7 @@ img.kit-pixels{pointer-events:none}
 
 /* ---------- exo ---------- */
 .pips{position:absolute;right:32px;top:46px;display:flex;gap:14px}
-.pips i{width:20px;height:20px;border-radius:10px;background:var(--cl);transition:transform .45s var(--ressort),background-color .2s}
+.pips i{width:20px;height:20px;border-radius:10px;background:var(--vif);transition:transform .45s var(--ressort),background-color .2s}
 .pips i.ici{transform:scale(1.4);background:var(--encre)}
 .pips i.gagne{background:var(--encre)}
 .enonce{position:absolute;left:32px;width:348px;top:104px;height:236px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;text-align:center}
@@ -129,7 +120,7 @@ img.kit-pixels{pointer-events:none}
 .enonce .c{max-width:300px;line-height:1.3;min-height:2.6em;text-wrap:balance}
 .enonce .c.indice{animation:entre .45s var(--ressort);font-weight:700}
 .rep{position:absolute;width:172px;height:160px;left:calc(408px + var(--x)*188px);top:calc(112px + var(--y)*176px);font-size:44px;font-weight:700;white-space:nowrap}
-.rep[disabled]{background:var(--cf);text-decoration:line-through 4px;cursor:default;color:#22092Dcc}
+.rep[disabled]{background:var(--cf);text-decoration:line-through 4px;cursor:default;color:color-mix(in srgb,var(--encre) 80%,transparent)}
 .rep.juste{background:var(--encre);color:var(--c)}
 .gain{position:absolute;font-size:44px;font-weight:700;pointer-events:none;z-index:400;white-space:nowrap}
 .passant{position:absolute;z-index:340;pointer-events:none;transition:translate .45s var(--ressort),opacity .2s}
@@ -144,7 +135,7 @@ img.kit-pixels{pointer-events:none}
 .fete.on{display:flex;animation:fondu .25s}
 @keyframes fondu{from{opacity:0}}
 .fete .tete{position:relative;width:296px;height:370px;margin:-20px 0 -10px}
-.fete .lot{display:flex;flex-direction:column;align-items:center;justify-content:center;width:260px;height:190px;border-radius:28px;background:var(--cl);animation:lot .7s var(--ressort)}
+.fete .lot{display:flex;flex-direction:column;align-items:center;justify-content:center;width:260px;height:190px;border-radius:28px;background:var(--cl);box-shadow:var(--lisere);animation:lot .7s var(--ressort)}
 .fete .lot b{font-size:104px;font-weight:900;line-height:1}
 .fete .lot span{font-size:var(--g);font-weight:700}
 @keyframes lot{from{transform:scale(.2) rotateY(360deg)}}
@@ -153,8 +144,8 @@ img.kit-pixels{pointer-events:none}
 /* ---------- mon Pixel ---------- */
 .grandface{position:absolute;left:4px;top:28px;width:360px;height:450px}
 #pixel .bulle{left:184px;translate:-50% 0;top:414px;white-space:nowrap;max-width:none;background:var(--encre);color:var(--ivoire)}
-.onglets{position:absolute;left:392px;top:28px;display:flex;gap:12px}
-.onglets button{height:56px;width:182px;border-radius:28px;font-weight:700;font-size:var(--g);transition:transform .12s,background-color .2s,color .2s}
+.onglets{position:absolute;left:392px;top:28px;display:flex;gap:10px}
+.onglets button{height:56px;width:119px;border-radius:28px;font-weight:700;font-size:24px;transition:transform .12s,background-color .2s,color .2s}
 .onglets button:active{transform:scale(.93)}
 .onglets button[aria-pressed=true]{background:var(--encre);color:var(--ivoire)}
 .ventre{position:absolute;left:392px;width:376px;top:104px;height:28px;display:flex;align-items:center;gap:8px;transition:opacity .25s}
@@ -164,6 +155,11 @@ img.kit-pixels{pointer-events:none}
 @keyframes neuf{from{scale:.2}}
 .rangee{position:absolute;left:392px;top:152px;--l:116px;--h:140px;--e:14px}
 .plat{position:absolute;left:calc(var(--x)*(var(--l) + var(--e)));top:calc(var(--y)*(var(--h) + var(--e)));width:var(--l);height:var(--h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:20px;white-space:nowrap}
+/* huit skins : quatre par ligne */
+.rangee[data-vue=skins]{--l:85px;--e:12px}
+.rangee[data-vue=skins] .plat{font-size:19px}
+.apercu{position:relative;display:block;width:84px;height:66px;border-radius:12px;overflow:hidden}
+.apercu i{position:absolute;left:29px;top:16px;width:26px;height:38px;border:3px solid;border-radius:6px;transform:rotate(calc(var(--k)*17deg)) translate(calc(var(--k)*17px),calc(var(--k)*var(--k)*2px))}
 .plat.tire{transition:none;z-index:300}
 .plat[aria-pressed=true]{background:var(--encre);color:var(--ivoire)}
 .plat.tourne{animation:tour .36s var(--sortie);animation-delay:calc(var(--i)*35ms)}
@@ -179,7 +175,7 @@ img.kit-pixels{pointer-events:none}
 .choix{position:absolute;top:360px;height:88px;border-radius:26px;font-weight:700;font-size:var(--g);white-space:nowrap;transition:transform .12s}
 .choix:active{transform:scale(.94)}
 .choix.go{left:32px;width:456px;background:var(--encre);color:var(--c)}
-.choix.tard{left:504px;width:264px;background:var(--cl)}
+.choix.tard{left:504px;width:264px;background:var(--cl);box-shadow:var(--lisere)}
 
 /* ---------- la signature ---------- */
 .vol{position:fixed;inset:0;z-index:600;perspective:1800px;overflow:hidden}
@@ -205,7 +201,7 @@ html[data-format=couche] #ecole .passant{left:664px;top:228px;width:220px;height
 html[data-format=couche] .grandface{left:52px;top:4px;width:322px;height:403px}
 html[data-format=couche] #pixel .bulle{left:213px;top:350px}
 html[data-format=couche] .onglets{left:420px;top:16px}
-html[data-format=couche] .onglets button{width:219px;height:52px}
+html[data-format=couche] .onglets button{width:143px;height:52px}
 html[data-format=couche] .ventre{left:420px;width:450px;top:84px;height:20px}
 html[data-format=couche] .rangee{left:420px;top:120px;--l:140px;--h:128px;--e:15px}
 html[data-format=couche] .qui{left:28px;top:48px}
@@ -239,8 +235,11 @@ html[data-format=debout] .fete .tete{margin-bottom:14px}
 html[data-format=debout] .grandface{left:35px;top:8px;width:340px;height:425px}
 html[data-format=debout] #pixel .bulle{left:205px;top:24px}
 html[data-format=debout] .onglets{left:20px;top:440px}
-html[data-format=debout] .onglets button{width:179px;height:52px}
+html[data-format=debout] .onglets button{width:117px;height:52px;font-size:21px}
 html[data-format=debout] .rangee{left:20px;top:548px;--l:114px;--h:114px;--e:14px}
+html[data-format=couche] .rangee[data-vue=skins]{--l:102px;--e:14px}
+html[data-format=debout] .rangee[data-vue=skins]{--l:84px;--e:11px}
+html[data-format=debout] .rangee[data-vue=skins] .plat{font-size:17px;gap:4px}
 html[data-format=debout] .ventre{left:20px;width:371px;top:510px;height:20px}
 html[data-format=debout] #alerte .grandface{left:66px;top:-14px;width:280px;height:350px}
 html[data-format=debout] .qui{left:28px;top:348px}
@@ -248,6 +247,13 @@ html[data-format=debout] .quand13{left:20px;top:396px}
 html[data-format=debout] .quand13 b{font-size:200px}
 html[data-format=debout] .choix.go{left:20px;top:674px;width:371px;height:96px}
 html[data-format=debout] .choix.tard{left:20px;top:786px;width:371px;height:80px}
+/* ---------- les thèmes en pixels : des coins carrés, et presque rien d'autre ---------- */
+html[data-pixels]{font-size-adjust:.55;font-synthesis:none}
+html[data-pixels] *{border-radius:4px!important}
+html[data-pixels] :is(.ecran,.pivot,.nuit,.air,.air *,.nappe){border-radius:0!important}
+html[data-pixels] :is(b,strong,.gros,.q,.heure){letter-spacing:0!important}
+/* la couleur du nouveau thème part de la tuile touchée et remplit l'écran */
+.nappe{position:fixed;z-index:700;width:200px;height:200px;margin:-100px;border-radius:50%;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -257,7 +263,7 @@ html[data-format=debout] .choix.tard{left:20px;top:786px;width:371px;height:80px
   <button class="abs heure"></button>
   <div class="matin non"><span></span><button></button></div>
   <div class="main"></div>
-  <button class="carte bus"></button>
+  <button class="carte bus" data-coul="bus"></button>
   <button class="paquet">Mes cartes</button>
   <button class="visage" aria-label="Pixel"></button>
   <div class="bulle non"></div>
@@ -281,7 +287,7 @@ html[data-format=debout] .choix.tard{left:20px;top:786px;width:371px;height:80px
   <button class="retour"></button>
   <button class="grandface" aria-label="Pixel"></button>
   <div class="bulle non"></div>
-  <div class="onglets"><button class="touche" data-vue="manger">Manger</button><button class="touche" data-vue="skins">Skins</button></div>
+  <div class="onglets"><button class="touche" data-vue="manger">Manger</button><button class="touche" data-vue="skins">Skins</button><button class="touche" data-vue="themes">Thèmes</button></div>
   <div class="ventre"></div>
   <div class="rangee"></div>
 </section>
@@ -302,17 +308,20 @@ html[data-format=debout] .choix.tard{left:20px;top:786px;width:371px;height:80px
 <script>{
 const C = Contenu, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const html = document.documentElement, fmt = () => html.dataset.format;
-const ENCRE = '#22092D', CLAIR = '#FFF6E6';
-const COUL = { ecole: '#FFCB2B', exo: '#17C3B2', pixel: '#FF8FC7', jeux: '#8EDB4B', parler: '#6CC6FF', lumieres: '#FF8A3D', minuteur: '#FF6B6B', meteo: '#9AD7FF', bus: '#FF8A3D' };
+const ENCRE = 'var(--encre)', CLAIR = 'var(--vif)';      // pour un dessin posé dans la page : la couleur suit le thème
+const COUL = id => Themes.ecran(id).c;                   // le fond d'un écran, en ce moment
 const INFO = { ecole: C.devoirs.filter(d => !d.fait).length + ' devoirs', exo: C.serie.fait + ' sur ' + C.serie.total, pixel: 'Petit creux', jeux: '', parler: '', lumieres: '', minuteur: '', meteo: '' };
 const ROUTES = ['ecole', 'exo', 'pixel', 'jeux', 'parler', 'lumieres', 'minuteur', 'meteo'];
 Kit.ECRANS.push('jeux', 'parler', 'lumieres', 'minuteur', 'meteo');
 const FLECHE = '<svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h2v1H4v1H3v1h5v2H3v1h1v1h1v1H3V7H2V6H1V5H0V3h1V2h1V1h1z"/></svg>';
 /* une icône d'un seul ton, ses détails percés dedans */
 const melange = (a, b) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * .55 + parseInt(b.slice(i, i + 2), 16) * .45).toString(16).padStart(2, '0')).join('');
+/* une icône du kit est une image : elle est redessinée quand le thème change */
+const iconeDe = (id, nom, t) => { const r = Themes.ecran(id); return icone(nom, t, r.encre, r.c); };
 /* le sac et le bus ont besoin d'un second ton du même camaïeu pour rester lisibles ; Pixel a sa vraie silhouette */
 const icone = (nom, t, col, fond) => nom === 'pixel' ? Kit.silhouette(t, col) : Kit.icone(nom, t, nom === 'ecole' || nom === 'bus' ? { a: col, d: col, k: col, b: melange(col, fond), c: melange(col, fond), w: null } : col);
 const anime = (el, k, o) => Kit.calme ? null : el.animate(k, o);
+const plat = (id, t) => Kit.plat(id, t, Themes.theme.plat);
 
 let attentes = [];
 const apres = (ms, fn) => attentes.push(setTimeout(fn, ms));
@@ -323,13 +332,15 @@ let enVol = false, etat = 'accueil';
 const main = $('#table .main');
 /* à l'accueil il tient le paquet : les cartes suivent ses mouvements */
 const suivre = (px, u) => { if (etat !== 'accueil') return; const g = px.group.position; main.style.translate = `${(Kit.clamp(g.x, -4, 4) * u).toFixed(1)}px ${(Kit.clamp(-g.y, -5, 4) * u).toFixed(1)}px`; };
-const troisD = Kit.pixel3d({ occupe: () => enVol });
+const troisD = Kit.pixel3d({ occupe: () => enVol }), ombre = id => () => Themes.ombre(COUL(id));
+const encrer = () => troisD.encres(el => { const e = el && el.closest('[data-coul],.ecran'); return Themes.encres(e ? e.id === 'alerte' ? 'bus' : e.dataset.coul || e.id : ''); });
+encrer();
 const visages = {
   table: troisD.poser($('#table .visage'), { tient: true, force: 0, image: suivre }),
-  ecole: troisD.poser($('#ecole .tete'), { ombre: '#7a5200' }),
-  exo: troisD.poser($('#exo .tete'), { ombre: '#04584f' }),
-  pixel: troisD.poser($('#pixel .grandface'), { ombre: '#8a1f58' }),
-  alerte: troisD.poser($('#alerte .grandface'), { ombre: '#7a2c00' }),
+  ecole: troisD.poser($('#ecole .tete'), { ombre: ombre('ecole') }),
+  exo: troisD.poser($('#exo .tete'), { ombre: ombre('exo') }),
+  pixel: troisD.poser($('#pixel .grandface'), { ombre: ombre('pixel') }),
+  alerte: troisD.poser($('#alerte .grandface'), { ombre: ombre('bus') }),
 };
 /* dans le menu, il mime la carte du devant */
 const MIME = { ecole: 'k-lire', exo: 'compte', pixel: 'k-faim', jeux: 'danse', parler: 'k-parle', lumieres: 'idee', minuteur: 'heure', meteo: 'atchoum' };
@@ -349,9 +360,9 @@ function taire(ecran) { clearTimeout(finBulle[ecran]); const b = $(`#${ecran} .b
 const table = $('#table'), P = C.portes;
 let pos = 0;
 const cartes = P.map(p => {
-  const b = document.createElement('button'), c = COUL[p.id]; b.className = 'carte'; b.setAttribute('aria-label', p.nom); b.style.setProperty('--c', c);
+  const b = document.createElement('button'); b.className = 'carte'; b.setAttribute('aria-label', p.nom); b.dataset.coul = p.id;
   b.innerHTML = `<span class="face"><span class="dessin"></span></span><span class="loge"></span><span class="pied"><span class="nom">${p.nom}</span><span class="info">${INFO[p.id]}</span></span><span class="voile"></span>`;
-  $('.dessin', b).append(icone(p.icone, 96, ENCRE, c)); main.append(b); return b;
+  $('.dessin', b).append(iconeDe(p.id, p.icone, 96)); main.append(b); return b;
 });
 /* ---------- les écrans qui ont leur fichier : Ecrans.<id> = T => ({ html, css, entrer, sortir, retour, info, format }) ---------- */
 /** Un dessin en pixels d'une seule encre : des lignes de même longueur, « # » pour un pixel plein. */
@@ -366,9 +377,9 @@ for (const id in window.Ecrans) {
   const s = document.createElement('section'); s.className = 'ecran'; s.id = id; $('#alerte').before(s);
   const T = {
     C, $: (q, e = s) => $(q, e), $$: (q, e = s) => $$(q, e), section: s, fmt, ENCRE, CLAIR, calme: Kit.calme, clamp: Kit.clamp, rand: Kit.rand, dessin, anime, apres,
-    icone: (nom, t, encre = ENCRE) => icone(nom, t, encre, COUL[id]), plat: Kit.plat,
+    icone: (nom, t) => iconeDe(id, nom, t), plat, couleur: () => COUL(id), ombre: ombre(id),
     chaque: (ms, fn) => { const n = setInterval(fn, ms); attentes.push(n); return n; },
-    pixel: (el, opt) => troisD.poser(el, opt), animations: a => troisD.animations(a), humeurs: h => troisD.humeurs(h),
+    pixel: (el, opt = {}) => troisD.poser(el, { ombre: ombre(id), ...opt }), animations: a => troisD.animations(a), humeurs: h => troisD.humeurs(h),
     dire: (texte, ms) => dire(id, texte, ms), taire: () => taire(id), stop, aller: e => Kit.aller(e), infos: () => infos(),
     /** Quelque chose est arrivé pendant qu'on était ailleurs : Pixel le dit s'il est à l'accueil ou dans le menu. */
     prevenir(texte) { if (!table.classList.contains('on')) return false; bulleTable(texte, 4000); if (etat === 'accueil') visages.table.joue('notification'); return true; },
@@ -382,7 +393,7 @@ function infos() { cartes.forEach((c, i) => { const m = modules[P[i].id]; if (m 
 const loges = cartes.map((c, i) => troisD.poser($('.loge', c), { force: 0 }));
 const bus = $('.bus');
 bus.innerHTML = `<span class="face"><span class="couche devant"><span class="nom">Bus ${C.bus.ligne}</span><span class="gros">${C.bus.dans}</span><span class="quand">min</span></span><span class="couche detail"><span class="nom">Passe à</span><span class="gros">${C.bus.heure}</span><span class="quand">${C.bus.arret}</span></span></span>`;
-$('.devant', bus).prepend(icone('bus', 64, ENCRE, COUL.bus));
+$('.devant', bus).prepend(iconeDe('bus', 'bus', 64));
 bus.setAttribute('aria-label', `Bus ${C.bus.ligne} dans ${C.bus.dans} minutes`);
 
 /* bus, Pixel, paquet : [x, y, échelle] ; pixel : [gauche, haut, largeur] (la hauteur suit) ; menu : [x, y, devant, derrière, écart, suite] */
@@ -478,7 +489,7 @@ function toucher(i) {
 /* ---------- la signature : la carte se retourne et sa couleur remplit l'écran ---------- */
 let vols = 0;
 function fabriquerVol(g, coul, face) {
-  const vol = document.createElement('div'); vol.className = 'vol'; const piv = document.createElement('div'); piv.className = 'pivot'; piv.style.setProperty('--c', coul);
+  const vol = document.createElement('div'); vol.className = 'vol'; const piv = document.createElement('div'); piv.className = 'pivot'; piv.dataset.coul = face.closest('[data-coul]').dataset.coul;
   piv.style.left = g.x - 100 + 'px'; piv.style.top = g.y - 140 + 'px';
   const recto = face.cloneNode(true); recto.classList.remove('tour'); const de = recto.querySelector('.dessin'); if (de) { de.style.opacity = ''; de.style.transform = ''; }
   const verso = document.createElement('div'); verso.className = 'verso';
@@ -499,7 +510,7 @@ function ouvrirEcran(ecran, el) {
   if (enVol) return; stop(); if (Kit.calme) { Kit.aller(ecran); return; }
   const i = P.findIndex(p => p.id === ecran), carte = el.classList.contains('carte'), face = $('.face', cartes[i]);
   const r = el.getBoundingClientRect(), g = carte ? lireGeo(el) : { x: r.left + r.width / 2, y: r.top + r.height / 2, s: .5, r: 0 };
-  envoler(g, COUL[ecran], face, el, () => Kit.aller(ecran));
+  envoler(g, COUL(ecran), face, el, () => Kit.aller(ecran));
 }
 /* le retour : la couleur se replie dans sa carte */
 function replier(coul, avant, cible) {
@@ -515,7 +526,7 @@ function replier(coul, avant, cible) {
 function revenir(ecran) {
   if (enVol) return; stop(); if (Kit.calme) { Kit.aller('menu'); return; }
   const i = P.findIndex(p => p.id === ecran);
-  replier(COUL[ecran], () => { Kit.aller('menu'); pos = i; placer(); }, () => cartes[i]);
+  replier(COUL(ecran), () => { Kit.aller('menu'); pos = i; placer(); }, () => cartes[i]);
 }
 /* les écrans qui se ferment : le menu reprend, avec Pixel dans la carte qu'on vient de quitter */
 function reprendre() { devant = -1; dessins(-1); animerDevant(120); }
@@ -529,7 +540,7 @@ function ecole() {
   const E = $('#ecole'), z = $('.zone', E); E.classList.remove('deploye'); z.innerHTML = '';
   const c0 = C.cours[0];
   const pr = document.createElement('button'); pr.className = 'prochain entre'; pr.style.cssText = '--i:0';
-  pr.append(icone(c0.icone, 64, ENCRE, '#FFCB2B')); pr.insertAdjacentHTML('beforeend', `<b>${c0.h}</b><span>${c0.nom}</span>`);
+  pr.append(iconeDe('ecole', c0.icone, 64)); pr.insertAdjacentHTML('beforeend', `<b>${c0.h}</b><span>${c0.nom}</span>`);
   pr.onclick = () => { let s = $('small', pr); if (s) s.remove(); else pr.insertAdjacentHTML('beforeend', `<small>Salle ${c0.salle}</small>`); };
   const tous = document.createElement('button'); tous.className = 'touche tous entre'; tous.style.cssText = '--i:2'; tous.textContent = C.cours.length + ' cours';
   tous.onclick = () => {
@@ -548,7 +559,7 @@ function ecole() {
   C.devoirs.forEach(d => {
     const a = document.createElement('div'); a.className = 'touche devoir entre' + (d.fait ? ' fait' : ''); a.style.cssText = `--i:${d.fait ? 2 : k++}`;
     a.innerHTML = `<button class="lire"><span class="mat">${d.matiere} · ${d.pour}</span><span class="mot">${d.court}</span><span class="long">${d.detail}</span></button><button class="cocher" aria-label="Cocher ${d.matiere}">Fini ?</button>`;
-    const co = icone('coche', 32, ENCRE); co.classList.add('coche'); $('.lire', a).prepend(co);
+    const co = iconeDe('ecole', 'coche', 32); co.classList.add('coche'); $('.lire', a).prepend(co);
     $('.lire', a).onclick = () => { if (!a.classList.contains('fait')) a.classList.toggle('vu'); };
     $('.cocher', a).onclick = () => {
       /* coché : il se range en bas, réduit à sa coche et son nom */
@@ -600,7 +611,7 @@ function finir() {
   const f = $('#exo .fete'); taire('exo');
   f.innerHTML = `<div class="tete"></div><div class="lot"><b>+${C.exos.length * C.serie.gain}</b><span>pièces</span></div>`;
   f.classList.add('on');
-  const t = troisD.poser($('.tete', f), { ombre: '#04584f' }).joue('fier');
+  const t = troisD.poser($('.tete', f), { ombre: ombre('exo') }).joue('fier');
   if (!Kit.calme) for (let i = 0; i < 12; i++) {
     const c = document.createElement('i'); c.className = 'conf'; c.style.background = i % 2 ? ENCRE : CLAIR; f.append(c);
     const an = i / 12 * Math.PI * 2, R = 190 + (i % 3) * 40;
@@ -612,7 +623,7 @@ function exo() {
   q = 0; $('#exo .fete').className = 'fete'; $('#exo .fete').innerHTML = ''; $('#exo .pips').innerHTML = '<i></i>'.repeat(C.exos.length); question(false);
 }
 
-/* ---------- mon Pixel : on le nourrit, on change son skin ---------- */
+/* ---------- mon Pixel : on le nourrit, on change son skin, on change les couleurs de toute l'appli ---------- */
 let ventre = C.pixel.ventre, vue = 'manger';
 const rangee = $('#pixel .rangee');
 function jauge(neuf = -1) {
@@ -632,8 +643,8 @@ function nourrir(b) {
   if (fini) apres(2500, () => { v.joue('amoureux'); dire('pixel', 'Merci !', 2200); });
 }
 $('#pixel .grandface').onclick = () => { dire('pixel', `Niveau ${C.pixel.niveau} · ${C.pixel.pieces} pièces`); visages.pixel.joue('rire'); };
-function plat(id, i) {
-  const b = document.createElement('button'); b.append(Kit.plat(id, 64), PixelPlats[id].label); let d = null;
+function assiette(id) {
+  const b = document.createElement('button'); b.append(plat(id, 64), PixelPlats[id].label); let d = null;
   /* on le touche, ou on le tire jusqu'à Pixel */
   b.onpointerdown = e => { d = { x: e.clientX, y: e.clientY, tire: false }; try { b.setPointerCapture(e.pointerId); } catch {} b.classList.remove('entre'); };
   b.onpointermove = e => { if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; if (!d.tire && Math.hypot(x, y) > 10) { d.tire = true; b.classList.add('tire'); } if (d.tire) b.style.translate = `${x}px ${y}px`; };
@@ -647,30 +658,58 @@ function plat(id, i) {
   return b;
 }
 function tenue(id) {
-  const k = troisD.SKINS[id], b = document.createElement('button'); b.append(Kit.silhouette(76, k.peau), k.nom); b.dataset.skin = id; b.setAttribute('aria-pressed', id === troisD.skin);
+  const k = troisD.SKINS[id], b = document.createElement('button'); b.append(Kit.silhouette(fmt() === 'pi' ? 72 : 64, k.peau), k.nom); b.dataset.skin = id; b.setAttribute('aria-pressed', id === troisD.skin);
   b.onclick = () => { if (id === troisD.skin) { visages.pixel.joue('succes'); return; } visages.pixel.repos(); troisD.changer(id); $$('[data-skin]', rangee).forEach(x => x.setAttribute('aria-pressed', x === b)); };
   return b;
 }
+/* une tuile de thème : sa table, et trois de ses cartes */
+function couleurs(id) {
+  const t = Themes.THEMES[id], b = document.createElement('button'), a = document.createElement('span'); a.className = 'apercu'; a.style.background = t.table;
+  a.innerHTML = ['ecole', 'pixel', 'bus'].map((e, i) => { const r = Themes.ecran(e, t); return `<i style="--k:${i - 1};background:${r.c};border-color:${r.bord}"></i>`; }).join('');
+  b.append(a, t.nom); b.dataset.choix = id; b.setAttribute('aria-pressed', id === Themes.actuel);
+  b.onclick = () => { if (id === Themes.actuel) visages.pixel.joue('succes'); else changerTheme(id, a); }; return b;
+}
 function etaler(v, tour) {
-  vue = v; rangee.innerHTML = ''; $$('.onglets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.vue === v)); $('#pixel .ventre').style.opacity = v === 'manger' ? 1 : 0;
-  (v === 'manger' ? C.pixel.plats.map(plat) : Object.keys(troisD.SKINS).map(tenue)).forEach((b, i) => { b.classList.add('touche', 'plat', tour ? 'tourne' : 'entre'); b.style.cssText = `--i:${i};--x:${i % 3};--y:${i / 3 | 0}`; rangee.append(b); });
+  vue = v; rangee.innerHTML = ''; rangee.dataset.vue = v; const n = v === 'skins' ? 4 : 3; $$('.onglets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.vue === v)); $('#pixel .ventre').style.opacity = v === 'manger' ? 1 : 0;
+  (v === 'manger' ? C.pixel.plats.map(assiette) : v === 'skins' ? Object.keys(troisD.SKINS).map(tenue) : Object.keys(Themes.THEMES).map(couleurs)).forEach((b, i) => { b.classList.add('touche', 'plat', tour ? 'tourne' : 'entre'); b.style.cssText = `--i:${i};--x:${i % n};--y:${i / n | 0}`; rangee.append(b); });
 }
 $$('.onglets button').forEach(b => b.onclick = () => { if (b.dataset.vue !== vue) { taire('pixel'); etaler(b.dataset.vue, true); } });
 function monPixel() { ventre = C.pixel.ventre; jauge(); taire('pixel'); etaler('manger'); visages.pixel.joue('petit-creux'); }
 
-/* ---------- alerte : le bus orange prend tout l'écran ---------- */
+/* ---------- un autre thème ---------- */
+/* ce que la feuille de style ne change pas : les images des icônes, les encres de Pixel, l'écran ouvert */
+function recolorer() {
+  cartes.forEach((c, i) => $('.dessin', c).replaceChildren(iconeDe(P[i].id, P[i].icone, 96))); $('.devant img', bus).replaceWith(iconeDe('bus', 'bus', 64));
+  encrer(); const la = $('.ecran.on:not(#alerte)')?.id;
+  if (la === 'ecole') ecole(); else if (la === 'pixel') etaler(vue); else modules[la]?.theme?.();
+  parent !== window && parent.postMessage({ type: 'theme', theme: Themes.actuel }, '*');
+}
+/** de : la tuile touchée ; sans elle, tout change d'un coup. Le skin de Pixel suit : on peut le rechanger ensuite. */
+function changerTheme(nom, de) {
+  const t = Themes.THEMES[nom]; if (!t || nom === Themes.actuel) return; if (de) { stop(); taire('pixel'); }
+  const mettre = () => { Themes.poser(nom); recolorer(); document.fonts?.load(`40px 'Jersey 10'`); if (troisD.skin !== t.skin) troisD.changer(t.skin); };
+  if (!de || Kit.calme) return mettre();
+  const r = de.getBoundingClientRect(), n = document.createElement('div'), x = r.left + r.width / 2, y = r.top + r.height / 2; n.className = 'nappe'; n.style.cssText = `left:${x}px;top:${y}px;background:${Themes.ecran('pixel', t).c}`; if (t.pixels) n.style.borderRadius = 0;
+  document.body.append(n); enVol = true; const S = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / 100 * 1.05;
+  n.animate([{ transform: 'scale(.2)' }, { transform: `scale(${S})` }], { duration: 420, easing: t.pixels ? 'steps(9)' : 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).onfinish = () => {
+    enVol = false; mettre(); n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).onfinish = () => n.remove();
+  };
+}
+addEventListener('message', m => { if (m.source === parent && m.data && m.data.type === 'theme') changerTheme(m.data.theme); });
+
+/* ---------- alerte : le bus prend tout l'écran ---------- */
 const alerte = $('#alerte');
 $('.qui').textContent = `Bus ${C.bus.ligne} · ${C.bus.heure}`; $('.quand13 b').textContent = C.bus.dans;
 function montrerAlerte() {
   alerte.classList.add('on'); Kit.ici('alerte'); visages.alerte.joue('notification'); const encore = () => { visages.alerte.joue('notification'); apres(6000, encore); }; apres(6000, encore);
   [...alerte.children].forEach((el, i) => anime(el, [{ opacity: 0, translate: '0 50px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: i * 45, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'backwards' }));
 }
-function sonner() { if (Kit.calme) return montrerAlerte(); cacherMatin(); taire('table'); envoler(lireGeo(bus), COUL.bus, $('.face', bus), bus, montrerAlerte); }
+function sonner() { if (Kit.calme) return montrerAlerte(); cacherMatin(); taire('table'); envoler(lireGeo(bus), COUL('bus'), $('.face', bus), bus, montrerAlerte); }
 $$('.choix', alerte).forEach(b => b.onclick = () => {
   if (enVol) return; stop(); const va = b.classList.contains('go');
   const fin = () => { alerte.classList.remove('on'); Kit.ici('accueil'); visages.table.joue(va ? 'succes' : 'salut'); };
   if (Kit.calme) return fin();
-  replier(COUL.bus, () => { fin(); }, () => bus);
+  replier(COUL('bus'), () => { fin(); }, () => bus);
   if (va) apres(700, () => bulleTable(C.phrases.juste, 2000));
 });
 
@@ -694,7 +733,7 @@ function aller(ecran) {
 addEventListener('message', m => { if (m.data && m.data.type === 'aller') { vols++; enVol = false; $$('.vol').forEach(v => v.remove()); } });
 const replacer = () => { if ($('#table').classList.contains('on')) placer(); else actuel?.format?.(); };
 Kit.surFormat(replacer); addEventListener('resize', replacer);
-Kit.pret(aller);
+Kit.pret(aller); if (parent !== window) parent.postMessage({ type: 'theme', theme: Themes.actuel, debut: true }, '*');
 }</script>
 </body>
 </html>

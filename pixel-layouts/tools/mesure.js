@@ -21,7 +21,7 @@ module.exports = ([f]) => {
   /* something that cannot be touched lies on the middle of a button */
   document.querySelectorAll('button').forEach(x => {
     if (!vu(x) || getComputedStyle(x).pointerEvents === 'none') return; const q = x.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2; if (cx < 0 || cy < 0 || cx > W || cy > H) return;
-    const m = document.elementFromPoint(cx, cy); if (m && !x.contains(m) && !m.contains(x) && !m.closest('button') && !vu(m)) r.push(`touche bloquée par « ${m.className} » : « ${(x.textContent.trim() || x.getAttribute('aria-label') || '').slice(0, 24)} »`);
+    const m = document.elementFromPoint(cx, cy); if (m && !x.contains(m) && !m.contains(x) && !m.closest('button') && !m.closest('.p3') && !vu(m)) r.push(`touche bloquée par « ${m.className} » : « ${(x.textContent.trim() || x.getAttribute('aria-label') || '').slice(0, 24)} »`);
   });
   return [...new Set(r)];
 };

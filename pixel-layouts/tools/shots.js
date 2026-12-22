@@ -1,6 +1,6 @@
 /* node tools/shots.js <layout> [out folder] [screens, a,b,c]: the 6 screens (or those) in the 3 formats, three contact sheets, and the faults it can measure. */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
-const id = process.argv[2], out = process.argv[3] || path.join(require('os').tmpdir(), 'pixel-layouts', id), root = path.join(__dirname, '..'), mesure = require('./mesure.js');
+const id = process.argv[2], out = process.argv[3] || path.join(require('os').tmpdir(), 'pixel-layouts', id), root = path.join(__dirname, '..'), mesure = require('./mesure.js'), { prendre } = require('./theme.js');
 const F = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, E = (process.argv[4] || 'accueil,menu,ecole,exo,pixel,alerte').split(','), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 (async () => {
   fs.mkdirSync(out, { recursive: true });
@@ -9,7 +9,7 @@ const F = { pi: [800, 480], couche: [891, 411], debout: [411, 891] }, E = (proce
   await Promise.all(Object.entries(F).map(async ([f, [w, h]]) => {      // the three screens at once
     const p = await b.newPage({ viewport: { width: w, height: h } });
     p.on('pageerror', e => faults.push(`${f}: ERREUR JS ${e.message}`)); p.on('console', m => m.type() === 'error' && !/favicon/.test(m.text()) && faults.push(`${f}: console ${m.text().slice(0, 160)}`));
-    await p.goto(base, { waitUntil: 'load' }); await p.waitForTimeout(700);
+    await prendre(p); await p.goto(base, { waitUntil: 'load' }); await p.waitForTimeout(700);
     for (const e of E) {
       await p.evaluate(e => postMessage({ type: 'aller', ecran: e }, '*'), e); await p.waitForTimeout(1900);
       await p.screenshot({ path: `${out}/${f}-${e}.png` });
