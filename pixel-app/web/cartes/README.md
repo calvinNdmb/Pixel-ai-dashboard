@@ -31,6 +31,8 @@ python3 server.py --demo            # puis http://localhost:8080/?kiosk=1
 python3 tests/test_cartes.py        # le serveur
 node tests/test_cartes_accueil.js   # l'accueil, à toutes les heures de la journée
 node tests/test_cartes_ecrans.js    # chaque écran, touché pour de vrai, dans les trois tailles
+node tests/test_cartes_moments.js   # le week-end, la nuit jusqu'à son lever, la voix qui ouvre un exo ou un jeu, l'écran laissé allumé
+node tests/test_cartes_loin.js      # le navigateur d'un téléphone, le Pi éteint puis rallumé
 node tests/test_cartes_local.js     # le fichier hors ligne de l'appli
 node tests/test_cartes_ancien.js    # l'ancienne page dans son cadre
 node tools/mesure_cartes.js         # la vitesse, processeur ralenti quatre fois

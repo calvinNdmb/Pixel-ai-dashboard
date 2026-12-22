@@ -56,9 +56,12 @@ function sapparence(S, avant) {
 }
 Pont.ecoute(['cartes'], sapparence);
 Pont.ecoute(['cartes', 'weather', 'reveil', 'boutique', 'nourrir', 'exos', 'habitudes', 'lights'], () => { suivreHeure(); guetterBus(); });
-/* le matin arrive : la nuit se referme d'elle-même (ouverte en plein jour, elle reste) */
-let momentVu = '';
-Donnees.minute(() => { if (window.Ancien?.ouvert) return; const la = $('.ecran.on:not(#alerte)')?.id, m = momentIci(), change = momentVu && m !== momentVu; momentVu = m; if (la === 'nuit' && change && m !== 'soir' && !tard() && !reveil.encore) { changerMoment(m); Kit.aller('accueil'); } else suivreHeure(); guetterBus(); });
+/* à l'heure de son lever, la nuit se referme d'elle-même (pas avant : sa chambre reste dans le noir). Ouverte en plein jour, elle reste */
+let deboutVu = true;
+Donnees.minute(() => {
+  if (window.Ancien?.ouvert) return; const la = $('.ecran.on:not(#alerte)')?.id, leve = debout(), matin = leve && !deboutVu; deboutVu = leve;
+  if (la === 'nuit' && matin && !reveil.encore) { changerMoment(momentIci()); Kit.aller('accueil'); } else suivreHeure(); guetterBus();
+});
 /* le réveil sonne : de n'importe où */
 Pont.ecoute(['reveil'], S => { if (!html.classList.contains('pret')) return; const la = $('#reveil').classList.contains('on'); if (S.reveil.ring && !la) { window.Ancien?.fermer?.(); vols++; enVol = false; $$('.vol').forEach(v => v.remove()); Kit.aller('reveil'); } });
 /* l'écran ouvert peut la dire lui-même (Parler, Lumières : prend) */
@@ -73,7 +76,18 @@ function direEcran(ecran) {
 }
 Pont.ecoute(['screen'], (S, avant) => {
   dits = dits.filter(d => Date.now() - d.t < 4000); const i = dits.findIndex(d => d.v === S.screen); if (i >= 0) { dits.splice(0, i + 1); return; }
-  const v = ECRAN_DE[S.screen], la = $('.ecran.on:not(#alerte)')?.id; if (Pont.ici !== 'pi' || !avant.server_now || !v || enVol || la === 'reveil' || la === v || (v === 'accueil' && (la === 'table' || la === 'parler'))) return; Kit.aller(v);
+  const v = ECRAN_DE[S.screen], la = $('.ecran.on:not(#alerte)')?.id; if (Pont.ici !== 'pi' || !avant.server_now || !v || enVol || la === 'reveil' || la === v || (v === 'accueil' && (la === 'table' || la === 'parler'))) return;
+  if (la === 'nuit' && exoNeuf(S, avant)) return; Kit.aller(v);      // un exo fait sur le téléphone, au lit, ne rallume pas la chambre
+});
+/* un exo ou un jeu demandé autrement qu'au doigt (la voix, un mot tapé, Claude, un exo photographié) : son écran s'ouvre. Écouté après « screen », que le serveur change en même temps */
+const exoNeuf = (S, avant) => { const c = S.exos?.cur; return !!c && c.etat === 'question' && (c.i || 1) === 1 && c.id !== avant.exos?.cur?.id; };
+const peutOuvrir = (avant, ecran) => { const la = $('.ecran.on:not(#alerte)')?.id; return !!avant.server_now && !alerte.classList.contains('on') && ![ecran, 'nuit', 'reveil'].includes(la) && !window.Ancien?.ouvert && (Pont.ici === 'pi' || Pont.ici === 'local' || la === 'parler'); };
+const ouvrirNet = ecran => { vols++; enVol = false; $$('.vol').forEach(v => v.remove()); Kit.aller(ecran); };
+Pont.ecoute(['exos'], (S, avant) => { if (exoNeuf(S, avant) && performance.now() - ex.lance > 4000 && peutOuvrir(avant, 'exo')) ouvrirNet('exo'); });      // demandé ici puis quitté aussitôt : il ne se rouvre pas
+const JEU_ICI = { cache: 'cache', pfc: 'chifoumi', etoiles: 'etoiles', simon: 'simon' };
+Pont.ecoute(['habitudes'], (S, avant) => {      // « on joue ? » : le jeu d'ici remplace celui du serveur, que seule l'ancienne page montrait
+  const p = S.habitudes?.partie; if (!p || p.etat !== 'joue' || p.id === avant.habitudes?.partie?.id || !['commande', 'claude'].includes(p.par) || !peutOuvrir(avant)) return;
+  Pont.agir('habitudes.stop'); ouvrirNet('jeux'); modules.jeux?.lancer?.(JEU_ICI[p.jeu]);
 });
 /* une animation demandée à Pixel : la sienne en 3D si elle existe sous ce nom, sinon une voisine */
 const VOISINES = { succes: 'succes', bravo: 'fier', fier: 'fier', confus: 'confus', surpris: 'surpris', notification: 'notification', amoureux: 'amoureux', rire: 'rire', danse: 'danse', sommeil: 'lumieres-baille', 'petit-creux': 'petit-creux', reveil: 'bonjour', salut: 'salut' };

@@ -38,6 +38,9 @@
     const P = w.WebSocket && w.WebSocket.prototype, envoie = P && P.send;
     if (envoie) P.send = function (d) { if (typeof d === 'string' && d.includes('"kiosk.ready"')) return; return envoie.call(this, d); };
     if (!window.ReactNativeWebView) return;
+    /* l'appli donne la caméra à la page du dessus (plugs.ts, cameraPlug) : le cadre la voit aussi, et apprend la réponse */
+    for (const k of ['PixelPhotoPermission', 'PixelCameraGranted']) try { Object.defineProperty(w, k, { configurable: true, get: () => window[k], set: () => {} }); } catch { /* déjà posé */ }
+    window.PixelCours = { cameraReady: ok => { try { cadre?.contentWindow?.PixelCours?.cameraReady?.(ok); } catch { /* refermé entre-temps */ } } };
     let vu = false;
     const stub = { postMessage(s) {
       let d = null; try { d = JSON.parse(s); } catch { /* pas du JSON : à l'appli */ }

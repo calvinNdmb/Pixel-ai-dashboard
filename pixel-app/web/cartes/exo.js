@@ -1,5 +1,5 @@
 /* ---------- exos : le jeu est chez Pixel (pixel/exos.py), une série de 5. Ici on montre Pont.S.exos.cur et on envoie ses réponses ; la bonne n'arrive qu'après. ajuster et creer : ecole.js ---------- */
-const ex = { id: null, etat: '', faux: 0, occupe: false, demande: 0, serie: null, pieces: 0, b: null };
+const ex = { id: null, etat: '', faux: 0, occupe: false, demande: 0, lance: -1e9, serie: null, pieces: 0, b: null };      // lance : quand cet écran a demandé un exo (aller.js)
 const vus = new Map();      // la bourse au début de chaque série : ce qu'elle a vraiment rapporté
 const exCur = () => Pont.S.exos.cur;
 function exAgir(action, args) { if (Pont.agir(action, args)) return true; annoncer('Pixel ne répond pas.'); return false; }
@@ -11,7 +11,7 @@ function exVide(phrase) {
   const boite = creer('div', 'rien'), b = creer('button', 'touche', 'Recommencer'); b.onclick = lancer; boite.append(creer('p', '', phrase), b); z.append(boite);
 }
 function lancer() {
-  if (!exAgir('exos.nouveau', { mode: 'serie' })) return exVide('Pixel ne répond pas.');
+  ex.lance = performance.now(); if (!exAgir('exos.nouveau', { mode: 'serie' })) return exVide('Pixel ne répond pas.');
   ex.id = null; ex.etat = ''; $('#exo .zone').innerHTML = ''; $('#exo .fete').className = 'fete'; const n = ex.demande = ex.demande + 1;
   apres(2500, () => { if (ex.demande === n && !ex.etat) { ex.demande = 0; exVide('Pixel ne répond pas.'); } });
 }

@@ -142,6 +142,13 @@ setInterval(() => {
   if (moment !== 'soir' || etat !== 'accueil' || enVol || !table.classList.contains('on') || document.hidden || window.Ancien?.ouvert) { calmeDepuis = 0; return; }
   calmeDepuis++; if (calmeDepuis === 20 && !Kit.calme) visages.table.joue('lumieres-baille'); if (calmeDepuis >= 90 && tard() && Pont.ici === 'pi') dormir();
 }, 1000);
+/* le Pi laissé sur un autre écran revient à l'accueil, dix minutes après la dernière touche (deux, l'heure du coucher passée : il pourra dormir). Un minuteur qui tourne reste, une conversation aussi */
+let seulDepuis = 0, seulSur = ''; for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { seulDepuis = 0; }, true);
+if (Pont.ici === 'pi') setInterval(() => {
+  const S = Pont.S, la = $('.ecran.on:not(#alerte)')?.id || '', ou = la + etat; if (ou !== seulSur) { seulSur = ou; seulDepuis = 0; }
+  if (enVol || ['', 'nuit', 'reveil'].includes(la) || (la === 'table' && etat === 'accueil') || window.Ancien?.ouvert || (la === 'minuteur' && S.timer?.running) || (la === 'parler' && (S.voix?.on || (S.chat?.phase || 'idle') !== 'idle'))) { seulDepuis = 0; return; }
+  if (++seulDepuis >= (tard() ? 120 : 600)) { seulDepuis = 0; Kit.aller('accueil'); }
+}, 1000);
 function dormir() { calmeDepuis = 0; if (enVol) return; stop(); taire('table'); cacherMatin(); paupieres(() => Kit.aller('nuit')); }
 /** L'écran se ferme comme des paupières, change, puis s'éclaircit. */
 function paupieres(puis) {

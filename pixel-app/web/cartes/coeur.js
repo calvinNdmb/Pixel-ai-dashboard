@@ -28,13 +28,25 @@ const stop = () => { attentes.forEach(clearTimeout); attentes = []; };
 
 /* ---------- l'heure qu'il est : elle décide de la carte du dessus, du bus, du temps qu'il fait et de la lumière ---------- */
 const MOMENTS = { lever: { carte: 'ecole' }, matin: { carte: 'ecole' }, apres: { carte: 'exo' }, soir: { carte: 'lumieres' }, nuit: { carte: 'lumieres' } };
-/** Le moment de la journée, à l'horloge : ses heures de coucher et de lever sont celles de Pixel (habitudes.horaires, en minutes). Le soir commence une heure et demie avant le coucher. */
+/** Ses heures d'aujourd'hui, en minutes (habitudes.horaires). Le week-end a les siennes ; avant 5 h 30, c'est encore la soirée de la veille. */
+function horairesIci() {
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), h = Pont.S.habitudes?.horaires || {}, w = h.weekend || {}, soir = new Date(d - (m < 330 ? 864e5 : 0)).getDay();
+  return { m, coucher: ([5, 6].includes(soir) ? w.coucher : null) ?? h.coucher ?? 1260, lever: ([0, 6].includes(d.getDay()) ? w.reveil : null) ?? h.reveil ?? 450 };
+}
+const depuis = (debut, x) => (x - debut + 2880) % 1440;      // les minutes passées depuis cette heure-là : un coucher à minuit vient bien après 21 h
+/** Le moment de la journée, à l'horloge. Le matin commence une heure avant son lever, à 6 h au plus tard ; le soir, une heure et demie avant son coucher. */
 function momentIci() {
-  const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), h = Pont.S.habitudes?.horaires || {}, coucher = h.coucher ?? 1260, lever = Math.min(h.reveil ?? 450, 420);
-  return m >= coucher - 90 || m < lever - 60 ? 'soir' : m < 720 ? 'matin' : 'apres';
+  const { m, coucher, lever } = horairesIci(), debut = Math.min(lever, 420) - 60, t = depuis(debut, m);
+  return t >= depuis(debut, coucher - 90) ? 'soir' : t < depuis(debut, 720) ? 'matin' : 'apres';
 }
 /** L'heure de dormir est passée : le soir, l'écran s'endort tout seul si personne ne le touche. */
-function tard() { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), c = Pont.S.habitudes?.horaires?.coucher ?? 1260; return m >= c || m < 330; }
+function tard() { const { m, coucher } = horairesIci(); return depuis(330, m) >= depuis(330, coucher); }
+/** L'heure d'être debout : son lever est passé, et aucun réveil ne doit encore sonner ce matin. */
+function debout() {
+  const { m, coucher, lever } = horairesIci(), r = Pont.S.reveil || {}, j = (new Date().getDay() + 6) % 7;
+  if (m < 720 && r.days?.includes(j) && enMin(r.times?.[j > 4 ? 1 : 0] || '0:00') > m) return false;
+  return depuis(lever, m) < depuis(lever, coucher);
+}
 const enMin = h => { const [a, b] = h.split(':'); return a * 60 + +b; }, enHeure = m => { m = (m + 1440) % 1440; return (m / 60 | 0) + ':' + String(m % 60).padStart(2, '0'); };
 /* le réveil : celui du Pi (pixel/reveil.py), réglé dans Nuit ; il sonne dans Réveil. heure : la prochaine fois qu'il sonne. Le téléphone sans Pi a le sien (l'appli Horloge) */
 const reveil = {

@@ -30,8 +30,8 @@ window.Pont = (() => {
   };
   let naitre; const pret = new Promise(ok => { naitre = ok; });
 
-  function recu(p) {
-    const avant = S; S = { ...VIDE, ...p }; if (p.server_now) decalage = p.server_now - Date.now();
+  function recu(p, copie) {
+    const avant = S; S = { ...VIDE, ...p }; if (p.server_now && !copie) decalage = p.server_now - Date.now();
     const change = new Set(); for (const k in textes) { const t = JSON.stringify(S[k]); if (t !== textes[k]) { textes[k] = t; change.add(k); } }
     if (change.size) for (const o of [...oreilles]) if (o.cles.some(k => change.has(k))) { try { o.fn(S, avant); } catch (e) { console.error('Pont : ' + e.message, e); } }
     naitre();
@@ -53,7 +53,7 @@ window.Pont = (() => {
   }
   /** Jamais relié : pas le bon code (403), ou pas de Pi du tout. En attendant, Pixel se réveille avec sa dernière copie. */
   function refuse() {
-    if (kiosque) return; if (!S.server_now) { try { const g = JSON.parse(range.lit('pixel_snap')); if (g && g.boutique) recu(g); } catch { /* rien de gardé */ } }
+    if (kiosque) return; if (!S.server_now) { try { const g = JSON.parse(range.lit('pixel_snap')); if (g && g.boutique) recu(g, true); } catch { /* rien de gardé */ } }
     fetch(ADRESSE, { cache: 'no-store' }).then(r => { if (!ouvert && r.status === 403) { app({ access: false }); P.refus = true; liaison(); naitre(); } }, () => {});
   }
   const suivis = new Set(), liaison = () => suivis.forEach(f => f(enLigne));

@@ -59,7 +59,7 @@ async def units():
         hub, C, clock = pixel(tmp)
         s = lambda: hub.s["cartes"]
         check("a new start", s()["theme"] == "prune" and s()["skin"] == "violet" and s()["habit"] is None and s()["bus"] is None
-              and s()["ecole"] is None and s()["jeux"] == {"gagne": 0, "max": 30})
+              and s()["ecole"] is None and (s()["jeux"]["gagne"], s()["jeux"]["max"]) == (0, 30) and s()["jeux"]["jour"] == dt.date.fromtimestamp(clock.t).isoformat(), str(s()["jeux"]))
         await hub.dispatch("cartes.acheter", {"sorte": "habits", "id": "couronne"})
         check("not enough coins: a word, nothing taken", hub.boutique.pieces == 20 and s()["acquis"] == [] and "280" in said(hub), said(hub))
         await hub.dispatch("cartes.acheter", {"sorte": "habits", "id": "noeud"})
@@ -95,7 +95,11 @@ async def units():
         e = s()["ecole"]
         check("the diary is checked: wrong lines out, lists at 400, nothing unknown kept", e["lessons"] == [LESSON] and len(e["homework"]) == 398
               and e["homework"][0] == WORK and e["semaine"] is None and e["vacances"] == [["2026-12-19", "2027-01-04"]] and "evil" not in e, str(e)[:300])
-        check("the bus is kept, dated", s()["bus"] == BUS and s()["maj"] > 0)
+        check("the bus is kept, the diary dated", s()["bus"] == BUS and s()["maj"] == int(clock.t * 1000))
+        clock.t += 7 * 86400
+        await hub.dispatch("cartes.agenda", {"bus": BUS})
+        check("a week later, a phone that has only a bus: the week A or B still counts from the diary's day", s()["maj"] == int((clock.t - 7 * 86400) * 1000))
+        clock.t -= 7 * 86400
         for bad in (dict(BUS, times=["7:25"]), dict(BUS, days=[8]), dict(BUS, origin="o" * 97), dict(BUS, days=[]), "x", 3):
             await hub.dispatch("cartes.agenda", {"bus": bad})
         await hub.dispatch("cartes.agenda", {"ecole": {"lessons": 1}})

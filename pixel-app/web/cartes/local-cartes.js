@@ -106,13 +106,12 @@ A['cartes.jeu'] = ({ n } = {}) => {
   const j = C().jeux, plus = Math.min(n, j.max - j.gagne); if (plus > 0) j.gagne += gagner(plus, 'jeu');
 };
 A['cartes.agenda'] = (a = {}) => {                  // a key left out: unchanged; null: erased; a wrong value: unchanged
-  const c = C(); let recu = false;
+  const c = C();
   for (const [k, f] of [['bus', busDe], ['ecole', ecoleDe]]) {
     if (!has(a, k)) continue;
     const v = a[k] === null ? null : f(a[k]);
-    if (a[k] === null || v) { c[k] = v; recu = true; }
+    if (a[k] === null || v) { c[k] = v; if (k === 'ecole') c.maj = Date.now(); }      // la semaine A, B ou C est celle de ce jour-là : un bus seul ne la déplace pas
   }
-  if (recu) c.maj = Date.now();
 };
 A['cartes.devoir'] = ({ cle, fait } = {}) => {
   const e = C().ecole; if (!e || typeof cle !== 'string' || typeof fait !== 'boolean') return;

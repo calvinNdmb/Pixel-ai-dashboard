@@ -205,7 +205,7 @@ class Cartes:
 
     def publish(self):
         self.hub.s["cartes"] = {"theme": self.theme, "skin": self.skin, "habit": self.habit, "acquis": list(self.acquis),
-                                "son": self.son, "jeux": {"gagne": self.gagne, "max": PLAFOND}, "bus": self.bus, "ecole": self.ecole,
+                                "son": self.son, "jeux": {"gagne": self.gagne, "max": PLAFOND, "jour": self.jour}, "bus": self.bus, "ecole": self.ecole,
                                 "coches": dict(self.coches), "maj": self.maj}
         self.hub.mark()
 
@@ -280,8 +280,8 @@ class Cartes:
             self.bus, self.demo_bus, recu = bus(b), False, True
         if e is None or (e is not _RIEN and ecole(e)):
             self.ecole, self.demo_ecole, recu = self._recocher(ecole(e)), False, True
+            self.maj = int(self.now() * 1000)       # the week A, B or C is the one of this day: a bus alone does not move it
         if recu:
-            self.maj = int(self.now() * 1000)
             self._change()
 
     def _recocher(self, e):

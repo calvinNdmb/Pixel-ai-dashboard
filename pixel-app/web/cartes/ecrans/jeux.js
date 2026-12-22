@@ -72,6 +72,8 @@ ${ORDRE.map(id => jeux[id].css || '').join('\n')}`,
       choisir();
     },
     sortir() { vider(); },
+    /** Un jeu précis, tout de suite (« on joue à cache-cache » : aller.js). */
+    lancer(id) { if (jeux[id]) lancer(id); },
     /* pendant un jeu, « Retour » ramène au choix des jeux */
     retour() { if (!enCours) return false; choisir(); return true; },
     info: () => ORDRE.length + ' jeux',
