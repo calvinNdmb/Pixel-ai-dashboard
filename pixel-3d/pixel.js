@@ -135,8 +135,8 @@ class Pixel {
 
   /* ---------- the springs ---------- */
   tune() {
-    const [k, z] = FEELS[this.feelName], [k2, z2] = this.clipFeel, calm = this.calm;
-    for (const s of this.springs) if (s.feel) { s.k = s.k0 * k * k2; s.z = calm ? 1 : Math.min(1, s.z0 * z * z2); }
+    const [k, z] = FEELS[this.feelName], [k2, z2] = this.clipFeel, calm = this.calm, least = this.clipFeel === RESSORTS.normal ? 0.2 : 0;      // with soft springs, his lock of hair would still swing long after the end
+    for (const s of this.springs) if (s.feel) { s.k = s.k0 * k * k2; s.z = calm ? 1 : Math.min(1, Math.max(least, s.z0 * z * z2)); }
     this.edge.k = 150 * k; this.edge.z = calm ? 1 : Math.min(0.9, 0.26 * z);
   }
   /** What is asked for, in this order: by the animation, by his mood, else his rest. */
