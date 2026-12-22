@@ -42,7 +42,7 @@ const noir = Pont.ici !== 'pi' ? null : {
     const pris = this.occupe(); if (pris) this.vu = performance.now();
     if (this.cache) { if (pris || !nuit || la !== 'nuit') this.rallumer(); return; }
     if (pris || !nuit || enVol || $('.eteint') || performance.now() - this.vu < REPOS_NUIT) return;
-    window.Ancien?.fermer?.(); if (la !== 'nuit') dormir(); else this.eteindre();      // il s'endort d'abord (son clavier s'éteint) ; au tour d'après, le noir
+    window.Ancien?.fermer?.(); if (la !== 'nuit') dormir(true); else this.eteindre();      // il s'endort d'abord (son clavier s'éteint) ; au tour d'après, le noir
   },
 };
 if (noir) {

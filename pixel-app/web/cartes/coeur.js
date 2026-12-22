@@ -98,13 +98,13 @@ function enVue(plat) {
   const la = $('.ecran.on:not(#alerte)')?.id, mot = plat ? 'Mode 2D' : 'Mode 3D'; try { navigator.vibrate?.(18); } catch { /* pas de vibreur */ }
   if (la === 'table') bulleTable(mot, 1300); else if (la === 'pixel') dire('pixel', mot, 1300);
 }
-/* à l'accueil il tient ses cartes : elles suivent ses mouvements */
+/* à l'accueil il tient ses cartes : elles suivent ses mouvements. Sur le Pi, il n'a rien dans les mains (repos.js) */
 const suivre = (px, u) => { if (etat !== 'accueil') return; const g = px.group.position; main.style.translate = `${(Kit.clamp(g.x, -2, 2) * u).toFixed(1)}px ${(Kit.clamp(-g.y, -5, 4) * u).toFixed(1)}px`; };
 const troisD = Kit.pixel3d({ occupe: () => enVol, vue: enVue }), ombre = id => () => Themes.ombre(COUL(id));
 const encrer = () => troisD.encres(el => { const e = el && el.closest('[data-coul],.ecran'); return Themes.encres(e ? e.id === 'alerte' ? 'bus' : e.dataset.coul || e.id : ''); });
 encrer();
 const visages = {
-  table: troisD.poser($('#table .visage'), { tient: true, force: 0, image: suivre }),
+  table: troisD.poser($('#table .visage'), Pont.ici === 'pi' ? { ombre: '#0B1226', get force() { return moment === 'soir' ? .4 : 0; } } : { tient: true, force: 0, image: suivre }),
   ecole: troisD.poser($('#ecole .tete'), { ombre: ombre('ecole') }),
   exo: troisD.poser($('#exo .tete'), { ombre: ombre('exo') }),
   pixel: troisD.poser($('#pixel .grandface'), { ombre: ombre('pixel') }),

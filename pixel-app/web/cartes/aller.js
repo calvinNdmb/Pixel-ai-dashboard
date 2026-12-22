@@ -1,7 +1,7 @@
 /* ---------- aller ---------- */
 let premiere = true, vuLever = false;
 function aller(ecran) {
-  rendre(); actuel?.sortir?.(); actuel = null; stop(); if (!enVol) $$('.vol').forEach(v => v.remove());
+  window.Repos?.lever(null); rendre(); actuel?.sortir?.(); actuel = null; stop(); if (!enVol) $$('.vol').forEach(v => v.remove());
   geste = null; table.classList.remove('glisse'); alerte.classList.remove('on');
   ['table', ...ROUTES].forEach(taire); infos(); cacherMatin();
   const id = ROUTES.includes(ecran) ? ecran : 'table'; if (moment === 'nuit' && id !== 'nuit' && id !== 'reveil') changerMoment(momentIci());
@@ -14,7 +14,7 @@ function aller(ecran) {
     if (ecran === 'alerte' && C.bus) apres(Kit.calme ? 0 : 500, sonner);
   } else if (modules[id]) { actuel = modules[id]; actuel.entrer(); }
   else ({ ecole, exo, pixel: monPixel })[id]();
-  arrive(ecran);
+  window.Repos?.decor(); arrive(ecran);
 }
 /** Chaque arrivée sur un écran, au doigt (Kit.ici) ou non : l'appli sait si Retour a quelque chose à fermer, et les touches du Stream Deck suivent l'écran du Pi. */
 function arrive(ecran) { feuilleOuverte(ecran !== 'accueil' && ecran !== 'alerte'); direEcran(ecran); }
@@ -77,7 +77,7 @@ let ditCarte = ''; function direCarte(ecran) { if (Pont.ici === 'pi' && Pont.S.s
 Pont.liaison(la => { const e = $('.ecran.on:not(#alerte)')?.id; if (la && ditCarte) { ditCarte = ''; direCarte($('.eteint') ? 'noir' : e === 'table' ? etat : e || 'accueil'); } });      // le serveur a redémarré : il ne sait plus
 Pont.ecoute(['cartes'], (S, avant) => {
   const o = S.cartes.ouvre, la = $('.ecran.on:not(#alerte)')?.id; if (Pont.ici !== 'pi' || !avant.server_now || !o || o.id === avant.cartes?.ouvre?.id || la === 'reveil') return;
-  noir?.rallumer(); $('.eteint')?.click(); window.Ancien?.fermer?.(); if (la === o.ecran || (o.ecran === 'accueil' && la === 'table' && etat === 'accueil' && !alerte.classList.contains('on'))) return direEcran(o.ecran);
+  noir?.rallumer(); window.Repos?.lever('salut'); $('.eteint')?.click(); window.Ancien?.fermer?.(); if (la === o.ecran || (o.ecran === 'accueil' && la === 'table' && etat === 'accueil' && !alerte.classList.contains('on'))) return direEcran(o.ecran);
   if (la === 'nuit' && o.ecran === 'accueil') premiere = true; if (o.ecran !== 'nuit') return ouvrirNet(o.ecran);
   vols++; enVol = false; $$('.vol').forEach(v => v.remove()); dormir();
 });
@@ -109,7 +109,7 @@ Pont.ecoute(['habitudes'], (S, avant) => {      // « on joue ? » : le jeu d'ic
 });
 /* une animation demandée à Pixel : la sienne en 3D si elle existe sous ce nom, sinon une voisine */
 const VOISINES = { succes: 'succes', bravo: 'fier', fier: 'fier', confus: 'confus', surpris: 'surpris', notification: 'notification', amoureux: 'amoureux', rire: 'rire', danse: 'danse', sommeil: 'lumieres-baille', 'petit-creux': 'petit-creux', reveil: 'bonjour', salut: 'salut' };
-Pont.ecoute(['anim'], S => { const id = S.anim && S.anim.id; if (!id || etat !== 'accueil' || !$('#table').classList.contains('on') || enVol) return; visages.table.joue(window.P3?.ANIMATIONS?.[id] ? id : VOISINES[id] || 'salut'); });
+Pont.ecoute(['anim'], S => { const id = S.anim && S.anim.id; if (!id || etat !== 'accueil' || !$('#table').classList.contains('on') || enVol) return; window.Repos?.lever(); visages.table.joue(window.P3?.ANIMATIONS?.[id] ? id : VOISINES[id] || 'salut'); });
 
 /* ---------- le début ---------- */
 const replacer = () => { ecritHaut = ''; ecrireHaut(); if ($('#table').classList.contains('on')) placer(); else actuel?.format?.(); };

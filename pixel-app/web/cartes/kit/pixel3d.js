@@ -177,7 +177,7 @@ window.Kit.pixel3d = (o = {}) => {
   function venir(v) {
     clearTimeout(depart); const neuf = parti || boite.parentElement !== v.el; parti = false; hote = v; if (boite.parentElement !== v.el) v.el.append(boite);
     if (neuf && !Kit.calme) boite.animate([{ transform: 'translateY(16%) scale(.6)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], { duration: 460, easing: 'cubic-bezier(.34,1.5,.64,1)' });      // he pops up
-    large = boite.offsetWidth; if (px) { habiller(v); px.resize(); } else if (window.P3 && window.P3.Pixel) naitre();
+    large = boite.offsetWidth; if (px) { habiller(v); px.resize(); } else if (window.P3 && window.P3.Pixel) { naitre(); if (px) habiller(v); }      // born right here: with the mood of this place
   }
   return {
     pret, SKINS, changer, get skin() { return skin; },

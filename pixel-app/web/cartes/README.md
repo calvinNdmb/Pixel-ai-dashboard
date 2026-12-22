@@ -12,6 +12,7 @@ Il n'y a rien à compiler. Ce sont des scripts classiques, chargés dans l'ordre
 | `coeur.js`, `cartes.js` | Les moments de la journée, les pièces, le son ; l'accueil, le menu, la carte qui s'envole, et la boîte à outils `T` donnée à chaque écran |
 | `ecole.js`, `exo.js`, `monpixel.js`, `couleurs.js`, `alerte.js` | École, Exos, Mon Pixel (repas, skins, habits), les thèmes, l'alerte du bus |
 | `ecrans/` | Jeux (quatre), Parler, Lumières, Minuteur, Météo, Réglages, Nuit et Réveil : un fichier par écran. `themes.js` : les couleurs des six thèmes |
+| `repos.js` | Sur le Pi, personne ne touche l'écran : le jour, Pixel rentre dans son vieil écran et s'y occupe seul (un second Pixel, plat, qui coûte bien moins que la 3D) ; le soir, il est dehors, devant la lune, avec le vrai temps qu'il fait. Un toucher le réveille, au milieu, et le bouton du haut étale ses cartes |
 | `noir.js` | Sur le Pi : la nuit, après 10 minutes sans personne, la lumière de l'écran s'éteint pour de vrai. « Écran noir » coupe la même |
 | `aller.js` | Passer d'un écran à l'autre, ce que dit Pixel, le Stream Deck, l'appli Android, le démarrage |
 | `ancien.js` | L'ancienne page dans un cadre, pour ce que les cartes ne montrent pas (vidéo envoyée, partage d'écran, Codex, ses souvenirs…). Sur le Pi, il s'ouvre et se ferme tout seul |
@@ -39,6 +40,7 @@ node tests/test_cartes_accueil.js   # l'accueil, à toutes les heures de la jour
 node tests/test_cartes_ecrans.js    # chaque écran, touché pour de vrai, dans les trois tailles
 node tests/test_cartes_cadre.js     # neuf vrais écrans, la caméra, la rotation, le clavier, Pixel en 2D
 node tests/test_cartes_moments.js   # le week-end, la nuit jusqu'à son lever, la voix qui ouvre un exo ou un jeu, l'écran laissé allumé
+node tests/test_cartes_repos.js     # Pixel au repos : son vieil écran, dehors, et ce qui le réveille
 node tests/test_cartes_noir.js      # la nuit, l'écran éteint pour de vrai, et ce qui le rallume
 node tests/test_cartes_loin.js      # le navigateur d'un téléphone, le Pi éteint puis rallumé
 node tests/test_cartes_local.js     # le fichier hors ligne de l'appli

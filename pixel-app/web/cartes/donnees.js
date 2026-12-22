@@ -10,10 +10,11 @@ window.Donnees = (() => {
 
   /* ---------- le temps qu'il fait ---------- */
   const conseil = (ciel, t) => ciel === 'orage' ? 'Reste au chaud.' : ciel === 'pluie' ? 'Prends ton parapluie.' : ciel === 'neige' ? 'De la neige !' : t <= 6 ? 'Mets ton manteau.' : t <= 15 ? 'Un pull suffit.' : t >= 27 ? 'Pense à boire.' : 'Beau temps !';
-  const nuitNoire = h => h >= 21 || h < 6;
+  /** Fait-il nuit à cette heure-là (7.5 : 7 h 30) ? Le soleil se couche vers 17 h en décembre, vers 22 h en juin. */
+  const nuitNoire = h => { const d = maintenant(), mois = d.getMonth() + d.getDate() / 31; return h >= 19.5 + 2.5 * Math.cos((mois - 5.7) / 6 * Math.PI) || h < 6; };
   function meteo(w) {
     if (!w || !w.now || !w.days) { C.meteo = null; return; }
-    const h = maintenant().getHours(), ciel = (k, x) => k === 'soleil' && nuitNoire(x) ? 'nuit' : k;
+    const d = maintenant(), h = d.getHours() + d.getMinutes() / 60, ciel = (k, x) => k === 'soleil' && nuitNoire(x) ? 'nuit' : k;
     const heures = [{ h: 'Maintenant', t: w.now.t, ciel: ciel(w.now.kind, h) }], liste = Array.isArray(w.heures) ? w.heures : [];
     for (let i = 1; i < liste.length && heures.length < 4; i++) if ([7, 12, 16, 20].includes(liste[i].h) && i > 1) heures.push({ h: liste[i].h + ' h', t: liste[i].t, ciel: ciel(liste[i].kind, liste[i].h) });
     const pluie = liste.slice(0, 14).find((x, i) => i && (x.kind === 'pluie' || x.kind === 'orage') && !(x.pluie < 40)), jours = w.days.slice(1, 5).map(d => ({ h: d.name[0] + d.name.slice(1).toLowerCase(), t: d.tmax, ciel: d.kind }));
@@ -69,5 +70,5 @@ window.Donnees = (() => {
   const minutes = new Set(); let derniere = '';
   setInterval(() => { const h = C.heure; horloge(); if (C.heure === derniere && h === C.heure) return; derniere = C.heure; const S = window.Pont.S; meteo(S.weather); ecole(S.cartes); bus(S.cartes); for (const f of minutes) { try { f(); } catch (e) { console.error(e); } } }, 1000);
   tout(window.Pont.S); derniere = C.heure;
-  return { minute(fn) { minutes.add(fn); }, tout: () => tout(window.Pont.S), date, nom, signe, enMin };
+  return { minute(fn) { minutes.add(fn); }, tout: () => tout(window.Pont.S), date, nom, signe, enMin, nuitNoire };
 })();

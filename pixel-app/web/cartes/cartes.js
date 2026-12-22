@@ -59,17 +59,20 @@ const PLACE = {
   couche: { bus: [775, 156, .94], pixel: [268, -8, 340], main: [434, 322, .47], bulle: [446, 10], menu: [445, 236, 1.12, .76, 204, 160], mbulle: [445, 12], roue: [840, 60, .32] },
   debout: { bus: [306, 146, .82], pixel: [4, 262, 403], main: [205, 676, .53], bulle: [205, 300], menu: [205, 312, 1.44, .74, 102, 230], mbulle: [205, 30], roue: [357, 62, .32] },
 };
+/* sur le Pi, il est au milieu, sans rien dans les mains : ses cartes sont dans le bouton du haut, à droite (pile). repos.js */
+PLACE.centre = { ...PLACE.pi, bus: [702, 242, .8], pixel: [210, 4, 380], bulle: [400, 20], pile: [734, 58, .22] };
+const auCentre = () => Pont.ici === 'pi' && fmt() === 'pi', placeIci = () => PLACE[auCentre() ? 'centre' : fmt()];
 /* le menu tourne en rond : de combien une carte est à droite (ou à gauche) de celle du milieu */
 const ecart = i => { const d = (((i - pos) % N) + N) % N; return d > N / 2 ? d - N : d; };
 function placer() {
-  const f = fmt(), L = PLACE[f], menu = etat === 'menu', glisse = table.classList.contains('glisse');
-  table.dataset.etat = etat; if (!C.bus) bus.classList.remove('vu'); const sansBus = !C.bus, dx = sansBus && f === 'pi' ? 80 : 0, haut = utile();      // pas de bus : il se met au milieu
+  const f = fmt(), L = placeIci(), pile = L.pile, menu = etat === 'menu', glisse = table.classList.contains('glisse');
+  table.dataset.etat = etat; table.toggleAttribute('data-centre', !!pile); if (!C.bus) bus.classList.remove('vu'); const sansBus = !C.bus, dx = sansBus && f === 'pi' && !pile ? 80 : 0, haut = utile();      // pas de bus : il se met au milieu
   cartes.forEach((c, i) => {
     let x, y, r, s, z, o = 1, t = 0, saute = false;
     if (!menu) {                                        // un petit éventail dans ses mains
       const k = mod(i - haut), d = k - (N - 1) / 2, a = d * 10 * Math.PI / 180, [mx, my, ms] = L.main, R = 380 * ms;      // la carte utile est sur le dessus
       s = ms; x = mx + dx + R * Math.sin(a); y = my + R * (1 - Math.cos(a)); r = d * 10; z = 20 - k; c.classList.toggle('dessus', !k); c.dataset.d = '';
-      c.style.transitionDelay = (N - 1 - k) * 20 + 'ms';
+      c.style.transitionDelay = (N - 1 - k) * 20 + 'ms'; if (pile) { [x, y, s] = pile; r = 0; }
     } else {
       const d = ecart(i), a = Math.abs(d), w = Math.max(0, 1 - a), sg = Math.sign(d);
       const [mx, my, grand, petit, premier, suite] = L.menu;
@@ -103,9 +106,9 @@ function animerDevant(attente = 0) {
 }
 function dessins(i) { devant = i; cartes.forEach((c, k) => { const d = $('.dessin', c); d.style.opacity = k === i ? 0 : ''; d.style.transform = k === i ? 'scale(.4)' : ''; $('.loge', c).style.visibility = k === i ? '' : 'hidden'; }); }
 function bulleTable(texte, ms = 3000) {
-  const L = PLACE[fmt()], B = $('#table .bulle'), [x, y] = etat === 'menu' ? L.mbulle : L.bulle;
-  B.style.left = x + (etat !== 'menu' && fmt() === 'pi' && !C.bus ? 80 : 0) + 'px'; B.style.top = y + 'px'; B.style.translate = '-50% 0'; dire('table', texte, ms);
-  if (etat !== 'menu' && fmt() !== 'debout') B.style.left = Math.max(parseFloat(B.style.left), $('.temps').getBoundingClientRect().right - Cadre.x + 14 + B.offsetWidth / 2) + 'px';      // pas sur la météo
+  if (etat !== 'menu') window.Repos?.lever(); const L = placeIci(), B = $('#table .bulle'), [x, y] = etat === 'menu' ? L.mbulle : L.bulle;
+  B.style.left = x + (etat !== 'menu' && fmt() === 'pi' && !C.bus && !auCentre() ? 80 : 0) + 'px'; B.style.top = y + 'px'; B.style.translate = '-50% 0'; dire('table', texte, ms);
+  if (etat !== 'menu' && fmt() !== 'debout') B.style.left = Math.max(parseFloat(B.style.left), $('.haut').getBoundingClientRect().right - Cadre.x + 14 + B.offsetWidth / 2) + 'px';      // pas sur la météo
 }
 function cacherMatin() { $('.matin').classList.add('non'); }
 
@@ -113,7 +116,7 @@ function cacherMatin() { $('.matin').classList.add('non'); }
 /** L'heure change : l'accueil suit. Le bus n'est là que le matin ; le soir, Pixel a sommeil. */
 function changerMoment(m) {
   const neuf = moment !== m; moment = m; html.dataset.moment = m; ecrireHaut();
-  if (neuf || !visages.table.pose) { visages.table.pose = true; visages.table.humeur(m === 'soir' ? 'tient-soir' : null); } placer();
+  if (neuf || !visages.table.pose) { visages.table.pose = true; visages.table.humeur(window.Repos ? Repos.humeur() : m === 'soir' ? 'tient-soir' : null); } placer(); window.Repos?.decor();
 }
 /** Le haut de l'accueil et la carte du bus : l'heure, le temps qu'il fait, la date et une chose utile. Ne redessine que ce qui a changé. */
 let ecritHaut = '';
@@ -138,7 +141,7 @@ $('.matin button').onclick = e => { if (moment === 'soir' && reveil.possible) do
 let calmeDepuis = 0; addEventListener('pointerdown', () => { calmeDepuis = 0; }, true);
 setInterval(() => {
   if (moment !== 'soir' || etat !== 'accueil' || enVol || !table.classList.contains('on') || document.hidden || window.Ancien?.ouvert) { calmeDepuis = 0; return; }
-  calmeDepuis++; if (calmeDepuis === 20 && !Kit.calme) visages.table.joue('lumieres-baille'); if (calmeDepuis >= 90 && tard() && Pont.ici === 'pi') dormir();
+  calmeDepuis++; if (calmeDepuis === 20 && !Kit.calme) visages.table.joue('lumieres-baille'); if (calmeDepuis >= 90 && tard() && Pont.ici === 'pi') dormir(true);
 }, 1000);
 /* le Pi laissé sur un autre écran revient à l'accueil, dix minutes après la dernière touche (deux, l'heure du coucher passée : il pourra dormir). Un minuteur qui tourne reste, une conversation aussi */
 let seulDepuis = 0, seulSur = ''; for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { seulDepuis = 0; }, true);
@@ -147,7 +150,8 @@ if (Pont.ici === 'pi') setInterval(() => {
   if (enVol || ['', 'nuit', 'reveil'].includes(la) || (la === 'table' && etat === 'accueil') || window.Ancien?.ouvert || (la === 'minuteur' && S.timer?.running) || (la === 'parler' && (S.voix?.on || (S.chat?.phase || 'idle') !== 'idle'))) { seulDepuis = 0; return; }
   if (++seulDepuis >= (tard() ? 120 : 600)) { seulDepuis = 0; Kit.aller('accueil'); }
 }, 1000);
-function dormir() { calmeDepuis = 0; if (enVol) return; stop(); taire('table'); cacherMatin(); paupieres(() => Kit.aller('nuit')); }
+/** seul : personne ne l'a demandé. Le toucher ramènera à l'accueil (ecrans/nuit.js). */
+function dormir(seul = false) { calmeDepuis = 0; if (enVol) return; stop(); taire('table'); cacherMatin(); paupieres(() => { if (window.Repos) Repos.seul = seul; Kit.aller('nuit'); }); }
 /** L'écran se ferme comme des paupières, change, puis s'éclaircit. */
 function paupieres(puis) {
   if (Kit.calme) return puis(); enVol = true; const n = ++vols, e = document.createElement('div'); e.className = 'vol paupieres'; e.innerHTML = '<i></i><i></i>'; document.body.append(e);

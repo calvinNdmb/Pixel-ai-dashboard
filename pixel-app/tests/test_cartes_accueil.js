@@ -49,15 +49,25 @@ const libre = () => new Promise(r => { const s = net.createServer().listen(0, '1
     await p.click('#meteo .retour'); await dodo(1500); let s = await p.evaluate(() => Pont.S.screen); dit('revenir au doigt rend l’écran visage au Stream Deck', s === 'visage', s);
     await p.evaluate(() => Kit.aller('minuteur')); await p.evaluate(() => Kit.aller('lumieres')); await p.evaluate(() => Kit.aller('accueil')); await dodo(1500); v = await vue(p); s = await p.evaluate(() => Pont.S.screen); dit('trois écrans très vite : pas de retour en arrière', v.ecran === 'table' && s === 'visage', JSON.stringify([v, s]));
     await p.evaluate(() => Pont.agir('screen.show', { screen: 'lumieres' })); await dodo(900); v = await vue(p); dit('et une touche du Stream Deck marche encore', v.ecran === 'lumieres', JSON.stringify(v));
-    /* sa main de cartes, à l'accueil : plus de bouton. Celle du dessus s'ouvre, une autre passe devant, toutes étalées */
-    await p.evaluate(() => Kit.aller('accueil')); await dodo(900); const carte = (id, x = .5, y = .5) => p.evaluate(([id, x, y]) => { const c = document.querySelector(`.main [data-coul=${id}]`), m = new DOMMatrix(getComputedStyle(c).transform), q = m.transformPoint(new DOMPoint(x * 200 - 100, y * 280 - 140)), t = getComputedStyle(document.querySelector('.main')).translate.split(' ').map(parseFloat); return [q.x + 100 + (t[0] || 0), q.y + 140 + (t[1] || 0)]; }, [id, x, y]);
-    const etatIci = () => p.evaluate(() => ({ ecran: document.querySelector('.ecran.on:not(#alerte)').id, etat: document.querySelector('#table').dataset.etat, devant: document.querySelector('.main .tenue')?.dataset.coul || null, clavier: Pont.S.cartes.ecran, screen: Pont.S.screen }));
-    dit('l’accueil n’a plus de bouton « Mes cartes »', !await p.evaluate(() => document.querySelector('#table').innerText.includes('Mes cartes')));
-    await p.mouse.click(...await carte('ecole')); await dodo(1300); let e = await etatIci(); dit('la carte du dessus s’ouvre d’un seul geste', e.ecran === 'ecole' && e.clavier === 'ecole', JSON.stringify(e));
-    await p.click('#ecole .retour'); await dodo(1300); e = await etatIci(); dit('… et Retour ramène à l’accueil', e.ecran === 'table' && e.etat === 'accueil' && e.clavier === 'accueil', JSON.stringify(e));
-    await p.mouse.click(...await carte('jeux', .9, .3)); await dodo(900); e = await etatIci(); dit('une autre carte passe devant, toutes étalées', e.etat === 'menu' && e.devant === 'jeux', JSON.stringify(e));
-    await p.mouse.click(400, 270); await dodo(1300); e = await etatIci(); dit('… un second geste l’ouvre', e.ecran === 'jeux' && e.clavier === 'jeux', JSON.stringify(e));
-    await p.click('#jeux .retour'); await dodo(1300); e = await etatIci(); dit('… et Retour ramène aux cartes', e.etat === 'menu', JSON.stringify(e));
+    /* sur le Pi, Pixel est au milieu, sans carte dans les mains : le bouton du haut, à droite, les étale */
+    await p.evaluate(() => Kit.aller('accueil')); await dodo(900);
+    const etatDe = q => q.evaluate(() => ({ ecran: document.querySelector('.ecran.on:not(#alerte)').id, etat: document.querySelector('#table').dataset.etat, devant: document.querySelector('.main .tenue')?.dataset.coul || null, clavier: Pont.S.cartes.ecran, screen: Pont.S.screen })), etatIci = () => etatDe(p);
+    const milieu = await p.evaluate(() => { const v = document.querySelector('#table .visage').getBoundingClientRect(), b = document.querySelector('.pile').getBoundingClientRect(); return { x: v.left + v.width / 2, cartes: [...document.querySelectorAll('.main .carte')].filter(c => getComputedStyle(c).visibility === 'visible').length, bouton: [innerWidth - b.right, b.top, b.width, b.height] }; });
+    dit('Pixel est au milieu de l’écran, sans une carte', milieu.x === 400 && milieu.cartes === 0, JSON.stringify(milieu)); dit('le bouton est en haut à droite, assez grand pour un doigt', milieu.bouton[0] < 30 && milieu.bouton[1] < 30 && milieu.bouton[2] >= 72 && milieu.bouton[3] >= 72, JSON.stringify(milieu));
+    await p.mouse.click(740, 56); await dodo(1300); let e = await etatIci(); dit('il étale ses cartes, la plus utile devant', e.etat === 'menu' && e.devant === 'ecole' && e.clavier === 'menu', JSON.stringify(e));
+    await p.mouse.click(400, 270); await dodo(1300); e = await etatIci(); dit('… un geste ouvre celle du devant', e.ecran === 'ecole' && e.clavier === 'ecole', JSON.stringify(e));
+    await p.click('#ecole .retour'); await dodo(1300); e = await etatIci(); dit('… et Retour ramène aux cartes', e.ecran === 'table' && e.etat === 'menu', JSON.stringify(e));
+    await p.click('#table .retour'); await dodo(900); e = await etatIci(); dit('… puis à Pixel', e.etat === 'accueil' && e.clavier === 'accueil', JSON.stringify(e));
+    await p.mouse.move(660, 440); await p.mouse.down(); await p.mouse.move(660, 330, { steps: 4 }); await p.mouse.up(); await dodo(900); e = await etatIci(); dit('glisser vers le haut les étale aussi', e.etat === 'menu', JSON.stringify(e)); await p.click('#table .retour'); await dodo(700);
+
+    /* ailleurs (un téléphone, un ordinateur), il les tient encore : celle du dessus s'ouvre, une autre passe devant */
+    const q = await ouvrir('2026-11-10T10:00:00', 'x=1'), carte = (id, x = .5, y = .5) => q.evaluate(([id, x, y]) => { const c = document.querySelector(`.main [data-coul=${id}]`), m = new DOMMatrix(getComputedStyle(c).transform), q = m.transformPoint(new DOMPoint(x * 200 - 100, y * 280 - 140)), t = getComputedStyle(document.querySelector('.main')).translate.split(' ').map(parseFloat); return [q.x + 100 + (t[0] || 0), q.y + 140 + (t[1] || 0)]; }, [id, x, y]); await dodo(900);
+    dit('sur un téléphone : pas de bouton, ni de repos', !await q.evaluate(() => document.querySelector('.pile,.vieil,.dehors') || window.Repos));
+    await q.mouse.click(...await carte('ecole')); await dodo(1300); e = await etatDe(q); dit('la carte du dessus s’ouvre d’un seul geste', e.ecran === 'ecole', JSON.stringify(e));
+    await q.click('#ecole .retour'); await dodo(1300); e = await etatDe(q); dit('… et Retour ramène à l’accueil', e.ecran === 'table' && e.etat === 'accueil', JSON.stringify(e));
+    await q.mouse.click(...await carte('jeux', .9, .3)); await dodo(900); e = await etatDe(q); dit('une autre carte passe devant, toutes étalées', e.etat === 'menu' && e.devant === 'jeux', JSON.stringify(e));
+    await q.mouse.click(400, 270); await dodo(1300); e = await etatDe(q); dit('… un second geste l’ouvre', e.ecran === 'jeux', JSON.stringify(e));
+    await q.click('#jeux .retour'); await dodo(1300); e = await etatDe(q); dit('… et Retour ramène aux cartes', e.etat === 'menu', JSON.stringify(e)); await q.close();
 
     /* son clavier : une touche par carte, même celles que le serveur ne connaît pas ; Veille ; et tout s'éteint */
     const touche = async (ecran, ms = 1100) => { await p.evaluate(ecran => Pont.agir('cartes.ouvrir', { ecran }), ecran); await dodo(ms); return etatIci(); };

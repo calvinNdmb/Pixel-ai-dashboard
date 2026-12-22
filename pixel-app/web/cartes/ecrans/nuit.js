@@ -3,7 +3,7 @@
    Réveil : le jour se lève et Pixel tend la main. On lui tape dans la main, et ça s'arrête ; ou « Encore 5 min », et la nuit revient. */
 (window.Ecrans ||= {}).nuit = T => {
   const { $, $$ } = T;
-  let v = null, vue = 'dort', dernier = 0;
+  let v = null, vue = 'dort', dernier = 0, seul = false;      // seul : sur le Pi, il s'est couché sans qu'on le demande (repos.js)
   const local = !T.reveil.possible, JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];      // 0 = lundi, comme pixel/reveil.py
   let brouillon = null, envoi = 0, vise = null;      // ce qu'on règle et que Pixel n'a pas encore confirmé ; le matin qu'on règle
 
@@ -140,6 +140,7 @@ html[data-format=debout] #nuit .grandface{left:35px;top:200px}
 html[data-format=debout] #nuit .alarme{left:0;width:411px;top:636px}
 html[data-format=debout] #nuit .jours{left:0;width:411px;top:730px}`,
     entrer() {
+      seul = !!window.Repos?.seul; if (seul) Repos.seul = false;
       if (!v) {
         v = T.pixel($('.grandface'), { force: .2 }); v.humeur('nuit-dort');
         const signe = p => T.dessin(p ? ['..##..', '..##..', '######', '######', '..##..', '..##..'] : ['......', '......', '######', '######', '......', '......'], 26, 'currentColor');
@@ -147,7 +148,7 @@ html[data-format=debout] #nuit .jours{left:0;width:411px;top:730px}`,
         $('.sonne').onclick = cloche;
         $$('.jours button').forEach((b, i) => b.onclick = () => changer(n => { if (n.days.includes(i)) n.days = n.days.filter(x => x !== i); else avec(n, i); }));
         $('.grandface').onclick = () => { dernier = Date.now(); joue('lumieres-grogne'); };
-        T.section.addEventListener('pointerdown', () => { if (vue === 'dort') eveiller(); else dernier = Date.now(); });
+        T.section.addEventListener('pointerdown', () => { if (vue !== 'dort') dernier = Date.now(); else if (seul) { Repos.bloquer(); T.aller('accueil'); } else eveiller(); });
         T.section.addEventListener('keydown', () => { if (vue === 'dort') eveiller(); });
       }
       if (T.moment.nom !== 'nuit') T.moment.changer('nuit'); vise = null; montrer('dort'); ecrire(); v.repos(); baisse = false; baisser();
