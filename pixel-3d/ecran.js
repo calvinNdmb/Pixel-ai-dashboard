@@ -167,6 +167,7 @@ class Ecran {
     for (let k = from; k < to; k++) {
       const o = k * 16, z = Math.hypot(M[o], M[o + 1], M[o + 2]); if (z < 0.12 || (front !== undefined && front === M[o + 14] < -1.6)) continue; const [sign, colour] = C.what[k], x = this.CX + (M[o + 12] - AX) / U, f = sign && ((z < 5 && TINY[sign]) || LETTERS[sign]); let y = this.CY - M[o + 13] / U;
       if (k < C.trail.length) { const em = C.trail[k].em, top = this.CY - this.rise(em.y); y = top + (y - top) * 1.55; }      // they are drawn bigger than they are, to be read: so they fall further
+      if (colour === 'peau') { const w = Math.max(1, Math.round(z / U)), i = Math.round(x - w / 2), j = Math.round(y - w / 2); this.rect(i, j, w, w, 2); if (w > 2) this.rect(i + 1, j + 1, w - 2, w - 2, 1); continue; }      // a piece of him
       const dim = colour === 'fer' ? 1 : colour === 'vapeur' || colour === 'eau' || colour === 'nuit' ? 2 : 3;
       if (f && z >= (k < C.trail.length ? 2.6 : 2.2)) {                                            // big enough to be read: a tile with its sign
         const big = z > 6 ? Math.floor(z / U / 8) : 1, w = (f.w + 2) * big, t = (f.h + 2) * big, i = Math.round(x - w / 2), j = Math.round(y - t / 2), ink = dim === 1 ? 2 : 3; this.rect(i + 1, j + 1, w, t, dim === 1 ? 1 : 2); this.rect(i, j, w, t, ink);
@@ -202,5 +203,5 @@ class Ecran {
     for (let k = 0, n = Math.round(26 * mess); k < n; k++) { const b = DROPS[Math.floor(rnd(0, DROPS.length))], x = Math.floor(rnd(0, W - 3)), y = Math.floor(rnd(line, H - 5)), ink = Math.random() < 0.4 ? 3 : 2; if (y >= line) for (let q = 0; q < 15; q++) if (b[q] === '1') this.dot(x + q % 3, y + Math.floor(q / 3), ink); }
   }
 }
-Object.assign(P3, { Ecran });
+Object.assign(P3, { Ecran, within });
 })(window.P3);

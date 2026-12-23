@@ -26,7 +26,7 @@ function atlas() {
 }
 const COLOURS = {                                                     // the colour of a cube, and how its edges shine
   lime: [0x86d400, [0.38, 0.85, 0]], eau: [0x3fb4ff, [0.12, 0.6, 1]], vapeur: [0xd6f5e2, [0.5, 0.75, 0.62]], rose: [0xff6f9f, [1, 0.32, 0.5]],
-  or: [0xffb81f, [1, 0.66, 0.1]], feu: [0xff4a35, [1, 0.24, 0.12]], menthe: [0x59e39a, [0.2, 0.9, 0.5]], nuit: [0x5a6cff, [0.3, 0.36, 1]], fer: [0x5d6872, [0.3, 0.36, 0.4]],
+  or: [0xffb81f, [1, 0.66, 0.1]], feu: [0xff4a35, [1, 0.24, 0.12]], menthe: [0x59e39a, [0.2, 0.9, 0.5]], nuit: [0x5a6cff, [0.3, 0.36, 1]], fer: [0x5d6872, [0.3, 0.36, 0.4]], peau: [0x0a5a24, [0.1, 0.75, 0.25]],      // peau: a piece of him, in the colour of his skin (dress)
 };
 const NAMES = Object.keys(COLOURS), colourOf = (name) => Math.max(0, NAMES.indexOf(name));
 function cubeSkin() {
@@ -60,6 +60,8 @@ class Cubes {
     for (let i = 0; i < this.trail.length; i++) this.write(i, CODE[(i * 5) % CODE.length], 'lime');
   }
   write(i, sign, colour) { this.what[i] = [sign, colour]; this.info.setXY(i, sign === '' || sign === undefined || sign === null ? -1 : signOf(sign), colourOf(colour)); this.info.needsUpdate = true; }
+  /** The cubes that are pieces of him take the colour he has now. */
+  dress() { const u = this.mesh.material.uniforms, k = colourOf('peau'), own = this.P.skins.skin.uniforms; u.uTint.value[k].copy(own.skin.value).multiplyScalar(0.13); u.uShine.value[k].copy(own.rimTint.value).multiplyScalar(0.4); }
   code() { return this.signs[Math.floor(rnd(0, this.signs.length))]; }
   /** One loose cube. o: size, life, sign, colour (both may be a function of its age), g (gravity), drag, grow, late (seconds before it appears), path (age, share of its life) => [x, y, z, size, turn] in the room,
       after ('tombe': it falls when its path is over; or a function that receives the cube, to throw it somewhere). */

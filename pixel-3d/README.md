@@ -146,7 +146,7 @@ Tous valent 0 au repos, sauf indication. Les angles sont en radians (0,5 ≈ 30�
 
 **Ce qui arrive une seule fois** : `jolt: [vx, vy]` (une secousse, 30 à 100) · `air: 1` (il saute : à l'atterrissage il s'aplatit) · `tour: 1` (un tour sur lui-même, −1 dans l'autre sens) · `roule: 1` (une roulade) · `pousse: { chest: 4 }` (un coup dans un ressort) · `coupe: { x: -30 }` (il y est aussitôt, sans trajet ; s'il doit y rester, écris aussi `x: -30` ; `mains: 1` : ses mains aussi) · `minois: ['fier', 1.9]` (le visage en pixels d'une humeur, pendant ce temps)
 
-**Ce qui dure sans ressort** : `pas: 1` (il marche) · `allure: 6.5` (vitesse de `x`) · `raide: 1` (il ne respire plus, ne cligne plus ; sa jupe suit quand même s'il se déplace) · `gel: 1` (tout s'arrête net) · `corps: 0` (on ne voit que son visage et ses mains) · `tient: 'd'` (cette main tient le bout de sa mèche) · `ecrit: 'HA'`, `encre: 'rose'` (ce qui est gravé sur les cubes qui tombent, et leur couleur : `lime`, `eau`, `vapeur`, `rose`, `or`, `feu`, `menthe`, `nuit`, `fer`, les mêmes que pour les effets)
+**Ce qui dure sans ressort** : `pas: 1` (il marche) · `allure: 6.5` (vitesse de `x`) · `raide: 1` (il ne respire plus, ne cligne plus ; sa jupe suit quand même s'il se déplace) · `gel: 1` (tout s'arrête net) · `corps: 0` (on ne voit que son visage et ses mains) · `tient: 'd'` (cette main tient le bout de sa mèche) · `ecrit: 'HA'`, `encre: 'rose'` (ce qui est gravé sur les cubes qui tombent, et leur couleur : `lime`, `eau`, `vapeur`, `rose`, `or`, `feu`, `menthe`, `nuit`, `fer`, `peau` (la couleur de son corps), les mêmes que pour les effets)
 
 ### Les effets
 
@@ -180,6 +180,20 @@ Là, il n'y a qu'une douzaine d'images par seconde : une pose doit durer au moin
 Le passage est dans `animations.js` : `entre` (il galère, puis il passe) et `sort`. Le nombre `ecran` dit jusqu'où il est entré, `brouille` à quel point l'image bugue, et `monde: '2d'` ou `'3d'` où il vit désormais.
 
 Une animation avec `monde: 'ecran'` ne se joue que dedans. Avec `souvent: 2`, il la fait de lui-même de temps en temps ; plus le nombre est grand, plus elle revient.
+
+## Passer de la 3D au dessin, sans l'écran autour
+
+Trois animations ([`animations/passages.js`](animations/passages.js)) changent Pixel de monde d'un coup, là où il est : `aplati` (3D vers dessin), `regonfle` (dessin vers 3D) et `eclate` (dans les deux sens). Demandée depuis le mauvais côté, l'animation le fait d'abord revenir.
+
+- `{ bascule: '2d' }`, `'3d'` ou `'autre'`, dans un moment : l'instant exact où il change. La page est prévenue à cet instant par `onworld('2d' ou '3d')`.
+- `passe: '2d'`, `'3d'` ou `'autre'`, à côté de `nom` : le monde où elle l'emmène.
+
+## Ce que le doigt peut lui faire
+
+Tirer sa mèche joue `meche`. Tant que le doigt tient, l'histoire attend ; au lâcher, elle continue, d'autant plus fort qu'on a tiré loin. Jouée par un bouton, un doigt invisible fait la démonstration.
+
+- `geste: 'meche', attend: 0.5`, à côté de `nom` : le geste, et l'instant où l'histoire attend le doigt.
+- Pour l'interdire : `new P3.Pixel(canvas, { gestes: { meche: false } })`, ou `gestes: false` pour tous. Pendant qu'il vit : `pixel.gestes.meche = false`.
 
 ## Sur un Raspberry Pi allumé jour et nuit
 
