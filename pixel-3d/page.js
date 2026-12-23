@@ -11,7 +11,7 @@ const { ANIMATIONS, HUMEURS } = window.P3;
 /* ---------- the buttons ---------- */
 const button = (group, id, text, data, value) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = text; b.dataset[data] = value; $(group).append(b); return b; };
 for (const name in HUMEURS) button('#g-humeur', 'h-' + name, HUMEURS[name].nom, 'humeur', name).setAttribute('aria-pressed', String(name === 'content'));
-const PLACES = { gestes: '#g-geste', emotions: '#g-emotions', gags: '#g-gags', ecran: '#g-ecran' };
+const PLACES = { gestes: '#g-geste', emotions: '#g-emotions', gags: '#g-gags', moments: '#g-moments', attente: '#g-attente', doigt: '#g-doigt', ecran: '#g-ecran' };
 for (const name in ANIMATIONS) { const { groupe, nom } = ANIMATIONS[name]; if (PLACES[groupe]) button(PLACES[groupe], 'a-' + name, nom, 'geste', name); else if (groupe) fail(`Animation « ${name} » : groupe inconnu : « ${groupe} ». Il existe : ${Object.keys(PLACES).join(', ')}`); }
 
 /* ---------- him ---------- */

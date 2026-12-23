@@ -1,5 +1,5 @@
 /* passages: from one world to the other without the old screen around him: aplati (3D to pixels), regonfle (pixels to 3D), eclate (both ways). The word
-   "bascule" is the very instant he changes: the page is told then (onworld). And meche: what the finger can do to him (pixel.js: letGo). */
+   "bascule" is the very instant he changes: the page is told then (onworld). */
 ((P3, T) => {
 'use strict';
 const { both, bords, BODY, J, clamp, rnd, sm } = P3;
@@ -17,20 +17,10 @@ P3.effets({
       } });
     });
   },
-  /** His curl is let go: the harder it was pulled, the more he shakes. */
-  boing: (P) => { const k = 0.35 + 0.65 * P.tug[2], s = P.s; s.squash.v -= 9 * k; s.tip.v -= Math.sign(P.tug[0] || 1) * 5 * k; s.lean.v -= Math.sign(P.tug[0] || 1) * 3 * k; P.pose.jelly = 1.1 * k; if (!P.calm) P.jolt(-P.tug[0] * 2, -P.tug[1] * 2); },
 });
 P3.animations({
-  /** Somebody pulls his curl: he squints at it. Let go: boing! All of him wobbles, and he steadies his head with both hands. */
-  meche: { nom: 'Mèche', groupe: 'gags', geste: 'meche', attend: 0.5, temps: [
-    [0, '~vif', 'face', { yeux: { w: 2.2, h: 4.2, dx: -1.3, dy: 0.9 }, lookX: 0.6, lookY: -1, bouche: 'ronde' }, both({ de: [0.6, 4, 1], doigts: 'ecartee' })],
-    [0.5, '~elastique', { fx: 'boing', lookX: 0, lookY: 0 }, 'yeux:serres', 'bouche:tremble'],
-    [0.85, '~vif', 'mains:tete+ouverte', { mains: { front: 4, size: 1.25 } }],
-    [1.25, '~normal', { jelly: 0.25 }], [1.6, { jelly: 0 }, 'yeux:normaux', 'bouche:coin', { lookY: -1 }],      // is it still there?
-    [2.2, 'visage:doux', { lookY: 0 }, 'mains:repos'],
-    [2.9, null]] },
   /** He looks at his two hands, one on each side... Clap! He is as flat as a drawing. He unrolls, and turns like a card to be seen. */
-  aplati: { nom: 'Aplati', groupe: 'gags', passe: '2d', temps: [
+  aplati: { nom: 'Aplati', groupe: 'moments', passe: '2d', temps: [
     [0, '~vif', 'face', { lookX: -1 }, 'yeux:normaux', 'bouche:coin', flancs(15, { vers: 'haut', palm: [-0.8, 0, 1], doigts: 'ouverte', size: 1.7 })],
     [0.5, { lookX: 1 }], [1, 'yeux:serres', 'bouche:serree', { lookX: 0, squash: -0.06 }, flancs(16.6)],
     [1.3, '~clac', flancs(5), { wide: -0.6 }],
@@ -40,7 +30,7 @@ P3.animations({
     [3.7, 'visage:fier', { d: { la: [13.5, 7, 4], vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.2, turn: [0, 0.4, 2] } }],
     [4.9, null]] },
   /** Flat, he puts his thumb in his mouth and blows. Once: it leaks. Twice: pop, he has his volume back, and he shows it from both sides. */
-  regonfle: { nom: 'Regonflé', groupe: 'gags', passe: '3d', temps: [
+  regonfle: { nom: 'Regonflé', groupe: 'moments', passe: '3d', temps: [
     [0, '~vif', 'face', 'yeux:normaux', 'bouche:bisou', { d: { la: [11, 1, 5], vers: 'haut', palm: 'avant', doigts: 'pouce', size: 1.1 } }],
     [0.45, { d: { la: [7.6, 0.2, 5] }, squash: -0.05, flow: -5 }], [0.75, '~normal', 'yeux:serres', { round: 0.8, belly: 0.5, cheeks: 0.3, squash: 0.06, flow: 0 }],
     [1.35, '~vif', { round: 0.1, belly: 0, cheeks: 0, squash: -0.05 }, 'yeux:mefiants'],
@@ -51,7 +41,7 @@ P3.animations({
     [4.6, 'visage:fier', { yaw: 0.2, chest: 0.5 }, 'mains:hanches+poing'],
     [5.6, null]] },
   /** He swells, he bursts. Only his eyes are left, which look for the rest. They blink: he is in the other world, and his cubes come back and build him again. */
-  eclate: { nom: 'Éclaté', groupe: 'gags', passe: 'autre', temps: [
+  eclate: { nom: 'Éclaté', groupe: 'moments', passe: 'autre', temps: [
     [0, '~vif', 'face', { flow: -8, squash: -0.1 }, 'yeux:serres', 'bouche:serree', both({ de: [0.4, 1, 1], doigts: 'poing' })],
     [0.35, '~normal', { round: 0.7, cheeks: 0.4, squash: 0.05, jelly: 0.5 }],
     [0.95, '~sec', { corps: 0, raide: 1, ombre: 0.2, cheek: 0, round: 0, cheeks: 0, squash: 0, jelly: 0, shake: 0.18, coupe: { round: 0, cheeks: 0, squash: 0, jelly: 0, cheek: 0 } }, 'yeux:enormes', { bouche: { w: 0, up: 0, down: 0, smile: 0, lip: 0 }, mains: { size: 0 } }, 'fx:morceaux:1.7:3', 'fx:eclats:8'],

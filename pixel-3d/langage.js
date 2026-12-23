@@ -32,7 +32,7 @@ for (const part of ['oeilg', 'oeild', 'bouche', 'g', 'd']) { CHANNELS[part] = { 
    An animation is a list of moments: [time, ...things]. A thing is a word ("inspire", "yeux:jaillis", "d:leve+pouce", "fx:vapeur", "~sec"), or an
    object of numbers. Each moment changes only what it names; null puts everything back to rest. All of it is read once, when the page loads: a word
    that does not exist is reported at once, with the list of those that do. */
-const ONCE = ['jolt', 'air', 'tour', 'roule', 'pousse', 'coupe', 'minois', 'monde', 'bascule'];           // what happens once: a push, a jump, turns on himself (tour) or head over heels (roule), a kick to some springs, a cut (he is there at once), a pixel face for a while, the world he lives in from now on (monde: '2d' or '3d'), and the same without any way in or out: he is there in this very picture (bascule: '2d', '3d', or 'autre' for the other one)
+const ONCE = ['jolt', 'air', 'tour', 'roule', 'pousse', 'coupe', 'minois', 'monde', 'bascule', 'signale'];           // what happens once: a push, a jump, turns on himself (tour) or head over heels (roule), a kick to some springs, a cut (he is there at once), a pixel face for a while, the world he lives in from now on (monde: '2d' or '3d'), and the same without any way in or out: he is there in this very picture (bascule: '2d', '3d', or 'autre' for the other one); signale: 'attrape:d': the page is told this word, and where that hand is, or his mouth if no hand is named (onmoment)
 const STATES = ['pas', 'allure', 'raide', 'gel', 'corps', 'tient', 'ecrit', 'encre'];        // what stays as it is, without a spring: pas 1: he walks; allure: the speed at which x moves; raide 1: no more breathing, bobbing or blinking; gel 1: everything of his stops dead; corps 0: his body cannot be seen, only his face and his hands; tient 'd' or 'g': that hand holds the tip of his curl, which stretches after it; ecrit, encre: what is written on the cubes that fall, and their colour
 const BOTH = { yeux: ['oeilg', 'oeild'], mains: ['g', 'd'] };         // a word for both sides
 const GROUPS = { oeilg: 'eye', oeild: 'eye', bouche: 'lips', g: 'hand', d: 'hand' };
@@ -46,7 +46,7 @@ const CHECK = {                                                       // what is
   jolt: (v) => need(Array.isArray(v) && v.length === 2 && v.every(num), 'jolt', 'deux nombres : [vers la droite, vers le haut]'), pousse: (v) => each('pousse', v, SPRINGS), coupe: (v) => each('coupe', v, { ...SPRINGS, mains: 1 }),
   minois: (v) => { need(Array.isArray(v) && num(v[1]), 'minois', '[humeur, secondes]'); pick(P3.HUMEURS, v[0], 'humeur'); }, monde: (v) => pick({ '2d': 1, '3d': 1 }, v, 'monde'), bascule: (v) => pick({ '2d': 1, '3d': 1, autre: 1 }, v, 'monde'), tient: (v) => v && pick({ g: 1, d: 1 }, v, 'main'),
 };
-const GROUPES = { gestes: 1, emotions: 1, gags: 1, ecran: 1 };          // the tabs of the page (page.js)
+const GROUPES = { gestes: 1, emotions: 1, gags: 1, attente: 1, doigt: 1, moments: 1, ecran: 1 };          // the tabs of the page (page.js)
 class Moment {
   constructor(t) { this.t = t; this.set = {}; this.once = {}; this.clear = false; this.feel = null; this.elan = 0; this.fx = []; }
   add(it) {
@@ -104,11 +104,11 @@ class Moment {
 }
 const first = (v) => (Array.isArray(v) ? v[0] : v);
 /** Reads an animation. A moment with "elan" is prepared just before: he first goes a little the other way (that is what makes a movement strong). */
-function read(name, clip) {
+function read(name, clip, o = {}) {
   const list = [], now = {};
   try {
-    if (clip.monde) pick({ ecran: 1 }, clip.monde, 'monde'); if (clip.groupe) pick(GROUPES, clip.groupe, 'groupe'); if (clip.passe) pick({ '2d': 1, '3d': 1, autre: 1 }, clip.passe, 'passe'); if (clip.attend !== undefined) need(num(clip.attend), 'attend', 'un nombre de secondes');
-    for (const [t, ...things] of clip.temps) {
+    if (clip.monde) pick({ ecran: 1 }, clip.monde, 'monde'); if (clip.groupe) pick(GROUPES, clip.groupe, 'groupe'); if (clip.passe) pick({ '2d': 1, '3d': 1, autre: 1 }, clip.passe, 'passe'); if (clip.geste) pick(P3.GESTES, clip.geste, 'geste'); if (clip.attend !== undefined) need(num(clip.attend), 'attend', 'un nombre de secondes');
+    for (const [t, ...things] of typeof clip.temps === 'function' ? clip.temps(o) : clip.temps) {      // a list, or a function of what was asked (play('tirelire', { pieces: 3 }))
       const m = new Moment(t); for (const it of things) m.add(it);
       if (m.elan) {
         const p = new Moment(Math.max(0, t - m.elan)); p.feel = m.feel;
@@ -119,7 +119,7 @@ function read(name, clip) {
     }
   } catch (e) { throw new Error(`Animation « ${name} » : ${e.message}`); }
   list.sort((a, b) => a.t - b.t); if (!list.length || !list[list.length - 1].clear) throw new Error(`Animation « ${name} » : il manque le dernier temps [durée, null], qui le remet au repos.`);
-  return { name, list, length: list[list.length - 1].t, screen: clip.monde === 'ecran', often: clip.souvent || 0, passe: clip.passe || null, geste: clip.geste || null, hold: clip.attend || 0 };
+  return { name, list, length: list[list.length - 1].t, screen: clip.monde === 'ecran', often: clip.souvent || 0, passe: clip.passe || null, geste: clip.geste || null, hold: clip.attend || 0, make: typeof clip.temps === 'function', o };
 }
 const readPose = (things) => { const m = new Moment(0); for (const it of things || []) m.add(it); return m.set; };
 Object.assign(P3, { BODILY, OTHERS, EYE, LIPS, HAND1, OPEN, CHANNELS, readAnimation: read, readPose, first });

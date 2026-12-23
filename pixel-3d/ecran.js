@@ -75,7 +75,7 @@ class Ecran {
     this.lean = q((R.lean + 0.35 * R.twist) * h / 2 / U); this.tip = q(R.tip * (Y1 - J.tip) * 0.65 / U); this.sway = q(R.sway * (J.skirt - Y0) * 0.6 / U); this.roll = Math.abs(roll) > 0.32 ? roll : 0; this.tilt = this.roll || Math.abs(roll) < 0.02 ? 0 : -Math.tan(roll);
     this.lying = fall * (g.rotation.x < 0 ? 1.1 : 0);                 // he lies on his back: what comes out of his face goes up
     this.prow = R.chest > 0.3 && !sheet ? Math.sin(yaw) * Math.min(1.6, R.chest) * 7 / U : 0; this.held = null; if (P.pose.tient && !this.roll) { const v = P.inHand(P.hands[P.pose.tient === 'd' ? 1 : 0], 0, 1.7, 0.7); this.held = [q((v.x - AX) / U), q(v.y / U)]; }      // prow: from the side, his swollen chest sticks out; held: the hand that holds his curl
-    this.fat = P.rig.swollen(); this.rig = P.rig; this.R = R; this.time = P.time; this.nod = q((R.nod + R.bow) * 2.2); const fl = P.now('flood'); this.flood = fl > 0.004 ? Y0 - 1.5 + fl * (Y1 + 4.5 - Y0) : -99;
+    this.fat = P.rig.swollen(); this.rig = P.rig; this.R = R; this.time = P.time; this.nod = q((R.nod + R.bow) * 2.2); const fl = P.now('flood'); this.flood = fl > 0.004 && P.ask('teinte') !== 'nuit' ? Y0 - 1.5 + fl * (Y1 + 4.5 - Y0) : -99;
   }
   /** How far the row at a height y is shifted sideways. */
   shift(y) {

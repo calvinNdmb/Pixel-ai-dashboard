@@ -27,11 +27,12 @@ const small = (gl) => { const more = gl.getExtension('WEBGL_debug_renderer_info'
 
 class Pixel {
   /** o.ecran: the canvas of the old screen. o.veille: after how many seconds without anybody he goes into it (300; 0: never). o.eco: true or false, to decide in place of "small".
-      o.gestes: false, or { meche: false }: what the finger cannot do to him.
+      o.gestes: false, or { lance: false, neige: false... }: what the finger cannot do to him (gestes.js).
+      o.onmoment(word, x, y): told what an animation signals, and where on the canvas, in pixels of the page.
       o.onplay(name or null): told when an animation starts and when it ends. o.onworld('2d' or '3d'): told when he goes in or comes out, at the very instant he changes. */
   constructor(canvas, o = {}) {
     if (P3.twice) throw new Error(P3.twice);
-    this.canvas = canvas; this.onplay = o.onplay || NOTHING; this.onworld = o.onworld || NOTHING; this.veille = o.veille === undefined ? 300 : o.veille;
+    this.canvas = canvas; this.onplay = o.onplay || NOTHING; this.onworld = o.onworld || NOTHING; this.onmoment = o.onmoment || NOTHING; this.veille = o.veille === undefined ? 300 : o.veille;
     let renderer = null; try { renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { if (!o.ecran) throw e; }
     this.renderer = renderer; this.only2d = !renderer; this.lost = false; this.auto = o.eco === undefined; this.eco = this.auto ? !!renderer && small(renderer.getContext()) : !!o.eco;      // no 3D on this machine: he lives in the old screen
     if (renderer) {
@@ -61,7 +62,8 @@ class Pixel {
     this.s.yaw.x = this.s.yaw.t = YAW; this.s.pitch.x = this.s.pitch.t = PITCH;
     this.springs = [...Object.values(this.s), ...this.hands.flatMap((h) => h.springs)];
 
-    this.gestes = o.gestes === false ? {} : { meche: true, ...o.gestes }; this.grab = null; this.tug = [0, 0, 0];      // what the finger can do; what it holds; how far it pulls: to the right, upwards, and how much of the most he can take
+    this.gestes = {}; for (const n in P3.GESTES) this.gestes[n] = o.gestes !== false && (o.gestes || {})[n] !== false; this.grab = null; this.tug = [0, 0, 0];      // what the finger can do; what it holds; how far it pulls: to the right, upwards, and how much of the most he can take
+    this.carry = null; this.front = null; this.fitted = 0;             // who moves him in place of his springs (a function: { x: [where, how fast] }); the height of the line between the two worlds, while a finger moves it
     this.clips = {}; for (const n in P3.ANIMATIONS) this.clips[n] = readAnimation(n, P3.ANIMATIONS[n]);
     this.moods = {}; for (const n in P3.HUMEURS) { const m = P3.HUMEURS[n]; this.moods[n] = { ...m, pose: readPose(m.tenue), bob: m.vie || 1 }; }
     this.time = 0; this.name = 'content'; this.pose = {}; this.clip = null; this.turns = 0; this.dragYaw = 0; this.dragPitch = 0; this.stride = 0; this.minois = null; this.minoisEnd = 0; this.air = false; this.drag = null; this.calm = false; this.life = 0; this.rolls = 0; this.snap = false; this.hold = { x: 0, y: 0 }; this.frameBox = { x0: -18, x1: 20, y0: -26, y1: 23 };
@@ -94,7 +96,7 @@ class Pixel {
 
   /* ---------- the two worlds ---------- */
   /** Is he wholly inside the old screen? Then nothing of the 3D is computed. */
-  flat() { return this.world === 1 && this.s.ecran.x > 0.999; }
+  flat() { return this.world === 1 && this.front === null && this.s.ecran.x > 0.999; }
   /** Is he inside, or on his way in or out? */
   away() { return !this.only2d && (this.world === 1 || this.s.ecran.t > 0.01 || (!!this.clip && this.clip.name === 'entre')); }
   /** He is there at once, without the animation. */
@@ -106,20 +108,24 @@ class Pixel {
   leave(then) { if (this.clip && this.clip.name === 'sort') { if (then) this.after = then; return; } this.begin(this.calm ? 'sort-calme' : 'sort'); this.after = then || null; }
 
   /* ---------- what a page can ask him ---------- */
-  /** Plays an animation of animations.js. If it belongs to the other world, he goes there first. */
-  play(name) {
-    const c = this.clips[name]; if (!c) throw new Error(`« ${name} » n’est pas une animation. Il existe : ${Object.keys(this.clips).join(', ')}`); this.touched = this.time;
+  /** Plays an animation of animations.js. If it belongs to the other world, he goes there first. o: what it can be asked (README.md: tirelire, etoile). */
+  play(name, o) {
+    const c = this.clips[name]; if (!c) throw new Error(`« ${name} » n’est pas une animation. Il existe : ${Object.keys(this.clips).join(', ')}`); this.touched = this.time; this.wish = o;
     if (/^entre|^sort/.test(name)) { if (this.only2d) return 0; if (this.away()) this.leave(); else if (name[0] === 'e') this.enter(); return c.length; }      // the same button sends him in and calls him out
     if (c.passe && this.renderer && !this.lost && this.ecran && c.passe === (this.world ? '2d' : '3d')) { this.begin(c.passe === '2d' ? 'regonfle' : 'aplati'); this.after = name; return c.length; }      // he is already there: he goes back first
-    if (c.passe || (c.geste && this.world)) { this.begin(name); return c.length; }
+    if (c.passe || (c.geste && this.world)) { this.begin(name, o); return this.lasts(); }
     if (!this.only2d) { if (this.away() && !c.screen) { this.leave(name); return c.length; } if (c.screen && !this.world) { if (this.clip && /^entre/.test(this.clip.name)) this.after = name; else this.enter(name); return c.length; } }
-    this.begin(name); return c.length;
+    this.begin(name, o); return this.lasts();
   }
-  begin(name) { this.stop(); this.clip = { ...this.clips[name], at: this.time, i: 0 }; if (this.clip.geste) this.grab = { kind: this.clip.geste, from: this.time, at: new T.Vector3() }; this.onplay(name); }      // nobody holds him yet: a finger that cannot be seen shows how it goes (ghost)
+  /** How long the animation he has just begun will last. */
+  lasts() { const c = this.clip; return c.length + (c.geste ? P3.GESTES[c.geste].demo - c.hold : 0); }
+  begin(name, o) {
+    const c = this.clips[name]; this.stop(); this.clip = { ...(c.make && o ? readAnimation(name, P3.ANIMATIONS[name], o) : c), at: this.time, i: 0 }; if (o) this.clip.o = o;
+    if (this.clip.geste) this.show(this.clip.geste); this.onplay(name); }
   /** He goes into the old screen; then: what he does once inside. */
   enter(then) { if (!this.ecran || this.world) return; if (this.clip && this.clip.name === 'entre') { if (then) this.after = then; return; } this.begin(this.calm ? 'entre-calme' : 'entre'); this.after = then || null; }
   /** Back to rest. */
-  stop() { this.pose = {}; this.grab = null; this.clipFeel = RESSORTS.normal; this.tune(); this.turns = Math.round(this.turns); this.cubes.drop(); this.minois = null; this.air = false; this.rolls = Math.round(this.rolls); this.after = null; this.busyUntil = this.time + 1.5; if (this.clip) { this.clip = null; this.onplay(null); } }
+  stop() { this.pose = {}; this.grab = this.carry = this.front = null; this.clipFeel = RESSORTS.normal; this.tune(); this.turns = Math.round(this.turns); this.cubes.drop(); this.minois = null; this.air = false; this.rolls = Math.round(this.rolls); this.after = null; this.busyUntil = this.time + 1.5; if (this.clip) { this.clip = null; this.onplay(null); } }
   mood(name) {
     const m = this.moods[name]; this.stop(); this.name = name; this.lifeAt = this.time + 1.2; this.touched = this.time;
     if (m.entree) this.play(m.entree); else if (this.away()) this.leave(); else this.s.squash.v += 3;
@@ -168,7 +174,7 @@ class Pixel {
     const o = m.once; if (o.jolt) this.jolt(o.jolt[0], o.jolt[1]); if (o.air) this.air = true; if (o.tour && !this.calm) this.turns += o.tour; if (o.roule) this.rolls += o.roule;
     if (o.coupe) for (const k in o.coupe) { if (k === 'mains') { this.snap = true; continue; } const q = this.s[k]; q.x = q.t = o.coupe[k] + (k === 'yaw' ? YAW + this.turns * TAU : k === 'pitch' ? PITCH : k === 'roll' ? this.rolls * TAU : 0); q.v = 0; if (k === 'x' || k === 'y') this.was[k] = q.x; }
     if (o.pousse) for (const k in o.pousse) this.s[k].v += o.pousse[k]; if (o.minois && this.name !== 'dodo') { this.minois = o.minois[0]; this.minoisEnd = this.time + o.minois[1]; }
-    if (o.monde) this.live2d(o.monde === '2d' ? 1 : 0); if (o.bascule) this.flip(o.bascule); for (const [fx, args] of m.fx) fx(this, ...args);
+    if (o.monde) this.live2d(o.monde === '2d' ? 1 : 0); if (o.bascule) this.flip(o.bascule); if (o.signale) { const [word, k] = o.signale.split(':'), h = this.hands[k === 'g' ? 0 : 1], b = this.frameBox, p = k ? { x: h.x.x, y: h.y.x } : this.onBody(FACE.axis, FACE.mouthY, DEPTH / 2); this.onmoment(word, (p.x - b.x0) / (b.x1 - b.x0) * this.canvas.clientWidth, (b.y1 - p.y) / (b.y1 - b.y0) * this.canvas.clientHeight); } for (const [fx, args] of m.fx) fx(this, ...args);
   }
   /** A point of his body at rest: where it is now in the room. */
   onBody(x, y, z) { P0[0] = x; P0[1] = y; P0[2] = z; this.rig.rig(P0); return this.group.localToWorld(V.set(P0[0], P0[1] + SLANT * P0[2], P0[2])); }
@@ -189,11 +195,11 @@ class Pixel {
     if (this.ecran && !this.clip && !this.drag) { if (!this.world) { if (this.veille && t - this.touched > this.veille) this.enter(); } else if (t > this.boredAt) this.pastime(); }      // nobody has played with him for a while: he goes into the old screen; there, he finds something to do from time to time
     const { s, calm } = this, live = calm ? 0 : 1, m = this.moods[this.name], B = this.border();
     if (this.clip) {                                                  // the animation in progress says its next moment
-      const c = this.clip; if (this.grab) { if (this.grab.from !== undefined) this.ghost(t - this.grab.from); if (this.grab && t - c.at > c.hold - 0.01) c.at = t - c.hold + 0.01; }      // as long as the finger holds him, the story waits
+      const c = this.clip; if (this.grab && t - c.at > c.hold - 0.01) c.at = t - c.hold + 0.01;      // as long as the finger holds him, the story waits
       while (this.clip === c && c.i < c.list.length && t - c.at >= c.list[c.i].t) this.act(c.list[c.i++]);
-      if (this.clip === c && c.i >= c.list.length) { const then = this.after; this.clip = null; this.after = null; this.busyUntil = t + 1.2; this.boredAt = t + rnd(5, 14); this.onplay(null); if (then) this.play(then); }
-      flat = this.flat();                                             // he may just have changed worlds
+      if (this.clip === c && c.i >= c.list.length) { const then = this.after; this.clip = null; this.after = null; this.busyUntil = t + 1.2; this.boredAt = t + rnd(5, 14); this.onplay(null); if (then) this.play(then, this.wish); }
     }
+    const pulled = this.pulled(real) || {}; flat = this.flat();       // what the finger does to him; he may just have changed worlds
     const stop = !!this.pose.gel, still = stop || !!this.pose.raide, dt = stop ? 0 : real; if (!still) this.life += real; const l = this.life;      // two clocks: the one of the animation never stops; the one of what he does without thinking (he breathes, he bobs) does when he holds his breath
     // what he does by himself: he blinks, looks around, lets a cube go
     if (still || this.pose['oeilg.on'] || this.pose['oeild.on']) { this.blinkAt = Math.max(this.blinkAt, t + 0.8); if (this.shut) { this.shut = false; s.open.t = 1; } }      // never while an animation is using his eyes
@@ -222,7 +228,7 @@ class Pixel {
       else if (n === 'swish') more = free * Math.sin(l * 1.1) * 0.04;
       else if (n === 'flare') more = free * (clamp(-vy * 0.006, -0.2, 0.3) + Math.min(0.16, Math.abs(spin) * 0.015));
       else if (n === 'curl') more = live * (clamp(-vx * 0.02 + vy * 0.012, -0.7, 0.7) + Math.sin(l * 1.7) * 0.05);
-      if (this.grab && live) more += n === 'x' ? this.tug[0] * 0.12 : n === 'y' ? this.tug[1] * 0.12 : n === 'tip' ? this.tug[0] * 0.022 : n === 'lean' ? this.tug[0] * 0.012 : n === 'squash' ? clamp(this.tug[1] * 0.014, -0.12, 0.2) : 0;      // the whole of him follows what is pulled
+      if (pulled[n]) more += pulled[n];
       this.aimAt(n, ask, dt, more);
     }
     for (const n in OTHERS) {
@@ -235,8 +241,10 @@ class Pixel {
     if (this.snap) { this.snap = false; this.pose3d(live, going, 0); for (const h of this.hands) { this.handGoal(h, l, live, going, vx, m.bob, dt); h.here(); } }      // a cut: his hands are there at once too
     for (const h of this.hands) this.handGoal(h, l, live, going, vx, m.bob, dt);
     if (!flat) { this.drive(this.body, s.x.a, s.y.a, spin, 1, 0); this.hands.forEach((h, k) => this.drive(h.mitt, h.x.a, h.y.a, 0, 0.8, 1 + k * 2.1)); }
+    const carried = this.carry && dt > 0 ? this.carry(dt) : null; if (carried) for (const c in carried) { const q = s[c]; q.x = q.t = carried[c][0]; q.v = 0; }
     const n = Math.ceil(dt * (flat ? 120 : 240)), h = dt / n, { k, z } = this.edge;
     for (let i = 0; i < n; i++) { for (const q of this.springs) q.step(h); if (flat) continue; this.body.step(h, k, z); for (const hd of this.hands) hd.mitt.step(h, k * 1.3, z); }
+    if (carried) for (const c in carried) { s[c].x = carried[c][0]; s[c].v = carried[c][1]; }
     for (const q of this.springs) if (Math.abs(q.x - q.t) < 1e-6 && Math.abs(q.v) < 1e-6) { q.x = q.t; q.v = 0; }      // it has arrived: an endless smaller and smaller number costs as much as a movement
     if (this.air && s.y.x < 0.4 && s.y.v < 0) { this.air = false; s.squash.v -= 7; s.flare.v += 5; this.cubes.pop(6, 0.7); }       // he lands: he flattens, his skirt opens, cubes fly
     if (Math.abs(s.yaw.x - s.yaw.t) < 0.01 && this.turns) { s.yaw.x -= this.turns * TAU; s.yaw.t -= this.turns * TAU; this.turns = 0; }
@@ -254,11 +262,11 @@ class Pixel {
   }
   /** Draws him: in 3D above the surface of the old screen, in pixels below it. */
   picture(flat) {
-    const e = this.s.ecran.x, both = !flat && this.ecran && e > 0.002, r = this.renderer, shown = flat ? '2d' : both ? 'both' : '3d';
+    const e = this.s.ecran.x, line2 = this.front, both = !flat && this.ecran && (e > 0.002 || line2 !== null), r = this.renderer, shown = flat ? '2d' : both ? 'both' : '3d';
     if (shown !== this.shown) { this.shown = shown; this.canvas.style.opacity = flat ? 0 : 1; if (this.ecran) this.ecran.canvas.style.display = shown === '3d' ? 'none' : 'block'; if (r) r.setScissorTest(false); }
     if (flat) { this.ecran.draw(this, null); return; }
     if (!both) { if (r && !this.lost) r.render(this.scene, this.camera); return; }
-    const { low, high } = this.ecran, y = e < 0.1 ? mix(low - 1.5, -26, e / 0.1) : e < 0.9 ? mix(-26, 23, (e - 0.1) / 0.8) : mix(23, high + 1.5, (e - 0.9) / 0.1), line = Math.min(this.canvas.clientHeight, this.ecran.draw(this, y) - this.above); if (!r || this.lost) return;
+    const { low, high } = this.ecran, y = line2 !== null ? line2 : e < 0.1 ? mix(low - 1.5, -26, e / 0.1) : e < 0.9 ? mix(-26, 23, (e - 0.1) / 0.8) : mix(23, high + 1.5, (e - 0.9) / 0.1), line = Math.min(this.canvas.clientHeight, this.ecran.draw(this, y) - this.above); if (!r || this.lost) return;
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; r.setScissorTest(false); r.clear(); if (line > 0) { r.setScissor(0, h - line, w, line); r.setScissorTest(true); r.render(this.scene, this.camera); }
   }
   /** Where a hand should go: beside him, or where the animation wants it; it runs there late, and overshoots. */
@@ -280,6 +288,7 @@ class Pixel {
   }
   /** His body, his hands, his shadow and the camera, where the springs have put them. */
   pose3d(live, going, dt) {
+    this.fitted += ((this.front === null ? 0 : 1) - this.fitted) * Math.min(1, dt * 12); if (this.fitted < 1e-3) this.fitted = 0;      // while both worlds are seen, the 3D is as big as the pixels
     const { s, group: g, rig } = this, t = this.life, R = rig.R, bob0 = this.moods[this.name].bob, sq = clamp(this.now('squash'), -0.955, 1.6), sy = 1 + sq, sx = sq <= 0.4 ? 1 - sq * 0.5 : 0.8 / (1 + (sq - 0.4) * 0.55), size = Math.max(0.02, this.now('size')), flat = Math.max(0, -sq - 0.3), wide = 1 + this.now('wide');
     for (const n of BENDS) R[n] = this.now(n);
     R.neck = Math.max(-3.2, this.now('neck')); R.glitch = this.now('glitch'); if (R.glitch > 0.02 && this.time > (this.cutAt || 0)) { for (let i = 0; i < 16; i++) rig.cut[i] = Math.random() < 0.5 ? 0 : rnd(-3, 3); this.cutAt = this.time + 0.07; }
@@ -294,7 +303,7 @@ class Pixel {
     const f = this.skins.flood, tint = TINTS[this.ask('teinte')]; if (tint) { f.skin.value.set(...tint[0]); f.rim.value.set(...tint[1]); } const fl = this.now('flood'); f.at.value.set(fl > 0.004 ? mix(Y0 - 1.5, Y1 + 3, fl) : -60, this.time * 5 % TAU);
     const turn = g.rotation.y, thin = Math.min(1.1, (Math.abs(Math.cos(turn)) * wide + 0.13 * Math.abs(Math.sin(turn))) / 0.961);      // seen from the side, or squeezed, he makes less shadow
     const high = clamp((g.position.y + 2) / 30, -0.1, 1), dark = this.now('ombre'), w = 34 * thin * (1 - high * 0.4) * (0.4 + 0.6 * size) * (1 + flat * 0.5) * Math.max(0.05, dark), sh = this.shadow; sh.visible = dark > 0.02; sh.position.x = g.position.x + VIEW.cx; sh.scale.set(w, w * 0.13, 1); sh.material.opacity = Math.min(1, (sh.material.userData.alpha || 0.4) * (1 - high * 0.6) * sm(0.03, 0.25, size) * (this.body.group.visible ? 1 : 0.4) * clamp(0.4 + 0.6 * dark, 0, 1.6));
-    const zoom = Math.max(0.3, this.now('zoom')) * (this.ecran ? mix(1, this.ecran.fit, sm(0, 0.3, s.ecran.x)) : 1), shake = calmShake(this), c = this.camera, q = this.time; if (Math.abs(c.zoom - zoom) > 1e-4) { c.zoom = zoom; c.updateProjectionMatrix(); } c.position.x = VIEW.cx + this.now('camx') + shake * Math.sin(q * 71); c.position.y = VIEW.cy + this.now('camy') + shake * Math.cos(q * 57 + 1);
+    const zoom = Math.max(0.3, this.now('zoom')) * (this.ecran ? mix(1, this.ecran.fit, Math.max(this.fitted, sm(0, 0.3, s.ecran.x))) : 1), shake = calmShake(this), c = this.camera, q = this.time; if (Math.abs(c.zoom - zoom) > 1e-4) { c.zoom = zoom; c.updateProjectionMatrix(); } c.position.x = VIEW.cx + this.now('camx') + shake * Math.sin(q * 71); c.position.y = VIEW.cy + this.now('camy') + shake * Math.cos(q * 57 + 1);
   }
   /** A hand holds the tip of his curl: how far must it be pulled to follow the hand? Let go, it springs back by itself. */
   grip(dt) {
@@ -310,10 +319,6 @@ class Pixel {
   }
   /** Where the tip of his curl is, in the room. */
   tipOf() { return this.onBody(8.3, 13.4, 0); }
-  /** The finger that cannot be seen: it takes the curl, pulls it, and lets go. */
-  ghost(t) { const k = sm(0.35, 1.1, t); this.grab.at.set(9 + 5.5 * k + 0.7 * Math.sin(t * 5) * k, 14 + 6 * k, 1); if (t > 2.1) this.letGo(); }
-  /** The finger lets go of him: the story goes on. */
-  letGo() { this.grab = null; const c = this.clip; if (c && c.hold) c.at = Math.min(c.at, this.time - c.hold); }
   /** A point given in the frame of a hand (x: away from the thumb, y: along the fingers, z: out of the palm): where it is in the room. */
   inHand(h, x, y, z) { return V.set(x * h.side, y, z).applyMatrix4(h.group.matrix); }
 
@@ -329,31 +334,6 @@ class Pixel {
     c.aspect = w / h; c.position.set(VIEW.cx, VIEW.cy, d); c.lookAt(VIEW.cx, VIEW.cy, 0); c.updateProjectionMatrix(); this.aim();
     const hh = d * t, hw = hh * w / h; this.frameBox = { x0: VIEW.cx - hw, x1: VIEW.cx + hw, y0: VIEW.cy - hh, y1: VIEW.cy + hh };      // the edges of the picture, in the room
     if (this.ecran) { const a = this.canvas.getBoundingClientRect(), b = this.ecran.canvas.parentElement.getBoundingClientRect(); this.above = a.top - b.top; this.ecran.size(b.width, b.height, a.left - b.left + w / 2, this.above + h / 2, VIEW, h / (2 * hh)); } this.shown = ''; if (this.time) this.picture(this.flat());      // a canvas whose size has changed is empty: he is drawn again at once
-  }
-
-  /* ---------- the finger ---------- */
-  touch() {
-    const cv = this.canvas, ray = new T.Raycaster(), ndc = new T.Vector2(), inv = new T.Matrix4();
-    const aimed = (e) => { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)); this.camera.updateMatrixWorld(); ray.setFromCamera(ndc, this.camera); return ray.ray; };
-    const spot = (e, to) => { const { origin: o, direction: d } = aimed(e), k = (1 - o.z) / d.z; return to.set(o.x + d.x * k, o.y + d.y * k, 1); };      // the point of the room that is under the finger
-    const curl = (e) => { const p = spot(e, W); return this.gestes.meche && (!this.clip || this.clip.geste) && Math.hypot(p.x - this.tipOf().x, p.y - V.y) < 5; };
-    const where = (e) => {                                            // the point of his front that is under the finger, in his own units
-      aimed(e); ray.ray.applyMatrix4(inv.copy(this.group.matrixWorld).invert()); const o = ray.ray.origin, d = ray.ray.direction, k = (DEPTH / 2 - o.z) / d.z;
-      return [clamp(o.x + d.x * k, -14, 14), clamp(o.y + d.y * k, -18, 18)];
-    };
-    cv.addEventListener('pointerdown', (e) => { this.touched = this.time; if (this.drag && this.drag.held) return; if (this.away()) { this.leave(); return; } this.drag = { x: e.clientX, y: e.clientY, yaw: this.dragYaw, pitch: this.dragPitch, moved: false, id: e.pointerId, curl: curl(e) }; try { cv.setPointerCapture(e.pointerId); } catch (err) { /* not everywhere */ } });
-    cv.addEventListener('pointermove', (e) => {
-      const r = cv.getBoundingClientRect(); this.finger = [clamp(((e.clientX - r.left) / r.width - 0.5) * 2.4, -1, 1), clamp(((e.clientY - r.top) / r.height - 0.45) * 2.4, -1, 1)];
-      this.touched = this.time; const d = this.drag; if (!d || (d.held && d.id !== e.pointerId)) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.hypot(dx, dy) > 7) d.moved = true;
-      if (d.moved && d.curl) { if (!d.held) { d.held = true; this.begin('meche'); delete this.grab.from; } if (this.grab) spot(e, this.grab.at); return; }
-      if (d.moved) { this.dragYaw = d.yaw + dx * 0.011; this.dragPitch = clamp(d.pitch + dy * 0.007, -0.77, 0.63); }
-    });
-    const release = (e) => {
-      const d = this.drag; if (d && d.held && d.id !== e.pointerId) return; this.drag = null; if (d && d.held) { if (this.grab) this.letGo(); if (e.pointerType !== 'mouse') this.finger = null; return; } this.busyUntil = this.time + 1.5; if (e.pointerType !== 'mouse') this.finger = null; if (!d) return;
-      if (!d.moved) this.poke(e.type === 'pointerup' ? where(e) : null); this.turns += Math.round(this.dragYaw / TAU); this.dragYaw = 0; this.dragPitch = 0;      // also when he was only touched: another finger may have turned him
-    };
-    cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('pointerleave', () => { if (!this.drag) this.finger = null; }); cv.addEventListener('click', (e) => { if (!e.detail) this.poke(null); });      // a click without a finger: a screen reader
-    cv.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) this.poke(null); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { this.touched = this.time; if (this.away()) this.leave(); else { this.s.yaw.v += e.key === 'ArrowLeft' ? -6 : 6; this.busyUntil = this.time + 1.5; } } });
   }
 }
 const calmShake = (p) => (p.calm ? 0 : p.now('shake'));

@@ -29,7 +29,7 @@ L'adresse accepte des options, par exemple `index.html?seul=1&veille=60` :
 
 ## Ajouter une animation
 
-Une animation est une liste de **moments**, dans un des fichiers du dossier [`animations`](animations) (gestes, émotions, gags, vieil écran). Son bouton apparaît tout seul, dans l’onglet que dit `groupe` : `gestes`, `emotions`, `gags` ou `ecran`. Son nom (`youpi`) ne doit pas déjà servir.
+Une animation est une liste de **moments**, dans un des fichiers du dossier [`animations`](animations) (gestes, émotions, gags, attente, moments, doigt, vieil écran). Son bouton apparaît tout seul, dans l’onglet que dit `groupe` : `gestes`, `emotions`, `gags`, `moments` (« Magie »), `attente`, `doigt` ou `ecran`. Son nom (`youpi`) ne doit pas déjà servir.
 
 ```js
 youpi: { nom: 'Youpi', groupe: 'gestes', temps: [
@@ -144,7 +144,7 @@ Tous valent 0 au repos, sauf indication. Les angles sont en radians (0,5 ≈ 30�
 | `size` (1) | grosse main : 1,4 pour un pouce qui compte. Un pouce levé demande `vers: 'dehors'` |
 | `out`, `up`, `front`, `curl`, `len`, `ang` | un seul de ces nombres (un tremblement, un doigt) |
 
-**Ce qui arrive une seule fois** : `jolt: [vx, vy]` (une secousse, 30 à 100) · `air: 1` (il saute : à l'atterrissage il s'aplatit) · `tour: 1` (un tour sur lui-même, −1 dans l'autre sens) · `roule: 1` (une roulade) · `pousse: { chest: 4 }` (un coup dans un ressort) · `coupe: { x: -30 }` (il y est aussitôt, sans trajet ; s'il doit y rester, écris aussi `x: -30` ; `mains: 1` : ses mains aussi) · `minois: ['fier', 1.9]` (le visage en pixels d'une humeur, pendant ce temps)
+**Ce qui arrive une seule fois** : `jolt: [vx, vy]` (une secousse, 30 à 100) · `air: 1` (il saute : à l'atterrissage il s'aplatit) · `tour: 1` (un tour sur lui-même, −1 dans l'autre sens) · `roule: 1` (une roulade) · `pousse: { chest: 4 }` (un coup dans un ressort) · `coupe: { x: -30 }` (il y est aussitôt, sans trajet ; s'il doit y rester, écris aussi `x: -30` ; `mains: 1` : ses mains aussi) · `minois: ['fier', 1.9]` (le visage en pixels d'une humeur, pendant ce temps) · `signale: 'attrape:d'` (la page est prévenue, voir plus bas)
 
 **Ce qui dure sans ressort** : `pas: 1` (il marche) · `allure: 6.5` (vitesse de `x`) · `raide: 1` (il ne respire plus, ne cligne plus ; sa jupe suit quand même s'il se déplace) · `gel: 1` (tout s'arrête net) · `corps: 0` (on ne voit que son visage et ses mains) · `tient: 'd'` (cette main tient le bout de sa mèche) · `ecrit: 'HA'`, `encre: 'rose'` (ce qui est gravé sur les cubes qui tombent, et leur couleur : `lime`, `eau`, `vapeur`, `rose`, `or`, `feu`, `menthe`, `nuit`, `fer`, `peau` (la couleur de son corps), les mêmes que pour les effets)
 
@@ -190,10 +190,34 @@ Trois animations ([`animations/passages.js`](animations/passages.js)) changent P
 
 ## Ce que le doigt peut lui faire
 
-Tirer sa mèche joue `meche`. Tant que le doigt tient, l'histoire attend ; au lâcher, elle continue, d'autant plus fort qu'on a tiré loin. Jouée par un bouton, un doigt invisible fait la démonstration.
+Touché, il sursaute ; tiré de côté, il tourne. Et sept gestes, dans [`gestes.js`](gestes.js), ont chacun leur animation du même nom dans [`animations/doigt.js`](animations/doigt.js). Tant que le doigt tient, l'histoire attend ; au lâcher, elle continue. Jouée par un bouton, un doigt invisible fait la démonstration.
 
-- `geste: 'meche', attend: 0.5`, à côté de `nom` : le geste, et l'instant où l'histoire attend le doigt.
-- Pour l'interdire : `new P3.Pixel(canvas, { gestes: { meche: false } })`, ou `gestes: false` pour tous. Pendant qu'il vit : `pixel.gestes.meche = false`.
+| Nom | Le geste |
+| --- | --- |
+| `meche` | tirer le bout de sa mèche |
+| `vole` | toucher un cube qui tombe : on le tient, il le réclame |
+| `neige` | le secouer de gauche à droite, quatre changements de sens en une seconde et demie |
+| `lance` | le tirer loin vers le bas ou vers le haut (un cinquième de l'image), puis lâcher. Un petit tirage l'incline seulement |
+| `etirement` | deux doigts qui s'écartent, ou se rapprochent |
+| `suspendu` | poser le doigt à côté de lui sans bouger, 0,3 seconde |
+| `frontiere` | glisser depuis le bord du bas s'il est en 3D, du haut s'il est dessiné : la ligne entre les deux mondes suit le doigt. Au lâcher, le côté le plus grand gagne |
+
+- Pour en interdire : `new P3.Pixel(canvas, { gestes: { lance: false } })`, ou `gestes: false` pour tous. Pendant qu'il vit : `pixel.gestes.lance = false`.
+- `pixel.grab` n'est pas vide tant qu'un doigt (vrai ou invisible) le tient : une page qui a son propre appui long doit alors s'en abstenir. `pixel.drag` existe tant qu'un doigt est posé, et `pixel.drag.moved` devient vrai dès que ce n'est plus un simple toucher.
+- Pour un geste de plus : une entrée dans `gestes.js` (où il commence, comment on le reconnaît, ce qu'il fait à ses ressorts), et une animation avec `geste: 'son nom', attend: 0.5` (l'instant où l'histoire attend le doigt).
+
+## Ce qu'une page peut lui demander, et apprendre de lui
+
+| Écriture | Effet |
+| --- | --- |
+| `pixel.play('tirelire', { pieces: 6 })` | six pièces, de 1 à 20 (4 si on ne dit rien) |
+| `pixel.play('noir', { eteint: true })` | il fait noir dès la première image : pour une page qui s'allume |
+| `pixel.play('etoile', { etoile: false })` | la page dessine elle-même l'étoile filante ; lui l'attrape et la relance |
+| `onworld('2d' ou '3d')` | l'instant exact où il change de monde |
+| `onplay(nom ou null)` | une animation commence, ou finit |
+| `onmoment(mot, x, y)` | un instant d'une animation, et l'endroit sur son canvas, en pixels de la page : `attrape` (1,5 s) et `relance` (4,4 s) pour `etoile`, `piece` à chaque pièce avalée pour `tirelire` |
+
+`play` renvoie la durée de l'animation, en secondes écrites. Une animation qui dépend de ce qu'on demande donne une fonction à `temps` : `temps: ({ pieces = 4 } = {}) => [ … ]`. Pour prévenir la page : `{ signale: 'attrape:d' }` (`:g`, `:d` : où est cette main ; sans rien : où est sa bouche).
 
 ## Sur un Raspberry Pi allumé jour et nuit
 
@@ -220,6 +244,7 @@ chromium --kiosk --noerrdialogs "http://localhost:8000/?seul=1"
 | `effets.js` | les effets en cubes |
 | `langage.js` | lit une animation et la vérifie |
 | `pixel.js` | le personnage : ses ressorts, son horloge, ses deux mondes |
+| `gestes.js` | ce que le doigt peut lui faire (à charger juste après `pixel.js`, qui en a besoin) |
 | `corps.js` | sa forme, et tout ce qui la plie ou la gonfle |
 | `mains.js` · `visage.js` · `cubes.js` | ses mains, son visage en pixels, ses cubes gravés |
 | `ecran.js` | le même, dessiné dans le vieil écran |
