@@ -36,7 +36,13 @@ P3.effets({
   /** Stretched, and let go: he snaps back, and wobbles. */
   relache: (P) => { const k = 0.4 + 0.6 * P.tug[2]; P.s.wide.v -= 2.5 * k; P.s.squash.v += 2 * k; P.pose.jelly = 0.9 * k; P.cubes.pop(6, 0.8); },
   /** The hand lets go of the finger: he falls where he is. */
-  tombe: (P) => { P.carry = null; P.pose.x = clamp(P.s.x.x, P.frameBox.x0 + 12, P.frameBox.x1 - 14); },
+  tombe: (P) => {
+    const { x0, x1 } = P.frameBox, sol = -6.4; let x = clamp(P.s.x.x, x0 + 12, x1 - 14), y = P.s.y.x, u = clamp(P.s.x.v, -16, 16), v = clamp(P.s.y.v, -20, 12); P.carry = null; P.pose.x = x; if (P.calm) return;
+    P.carry = (dt) => {                                               // faster and faster, until the ground
+      v -= 170 * dt; y += v * dt; x = clamp(x + u * dt, x0 + 12, x1 - 14); P.pose.x = x; if (y > sol) return { x: [x, u], y: [y, v] };
+      P.carry = null; const k = clamp(-v / 60, 0.3, 1); P.s.squash.v -= 9 * k; P.s.flare.v += 6 * k; P.cubes.pop(5, 0.7); P3.FX.poussiere(P, 8); return { x: [x, u * 0.4], y: [sol, 0] };
+    };
+  },
   /** The finger lets go of the line between the two worlds: it goes to the nearest edge, and he lives in the world that is left. */
   bord: (P) => {
     if (P.front === null) return; const { low, high } = P.ecran, { y0, y1 } = P.frameBox, from = P.front, up = from > (y0 + y1) / 2, to = up ? high + 1.5 : low - 1.5, time = 0.25 + 0.3 * Math.abs(to - from) / (high - low); let t = 0;
@@ -53,49 +59,54 @@ P3.animations({
     [2.2, 'visage:doux', { lookY: 0 }, 'mains:repos'],
     [2.9, null]] },
   /** Somebody takes one of his cubes. Hey! He holds out his hand. He gets it back, and hugs it. */
-  vole: { nom: 'Cube volé', groupe: 'doigt', geste: 'vole', attend: 0.8, temps: [
-    [0, '~vif', 'face', 'fx:vole', 'yeux:grands', 'bouche:ronde', { squash: 0.06 }], [0.35, { squash: 0 }],
-    [0.7, 'visage:mefiant', { lean: 0.1, lookX: 0.8 }, 'g:hanches+poing', { d: { la: [13.6, -5, 6], vers: [0.35, 1, 0], palm: 'avant', doigts: 'ouverte', size: 1.4 } }],
-    [1.25, { d: { doigts: 'griffe' } }, 'yeux:normaux', 'bouche:sourire', { lean: 0, lookX: 0 }],
-    [1.8, '~normal', 'yeux:heureux', both({ at: [5.6, -9, 6], vers: [-0.5, 1, 0], palm: 'arriere', doigts: 'molle', size: 1.15 }), { roll: [0, 0.06, 0.9], rougir: 1 }],
-    [3.6, 'visage:doux', { roll: 0, rougir: 0 }, both({ at: [9.5, -9, 6], vers: [0.8, 0.7, 0], palm: 'avant', doigts: 'ouverte' })],      // off you go
-    [4.2, 'mains:repos'], [4.9, null]] },
+  vole: { nom: 'Cube volé', groupe: 'doigt', geste: 'vole', attend: 0.8, souple: 1, temps: [
+    [0, '~vif', 'face', 'fx:vole', 'yeux:grands', 'bouche:ronde', { squash: 0.1, y: 1.2, nod: 0.08 }], [0.24, '~normal', { squash: -0.04, y: 0 }], [0.42, { squash: 0 }],
+    [0.55, { lookX: 0.8 }], [0.68, 'visage:mefiant', { lean: 0.1, x: 0.8, nod: 0 }, 'g:hanches+poing'], [0.76, { d: { la: [13.6, -5, 6], vers: [0.35, 1, 0], palm: 'avant', doigts: 'ouverte', size: 1.4, up: [-5, 0.7, 1.5] } }],      // give it back, he says, with the hand
+    [0.98, '~vif', { d: { up: -7, turn: 0.1 }, squash: -0.05 }], [1.2, { d: { doigts: 'griffe', up: -4, turn: 0 }, squash: 0.06 }, 'yeux:normaux', 'bouche:sourire', { lean: 0, x: 0, lookX: 0 }], [1.4, { squash: 0 }],      // his hand goes down with the weight of it
+    [1.72, '~normal', { squash: 0.05, nod: -0.06 }], [1.86, 'yeux:heureux', both({ at: [5.6, -9, 6], vers: [-0.5, 1, 0], palm: 'arriere', doigts: 'molle', size: 1.15 }), { squash: -0.09, nod: 0.12, round: 0.12, rougir: 1 }],      // he hugs it, with all of him
+    [2.2, { squash: -0.04, roll: [0, 0.07, 0.8], lean: [0, 0.05, 0.8, -0.8] }],
+    [3.3, { roll: 0, lean: 0, round: 0, rougir: 0, nod: 0.05 }], [3.48, '~vif', { squash: -0.12, mains: { up: -10.6 } }], [3.64, 'visage:doux', { squash: 0.07, nod: 0 }, both({ at: [9.5, -7.4, 6], vers: [0.8, 0.7, 0], palm: 'avant', doigts: 'ouverte' })], [3.86, '~normal', { squash: 0 }],      // off you go
+    [4.3, 'mains:repos'], [5.1, null]] },
   /** The screen is a snow globe: shaken, his cubes fly everywhere, then come down slowly. He does not move any more. One lands on his head. */
-  neige: { nom: 'Neige', groupe: 'doigt', geste: 'neige', attend: 0.3, temps: [
+  neige: { nom: 'Neige', groupe: 'doigt', geste: 'neige', attend: 0.3, souple: 1, temps: [
     [0, '~vif', 'face', 'fx:neige', { flow: -8 }, 'yeux:serres', 'bouche:tremble', both({ de: [0.6, 3, 1], doigts: 'ecartee' })],
-    [0.35, '~normal', 'yeux:grands', 'bouche:ronde', { lookY: -1.4, nod: -0.14, jelly: 0.2 }], [0.9, { jelly: 0 }, 'mains:repos'],
-    [1.3, 'yeux:normaux', 'bouche:sourire', { lookY: -1.4, yeux: { dy: 0.8 } }],
-    [2.65, { squash: -0.07, nod: 0 }, 'bouche:serree', { oeilg: { dx: -0.8 }, oeild: { dx: -0.8 }, yeux: { dy: 1 } }], [2.85, { squash: 0 }],      // poc. He squints at it
-    [3.6, 'bouche:coin'], [4.4, '~lourd', { tip: -0.32, lean: -0.16, lookX: -0.8 }, 'yeux:normaux'],
-    [5, '~normal', { tip: 0, lean: 0, lookX: 0, lookY: 0, flow: 1.6 }, 'visage:doux'],
+    [0.35, '~normal', 'yeux:grands', 'bouche:ronde', { lookY: -1.4, jelly: 0.2, squash: -0.05 }], [0.5, { nod: -0.14, squash: 0 }], [0.9, { jelly: 0 }], [1, 'g:repos'], [1.12, 'd:repos'],
+    [1.3, 'yeux:normaux', 'bouche:sourire', { lookY: -1.4, yeux: { dy: 0.8 }, lookX: [0, 0.8, 0.42], lean: [0, 0.035, 0.42, -0.9] }],      // he follows one of them with his eyes, from one side to the other
+    [2.4, { lookX: 0, lean: 0 }], [2.65, { squash: -0.09, nod: 0.04 }, 'bouche:serree', { oeilg: { dx: -0.8 }, oeild: { dx: -0.8 }, yeux: { dy: 1 } }], [2.83, { squash: 0.03 }], [3.05, { squash: 0, nod: 0 }],      // poc. He squints at it
+    [3.6, 'bouche:coin'], [4, { tip: 0.07, lean: 0.03 }], [4.35, '~lourd', { tip: -0.32, lean: -0.16, lookX: -0.8 }, 'yeux:normaux'],
+    [4.86, '~normal', { tip: 0.05, lean: 0.03 }], [5.1, { tip: 0, lean: 0, lookX: 0, lookY: 0, flow: 1.6 }, 'visage:doux'],
     [6, null]] },
   /** Pulled far and let go, like a stone from a slingshot. He bounces off the edges. His hands arrive late. He tidies his hair, and he is offended. */
-  lance: { nom: 'Fronde', groupe: 'doigt', geste: 'lance', attend: 0.5, temps: [
+  lance: { nom: 'Fronde', groupe: 'doigt', geste: 'lance', attend: 0.5, souple: 1, temps: [
     [0, '~vif', 'face', 'yeux:grands', 'bouche:tremble', { flow: -6 }, both({ de: [1, 5, 1], doigts: 'ecartee' })],
     [0.5, '~normal', 'yeux:serres', 'bouche:ronde', { size: 0.7 }, 'fx:lance:1.7'],
-    [2.25, { size: 1 }, 'yeux:petits', 'bouche:serree'], [2.7, '~vif', 'yeux:normaux', { lookX: -0.8 }], [2.9, 'mains:repos'],      // here they come
-    [3.4, '~normal', { lookX: 0, curl: [0.1, 0.25, 1.4], d: { la: [11.5, 14, 4], vers: [-0.8, 0.5, 0], palm: 'arriere', doigts: 'molle', size: 1.2, turn: [0, 0.3, 1.4] } }, 'yeux:fermes'],
-    [4.7, { curl: 0, yaw: -0.15, lookX: -1.5, nod: -0.12 }, 'mains:hanches+poing', 'visage:mefiant', { bouche: 'bouh' }],
-    [5.7, 'visage:doux', { nod: 0, lookX: 0, yaw: 0.2 }, 'mains:repos'], [6.2, null]] },
+    [2.25, { size: 1, lean: [0, 0.09, 1.3], tip: [0, 0.06, 1.3, -0.9] }, 'yeux:petits', 'bouche:serree'], [2.7, '~vif', 'yeux:normaux', { lookX: -0.8, lean: 0, tip: 0 }], [2.84, 'g:repos'], [3.02, 'd:repos', { lookX: 0.8 }], [3.12, { squash: -0.05 }],      // here they come, one after the other
+    [3.3, '~normal', { lookX: 0, squash: 0 }], [3.44, { curl: 0.35, tip: 0.1, d: { la: [11.5, 14.4, 4], vers: [-0.8, 0.5, 0], palm: 'arriere', doigts: 'molle', size: 1.2 } }, 'yeux:fermes'],
+    [3.82, { curl: -0.1, tip: 0.02, d: { la: [13.6, 12, 4], turn: 0.25 } }], [4.08, { curl: 0.4, tip: 0.1, d: { la: [11, 14.8, 4], turn: -0.1 } }], [4.4, { curl: -0.05, tip: 0, d: { la: [13.8, 11.6, 4], turn: 0.25 } }],      // he smooths his hair back, twice
+    [4.72, '~vif', { squash: 0.05 }], [4.84, '~normal', { squash: -0.03, curl: 0, yaw: -0.15, lookX: -1.5, nod: -0.12, lean: -0.05 }, 'mains:hanches+poing', 'visage:mefiant', { bouche: 'bouh' }], [5.1, { squash: 0 }],
+    [5.8, 'visage:doux', { nod: 0, lookX: 0, yaw: 0.2, lean: 0 }, 'mains:repos'], [6.4, null]] },
   /** Two fingers stretch him like dough. Let go, he snaps back; his eyes go on wobbling. */
-  etirement: { nom: 'Étirement', groupe: 'doigt', geste: 'etirement', attend: 0.4, temps: [
+  etirement: { nom: 'Étirement', groupe: 'doigt', geste: 'etirement', attend: 0.4, souple: 1, temps: [
     [0, '~normal', 'face', 'yeux:grands', 'bouche:coin', both({ de: [0.4, 2, 1], doigts: 'ecartee' })],
     [0.4, '~normal', 'fx:relache', 'bouche:tremble', { yeux: { w: [2.6, 0.7, 5.5], h: [4, 0.7, 5.5, 1.6] } }],
-    [0.9, '~vif', { jelly: 0.15 }, both({ at: [12.4, -3, 4], vers: [-0.5, 1, 0], palm: 'arriere', doigts: 'ouverte', size: 1.2 })],      // are both sides still there?
-    [1.7, '~normal', 'yeux:normaux', 'bouche:coin', { jelly: 0, lookX: -1 }], [2.3, { lookX: 1 }],
-    [2.9, 'visage:doux', { lookX: 0 }, 'mains:repos'], [3.6, null]] },
+    [0.95, '~vif', { jelly: 0.12, lookX: -1 }, { g: { at: [12.6, -1.5, 4], vers: [-0.5, 1, 0], palm: 'arriere', doigts: 'ouverte', size: 1.2 } }], [1.15, { g: { up: -4.6, out: 11.6 }, lean: -0.05, pousse: { wide: -0.8 } }],      // is this side still there?
+    [1.42, { lookX: 1, d: { at: [12.6, -1.5, 4], vers: [-0.5, 1, 0], palm: 'arriere', doigts: 'ouverte', size: 1.2 } }], [1.62, { d: { up: -4.6, out: 11.6 }, lean: 0.05, pousse: { wide: -0.8 } }],      // and the other one?
+    [1.9, '~normal', 'yeux:normaux', 'bouche:coin', { jelly: 0, lookX: 0, lean: 0, squash: 0.04 }], [2.12, { squash: -0.03 }], [2.35, { squash: 0 }],
+    [2.6, 'visage:doux', 'g:repos'], [2.74, 'd:repos'], [3.5, null]] },
   /** The finger stays beside him: he takes hold of it, and hangs from it. He swings, and likes it. Let go, he falls, and walks back to his place. */
-  suspendu: { nom: 'Suspendu', groupe: 'doigt', geste: 'suspendu', attend: 0.6, temps: [
+  suspendu: { nom: 'Suspendu', groupe: 'doigt', geste: 'suspendu', attend: 0.6, souple: 1, temps: [
     [0, '~vif', 'face', 'yeux:grands', 'bouche:coin', { size: 0.8 }],
     [0.6, '~normal', 'fx:tombe', 'yeux:grands', 'bouche:ronde', { roll: 0, y: -6.4 }, both({ de: [1, 6, 1], doigts: 'ecartee', size: 1 })],
-    [0.95, '~vif', { squash: -0.26, flare: 0.25 }, 'yeux:serres', 'bouche:serree', 'fx:poussiere:8'], [1.2, '~normal', { squash: 0, flare: 0 }],
-    [1.6, 'yeux:normaux', 'bouche:sourire', 'mains:repos', { size: 1, y: -3, x: 0, allure: 11, pas: 1 }],
-    [3.2, 'visage:joie', { pas: 0, y: 0 }, { d: { la: [14, 6, 4], vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.2, turn: [0, 0.4, 2] } }],      // again!
-    [4.5, null]] },
+    [1.02, '~vif', { squash: -0.22, flare: 0.2 }, 'yeux:serres', 'bouche:serree', both({ de: [2.4, -3, 1] })], [1.3, '~normal', { squash: 0.05, flare: 0 }], [1.5, { squash: 0 }],
+    [1.62, 'yeux:petits', { lean: [0, 0.1, 1.6], tip: [0, 0.06, 1.6, -0.9] }, 'mains:repos'],      // he shakes his head
+    [2.2, '~vif', 'yeux:normaux', 'bouche:sourire', { lean: 0, tip: 0, squash: -0.1 }], [2.36, '~normal', { squash: 0, size: 1, y: -3, x: 0, allure: 11, pas: 1 }],
+    [3.5, { pas: 0, squash: -0.12 }], [3.66, 'visage:joie', { y: 1.4, squash: 0.08 }, { d: { la: [14, 6, 4], vers: 'haut', palm: 'avant', doigts: 'ouverte', size: 1.2 } }], [3.9, { y: 0, squash: 0, d: { turn: [0, 0.4, 2] } }],      // again!
+    [4.9, null]] },
   /** The finger pulls the line between the two worlds: above it he is in 3D, below it he is drawn. */
-  frontiere: { nom: 'Frontière', groupe: 'doigt', geste: 'frontiere', passe: 'autre', attend: 0.3, temps: [
-    [0, '~vif', 'face', 'yeux:grands', 'bouche:coin', { raide: 1 }],
-    [0.3, 'fx:bord'], [0.9, '~normal', { lookY: 0, raide: 0 }, 'bouche:sourire', both({ at: [5.5, -5.5, 5], vers: [-0.6, 1, 0], palm: 'arriere', doigts: 'ouverte' })],      // so that is how I am now
-    [2, 'visage:doux', 'mains:repos'], [2.7, null]] },
+  frontiere: { nom: 'Frontière', groupe: 'doigt', geste: 'frontiere', passe: 'autre', attend: 0.3, souple: 1, temps: [
+    [0, '~vif', 'face', 'yeux:grands', 'bouche:coin', { squash: 0.05 }],
+    [0.3, 'fx:bord', { squash: 0.07 }], [0.62, '~vif', { squash: -0.1, lookY: 0 }], [0.8, '~normal', { squash: 0.03 }], [0.96, { squash: 0, lookY: 0.8 }, 'bouche:sourire', { g: { at: [6.8, -7.4, 5], vers: [-0.6, 1, 0], palm: 'arriere', doigts: 'ouverte' } }],      // so that is how I am now: one hand...
+    [1.12, { lookX: -0.7, nod: 0.08 }, { d: { at: [6.8, -8.4, 5], vers: [-0.6, 1, 0], palm: 'arriere', doigts: 'ouverte' } }], [1.55, { lookX: 0.7, g: { turn: 0.2, up: -8.8 }, d: { up: -7, turn: -0.1 } }],      // ... then the other
+    [2.05, 'visage:doux', { lookX: 0, lookY: 0, nod: 0 }, 'g:repos'], [2.18, 'd:repos'], [2.95, null]] },
 });
 })(window.P3);

@@ -157,7 +157,7 @@ class Hand {
     this.round = new Spring(420, 0.62); this.size = new Spring(260, 0.4, 1);
     this.fingers = FINGERS.map((f, i) => { const k2 = 300 + i * 45; return { len: new Spring(k2, 0.42, 0), curl: new Spring(k2, 0.5, 0.3), ang: new Spring(k2, 0.5, NATURAL[i]) }; });      // the fingers do not arrive together
     this.springs = [this.x, this.y, this.z, this.turn, this.way, this.round, this.size, ...this.fingers.flatMap((f) => [f.len, f.curl, f.ang])];
-    this.stretch = 0; this.dir = new T.Vector3(0, 1, 0); this.fix = 0; this.homeAt = 0;
+    this.stretch = 0; this.dir = new T.Vector3(0, 1, 0); this.fix = 0; this.homeAt = 0; this.goal = [0, 0]; this.away = this.wasFixed = false;
     this.still = new T.Vector3(...this.home).applyEuler(new T.Euler(P3.PITCH, P3.YAW, 0, 'XYZ'));      // where it is in the room when he is at rest
   }
   /** The fingers point one way, the palm looks another way. */

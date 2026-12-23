@@ -74,6 +74,8 @@ node outils/vocabulaire.js                        # redessine les images des mot
 | `{ elan: 0.12, … }` | juste avant ce moment, il part un peu dans l'autre sens |
 | `null` | tout revient au repos |
 
+**`souple: 1`**, à côté du nom de l'animation, évite que ses mouvements glissent : ses mains prennent de l'élan, passent par un arc et laissent traîner leurs doigts ; son corps accompagne ses mains ; sa tête suit ses yeux. À mettre dans toute nouvelle animation. Le reste s'écrit à la main : se baisser avant de monter (`squash: -0.1`, puis `0.06`, puis `0`), les yeux un dixième de seconde avant la tête, une main après l'autre plutôt que les deux ensemble.
+
 ### Les mots
 
 Ils sont dans [`poses.js`](poses.js) ; en ajouter un, c'est ajouter une ligne. Un mot mal écrit est signalé tout de suite, avec la liste de ceux qui existent.

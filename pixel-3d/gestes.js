@@ -81,15 +81,15 @@ function swing(P, g, h, dt) {
   const size = P.now('size'), box = P.frameBox, turn = q.a + h.side * TILT, c = Math.cos(turn), s = Math.sin(turn), x0 = ARM[0] * h.side * size, y0 = ARM[1] * size, k = q.k * q.k * (3 - 2 * q.k), x = clamp(mix(q.x, q.ax - (x0 * c - y0 * s), k), box.x0 + 8, box.x1 - 10), y = Math.max(-7, mix(q.y, q.ay - (x0 * s + y0 * c), k)), r = mix(q.r, turn, k), was = q.last || [x, y, r]; q.last = [x, y, r];
   return { x: [x, (x - was[0]) / d], y: [y, (y - was[1]) / d], roll: [r, (r - was[2]) / d] };
 }
-/** He flies across the picture and bounces off its edges. */
+/** He flies across the picture and bounces off its edges. He has a weight: he goes up slower and slower, and comes down faster and faster. */
 function fly(P, vx, vy, seconds) {
   let x = P.s.x.x, y = P.s.y.x, left = seconds;
   return (dt) => {
     left -= dt; if (left < 0) { P.carry = null; return null; }
-    const b = P.frameBox, size = P.now('size'), w = 13.4 * size, h = 15.2 * size, slow = Math.exp(-0.5 * dt); vx *= slow; vy *= slow; x += vx * dt; y += vy * dt;
-    const hit = (nx, ny) => { P.s.squash.v -= ny ? 5.5 : -2; if (nx) P.s.wide.v -= 5; P.s.roll.v += (nx * vy - ny * vx) * 0.05 + nx; if (!P.flat()) P.body.kick(-nx * 3, -ny * 3); P.cubes.pop(5, 0.7); };
+    const b = P.frameBox, size = P.now('size'), w = 13.4 * size, h = 15.2 * size, slow = Math.exp(-0.35 * dt); vx *= slow; vy = vy * slow - 46 * dt; x += vx * dt; y += vy * dt;
+    const hit = (nx, ny) => { P.s.squash.v -= ny ? 5.5 : -2; if (nx) P.s.wide.v -= 5; P.s.roll.v += (nx * vy - ny * vx) * 0.07 + nx; if (!P.flat()) P.body.kick(-nx * 3, -ny * 3); P.cubes.pop(5, 0.7); };
     if (x + 1 + w > b.x1 && vx > 0) { x = b.x1 - 1 - w; vx = -vx * 0.86; hit(-1, 0); } else if (x + 1 - w < b.x0 && vx < 0) { x = b.x0 - 1 + w; vx = -vx * 0.86; hit(1, 0); }
-    if (y + h > b.y1 && vy > 0) { y = b.y1 - h; vy = -vy * 0.86; hit(0, -1); } else if (y - h < b.y0 + 2 && vy < 0) { y = b.y0 + 2 + h; vy = -vy * 0.86; hit(0, 1); }
+    if (y + h > b.y1 && vy > 0) { y = b.y1 - h; vy = -vy * 0.86; hit(0, -1); } else if (y - h < b.y0 + 3.5 && vy < 0) { y = b.y0 + 3.5 + h; vy = -vy * 0.86; hit(0, 1); }
     return { x: [x, vx], y: [y, vy] };
   };
 }

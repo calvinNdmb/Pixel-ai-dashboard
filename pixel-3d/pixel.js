@@ -199,7 +199,7 @@ class Pixel {
       while (this.clip === c && c.i < c.list.length && t - c.at >= c.list[c.i].t) this.act(c.list[c.i++]);
       if (this.clip === c && c.i >= c.list.length) { const then = this.after; this.clip = null; this.after = null; this.busyUntil = t + 1.2; this.boredAt = t + rnd(5, 14); this.onplay(null); if (then) this.play(then, this.wish); }
     }
-    const pulled = this.pulled(real) || {}; flat = this.flat();       // what the finger does to him; he may just have changed worlds
+    const pulled = this.pulled(real) || {}, supple = this.clip && this.clip.supple && !this.calm ? this.supple() : null; if (supple) for (const n in supple) pulled[n] = (pulled[n] || 0) + supple[n]; flat = this.flat();       // what the finger does to him; he may just have changed worlds
     const stop = !!this.pose.gel, still = stop || !!this.pose.raide, dt = stop ? 0 : real; if (!still) this.life += real; const l = this.life;      // two clocks: the one of the animation never stops; the one of what he does without thinking (he breathes, he bobs) does when he holds his breath
     // what he does by himself: he blinks, looks around, lets a cube go
     if (still || this.pose['oeilg.on'] || this.pose['oeild.on']) { this.blinkAt = Math.max(this.blinkAt, t + 0.8); if (this.shut) { this.shut = false; s.open.t = 1; } }      // never while an animation is using his eyes
@@ -269,6 +269,13 @@ class Pixel {
     const { low, high } = this.ecran, y = line2 !== null ? line2 : e < 0.1 ? mix(low - 1.5, -26, e / 0.1) : e < 0.9 ? mix(-26, 23, (e - 0.1) / 0.8) : mix(23, high + 1.5, (e - 0.9) / 0.1), line = Math.min(this.canvas.clientHeight, this.ecran.draw(this, y) - this.above); if (!r || this.lost) return;
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; r.setScissorTest(false); r.clear(); if (line > 0) { r.setScissor(0, h - line, w, line); r.setScissorTest(true); r.render(this.scene, this.camera); }
   }
+  /** For an animation that is "souple": his body goes with his hands (he leans towards what they reach for, and is pushed back when they start), and his head goes with his eyes. */
+  supple() {
+    const { s } = this, look = s.lookX.t, down = s.lookY.t; let x = 0, y = 0, v = 0, w = 0;
+    if (this.carry) { const a = s.x.v, b = s.y.v, fast = Math.hypot(a, b), k = fast < 1 ? 0 : Math.min(0.17, fast * 0.0034) * (b * b - a * a) / (fast * fast); return { squash: k, wide: -k * 0.8 }; }      // he flies, or falls: he is longer along his path
+    for (const h of this.hands) if (h.away && h.size.t > 0.2) { x += clamp(h.x.t - s.x.t - h.still.x, -17, 17); y += clamp(h.y.t - s.y.t - h.still.y, -17, 17); v += clamp(h.x.v, -90, 90); w += clamp(h.y.v, -90, 90); }
+    return { x: x * 0.045, lean: x * 0.007 - v * 0.0011 + look * 0.03, yaw: x * 0.009 + look * 0.1, sway: -v * 0.0016, tip: x * 0.004 - v * 0.0006, y: y * 0.04, squash: y * 0.004 - w * 0.0005, bow: Math.max(0, -y) * 0.007, nod: Math.max(0, -y) * 0.006 + down * 0.05 };
+  }
   /** Where a hand should go: beside him, or where the animation wants it; it runs there late, and overshoots. */
   handGoal(h, t, live, going, vx, bob, dt) {
     const p = this.pose, m = this.moods[this.name].pose, off = p[h.key] === null, N = CHANNELS[h.key], osc = this.osc, slow = this.calm;
@@ -281,7 +288,14 @@ class Pixel {
     if (going && !away) { const a = this.stride + (h.side > 0 ? 0 : Math.PI); y += Math.sin(a) * 1.6; z += Math.cos(a) * 1.2; }
     if (fixe) V.set(away ? h.side * wave('out', out) : h.still.x, away ? y : h.still.y, away ? z - h.home[2] : h.still.z); else if (get('libre')) V.set(x, y, z).applyQuaternion(this.group.quaternion).add(this.group.position); else { this.rig.beside = true; this.onBody(x, y, z); this.rig.beside = false; }
     if (away) h.homeAt = this.time + 0.8; const soft = !away && this.time < h.homeAt ? 0.65 : 0.4; if (h.x.z0 !== soft) { h.x.z0 = h.y.z0 = soft; this.tune(); }      // on its way home it hardly overshoots, or it would dip into his hem
-    h.x.t = V.x; h.y.t = V.y; h.z.t = V.z; h.look(get('dir'), get('palm')); h.turn.t = wave('turn', get('turn')) * h.side + (away ? 0 : clamp(-vx * 0.012, -0.5, 0.5));
+    const supple = this.clip && this.clip.supple && live; let drag = 0; h.away = away;
+    if (supple && dt > 0) {                                           // it does not go straight there: it goes round, on the outside; its fingers trail behind its wrist; and it is never quite still
+      const dx = V.x - h.goal[0], dy = V.y - h.goal[1], far = Math.hypot(dx, dy); h.goal[0] = V.x; h.goal[1] = V.y;
+      if (far > 2.5 && !this.grab && !fixe === !h.wasFixed) { const mx = V.x - dx / 2 - this.s.x.x - 1, my = V.y - dy / 2 - this.s.y.x, k = Math.min(far, 24) * 3.2 / far * (my * dx - mx * dy < 0 ? -1 : 1); h.x.v -= dy * k; h.y.v += dx * k; } h.wasFixed = !!fixe;
+      const [a, b, c, d] = h.way.q, ux = 2 * (a * b - c * d), uy = 1 - 2 * (a * a + c * c), uz = 2 * (b * c + a * d), ax = 2 * (a * c + b * d), ay = 2 * (b * c - a * d), az = 1 - 2 * (a * a + b * b), p = h.x.v, q = h.y.v, r = h.z.v;
+      if (away) { drag = clamp(-0.0075 * ((uy * r - uz * q) * ax + (uz * p - ux * r) * ay + (ux * q - uy * p) * az), -0.55, 0.55) + 0.03 * Math.sin(t * 1.6 + h.side); V.y += 0.28 * Math.sin(t * 1.9 + h.side * 1.1); }
+    } else { h.goal[0] = V.x; h.goal[1] = V.y; h.wasFixed = !!fixe; }
+    h.x.t = V.x; h.y.t = V.y; h.z.t = V.z; h.look(get('dir'), get('palm')); h.turn.t = wave('turn', get('turn')) * h.side + drag + (away ? 0 : clamp(-vx * 0.012, -0.5, 0.5));
     h.round.t = get('round'); h.size.t = wave('size', get('size'));
     const glove = h.round.t > 0, len = get('len') || OPEN.len, curl = get('curl') || OPEN.curl, ang = get('ang') || OPEN.ang;
     for (let i = 0; i < 4; i++) { const f = h.fingers[i]; f.len.t = glove ? wave('len', len[i], i) : 0; f.curl.t = wave('curl', curl[i], i); f.ang.t = wave('ang', ang[i], i); }

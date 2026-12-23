@@ -103,6 +103,19 @@ class Moment {
   }
 }
 const first = (v) => (Array.isArray(v) ? v[0] : v);
+/** Before a hand goes somewhere, it first goes a little the other way: that is where a movement takes its strength (only for an animation that is "souple"). */
+function swingBack(list) {
+  for (const k of ['g', 'd']) {
+    let was = null, last = -9; for (const m of [...list]) {
+      if (m.clear || m.set[k] === null) was = null; const n = (c) => m.set[`${k}.${c}`], moves = n('out') !== undefined || n('up') !== undefined; if (!moves) continue;
+      const now = { out: first(n('out') === undefined && was ? was.out : n('out')), up: first(n('up') === undefined && was ? was.up : n('up')), fixe: n('fixe') === undefined && was ? was.fixe : n('fixe') || 0, rel: n('rel') === undefined && was ? was.rel : n('rel') || 0 };
+      if (was && was.fixe === now.fixe && was.rel === now.rel && m.t - last > 0.34) {
+        const dx = was.out - now.out, dy = was.up - now.up, far = Math.hypot(dx, dy), back = Math.min(1.7, far * 0.14); if (far > 3) { const p = new Moment(m.t - 0.15); p.set[`${k}.out`] = was.out + dx / far * back; p.set[`${k}.up`] = was.up + dy / far * back; list.push(p); }
+      }
+      was = now; last = m.t;
+    }
+  }
+}
 /** Reads an animation. A moment with "elan" is prepared just before: he first goes a little the other way (that is what makes a movement strong). */
 function read(name, clip, o = {}) {
   const list = [], now = {};
@@ -118,8 +131,8 @@ function read(name, clip, o = {}) {
       if (m.clear) for (const k in now) delete now[k]; Object.assign(now, m.set); list.push(m);
     }
   } catch (e) { throw new Error(`Animation « ${name} » : ${e.message}`); }
-  list.sort((a, b) => a.t - b.t); if (!list.length || !list[list.length - 1].clear) throw new Error(`Animation « ${name} » : il manque le dernier temps [durée, null], qui le remet au repos.`);
-  return { name, list, length: list[list.length - 1].t, screen: clip.monde === 'ecran', often: clip.souvent || 0, passe: clip.passe || null, geste: clip.geste || null, hold: clip.attend || 0, make: typeof clip.temps === 'function', o };
+  if (clip.souple) swingBack(list); list.sort((a, b) => a.t - b.t); if (!list.length || !list[list.length - 1].clear) throw new Error(`Animation « ${name} » : il manque le dernier temps [durée, null], qui le remet au repos.`);
+  return { name, list, length: list[list.length - 1].t, screen: clip.monde === 'ecran', often: clip.souvent || 0, passe: clip.passe || null, geste: clip.geste || null, hold: clip.attend || 0, supple: !!clip.souple, make: typeof clip.temps === 'function', o };
 }
 const readPose = (things) => { const m = new Moment(0); for (const it of things || []) m.add(it); return m.set; };
 Object.assign(P3, { BODILY, OTHERS, EYE, LIPS, HAND1, OPEN, CHANNELS, readAnimation: read, readPose, first });
