@@ -19,6 +19,7 @@ class Curtain(unittest.TestCase):
         self.panel = self.file("backlight/panel/brightness", 137)
         self.file("drm/card0-DSI-1/status", "connected")
         self.hdmi = self.file("drm/card0-HDMI-A-1/status", "disconnected")
+        self.file("drm/card0-Writeback-1/status", "unknown")     # a Pi 4 always has it: no screen
 
     def file(self, name, value):
         path = self.classes / name
@@ -63,8 +64,9 @@ class Curtain(unittest.TestCase):
 
         with patch.object(curtain.os, "access", return_value=False):
             skipped()
-        self.hdmi.write_text("connected")
-        skipped()
+        for status in ("connected", "unknown"):
+            self.hdmi.write_text(status)
+            skipped()
         self.hdmi.write_text("disconnected")
         other = self.file("backlight/other/brightness", 42)
         skipped()

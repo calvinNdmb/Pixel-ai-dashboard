@@ -4,6 +4,7 @@ import pwd
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -19,7 +20,7 @@ class Kiosk(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             home = Path(d)
             for name, body in {"curl": "exit ${CURL_STATUS:-0}", "chromium-browser": 'echo "$@"',
-                               "id": 'echo 1000', "sleep": "exit 0", "sudo": "exit 99"}.items():
+                               "id": 'echo 1000', "wlrctl": 'echo "$@" >> "$HOME/pointer"', "sleep": "exit 0", "sudo": "exit 99"}.items():
                 path = home / name
                 path.write_text("#!/bin/sh\n" + body + "\n")
                 path.chmod(0o700)
@@ -31,6 +32,13 @@ class Kiosk(unittest.TestCase):
 
             run("demarrage.sh", "direct").check_returncode()
             self.assertIn("--app=http://localhost:8080/?kiosk=1&startup=direct", run("kiosk.sh").stdout)
+            # The desktop's arrow: the pointer moves a little while the page opens, without holding the browser back.
+            for _ in range(500):
+                if (home / "pointer").exists() and len((home / "pointer").read_text().splitlines()) == 60:
+                    break
+                time.sleep(0.02)
+            self.assertEqual((home / "pointer").read_text().splitlines(), ["pointer move 1 1"] * 60)
+            (home / "wlrctl").unlink()
             # Only the temporary user's opt-in flag changes the URL.
             (home / ".config/pixel/startup-direct").unlink()
             self.assertTrue(run("kiosk.sh").stdout.strip().endswith("?kiosk=1"))

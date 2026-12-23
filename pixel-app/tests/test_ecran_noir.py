@@ -70,8 +70,18 @@ async def lumiere():
     await hub.dispatch("sys.ecran", {"on": True})
     ok("à 0 sans que le serveur le sache : il est rallumé", lu(f) == 204, lu(f))
 
+    system.RUN = tempfile.mkdtemp()
     hub, sy, f = neuf(0)
-    ok("0 au démarrage (le rideau) : on garde 1.0 et on n'écrit pas", hub.s["sys"]["bright"] == 1.0 and f.read_text() == "0\n", (hub.s["sys"], f.read_text()))
+    ok("0 au démarrage, sans rideau : on garde 1.0 et on n'écrit pas", hub.s["sys"]["bright"] == 1.0 and f.read_text() == "0\n", (hub.s["sys"], f.read_text()))
+    note = Path(system.RUN) / "pixel-curtain-pixel" / "saved"
+    note.parent.mkdir()
+    for texte, attendu in (("25 1234 76 72.9\n", 0.3), ("25 1234 178 72.9\n", 0.7), ("", 1.0), ("25 1234 x 72.9\n", 1.0)):
+        note.write_text(texte)
+        hub, sy, f = neuf(0)
+        ok(f"0 au démarrage, derrière le rideau ({texte.strip() or 'note vide'}) : {attendu}, et on n'écrit pas", hub.s["sys"]["bright"] == attendu and f.read_text() == "0\n", (hub.s["sys"], f.read_text()))
+    note.write_text("25 1234 76 72.9\n")
+    hub, sy, f = neuf(153)
+    ok("le rideau est levé : la dalle seule compte", hub.s["sys"]["bright"] == 0.6, hub.s["sys"])
     hub, sy, f = neuf(12)
     ok("une lumière très basse : pas sous 0.3", hub.s["sys"]["bright"] == 0.3 and lu(f) == 12, hub.s["sys"]["bright"])
 

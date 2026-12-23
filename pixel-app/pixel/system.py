@@ -11,6 +11,7 @@ import psutil
 
 log = logging.getLogger("pixel")
 BACKLIGHT = "/sys/class/backlight"     # his screen's light; a test points it to a temporary folder
+RUN = "/run"                           # where deploy/curtain.py notes the light it turned off, while it hides the desktop
 
 
 def read(path, default=None):
@@ -52,8 +53,8 @@ class System:
         self.hub = hub
         self.backlight = next(iter(glob.glob(BACKLIGHT + "/*")), None)
         # the light as it is now: a restart at night must not light the screen at full power later. At 0, deploy/curtain.py
-        # is hiding the desktop: kept at 1.0, and nothing is written here
-        level = self._hardware()
+        # is hiding the desktop: the light it will give back is taken (1.0 without its note), and nothing is written here
+        level = self._hardware() or self._curtain()
         bright = min(1.0, max(0.3, round(level / self._top(), 1))) if level else 1.0
         writable = bool(self.backlight) and os.access(self.backlight + "/brightness", os.W_OK)
         hub.s["sys"] = {"temps": [], "cpus": [], "bright": bright, "hw_bright": writable, "noir": False, "host": socket.gethostname()}
@@ -110,6 +111,13 @@ class System:
         try:
             return int(read(self.backlight + "/brightness")) if self.backlight else None
         except (TypeError, ValueError):
+            return None
+
+    def _curtain(self):
+        """The light deploy/curtain.py gives back when Pixel shows (the third word of its note), or None."""
+        try:
+            return int(Path(glob.glob(RUN + "/pixel-curtain-*/saved")[0]).read_text().split()[2])
+        except (IndexError, OSError, ValueError):
             return None
 
     def light(self, on):

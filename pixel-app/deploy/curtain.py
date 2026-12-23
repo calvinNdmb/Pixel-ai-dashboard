@@ -13,7 +13,8 @@ def hide(classes, run):
     if len(panels) != 1 or (run / "ready").exists():
         return
     # A second monitor may have no backlight interface of its own.
-    outputs = (classes / "drm").glob("card*-*/status")
+    # Not « Writeback-1 »: the Pi's chip draws to memory through it, it is no screen, and its status is always "unknown".
+    outputs = [s for s in (classes / "drm").glob("card*-*/status") if "-Writeback-" not in s.parent.name]
     if sum(s.read_text().strip() != "disconnected" for s in outputs) > 1:
         return
     brightness = panels[0] / "brightness"
