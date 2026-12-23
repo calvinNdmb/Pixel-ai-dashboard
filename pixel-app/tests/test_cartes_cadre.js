@@ -30,7 +30,9 @@ const ECRANS = ['accueil', 'menu', 'ecole', 'exo', 'pixel', 'jeux', 'parler', 'l
       await p.setViewportSize({ width: w, height: h }); await bords(p, pris, w, h); await p.waitForTimeout(350);
       const c = await p.evaluate(() => ({ format: Cadre.format, html: document.documentElement.dataset.format, zoom: visualViewport.scale * innerWidth, large: document.documentElement.scrollWidth <= innerWidth })), dehors = [];
       for (const e of ECRANS) {
-        await p.evaluate(x => Kit.aller(x), e); await p.waitForTimeout(420); if (IMAGES) await p.screenshot({ path: `${IMAGES}/${nom.replace(/[^a-zé]+/g, '-')}-${e}.png` });
+        await p.evaluate(x => Kit.aller(x), e); await p.waitForTimeout(420);
+        await p.waitForFunction(() => !document.querySelector('.ecran.on:not(#alerte)').getAnimations({ subtree: true }).some(a => a.animationName === 'entre' && a.playState === 'running'), null, { timeout: 3000 }).catch(() => {});      // posé, pas en plein rebond
+        if (IMAGES) await p.screenshot({ path: `${IMAGES}/${nom.replace(/[^a-zé]+/g, '-')}-${e}.png` });
         dehors.push(...await p.evaluate(([e, [g, t, d, b], w, h]) => {
           const s = document.querySelector('.ecran.on:not(#alerte)'), W = innerWidth, H = innerHeight, l = [], x0 = W * g / w, y0 = H * t / h, x1 = W - W * d / w, y1 = H - H * b / h, q = s.getBoundingClientRect(); if (!['accueil', 'menu'].includes(e) && s.id !== e) return [`${e} : resté sur ${s.id}`];
           if (q.left > 0 || q.top > 0 || q.right < W || q.bottom < H) l.push(`${e} : la couleur s'arrête avant le bord`);

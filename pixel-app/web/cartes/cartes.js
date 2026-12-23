@@ -49,6 +49,7 @@ $('.devant', bus).prepend(iconeDe('bus', 'bus', 64));
 /* la petite carte des réglages : à part, toujours là dans le menu */
 const roue = $('.roue'), ROUE = ['................', '......####......', '..##..####..##..', '..############..', '...##########...', '...##########...', '.######..######.', '.#####....#####.', '.#####....#####.', '.######..######.', '...##########...', '...##########...', '..############..', '..##..####..##..', '......####......', '................'];
 $('.dessin', roue).append(dessin(ROUE, 96)); roue.onclick = () => { if (etat !== 'menu' || enVol) return; taire('table'); ouvrirEcran('reglages', roue); };
+Pont.ecoute(['maj'], S => { const neuf = S.maj.etat === 'dispo'; roue.classList.toggle('neuf', neuf); roue.setAttribute('aria-label', neuf ? 'Réglages, une mise à jour attend' : 'Réglages'); });
 /* la météo : à côté de l'heure. Sa carte n'existe que le temps du vol */
 const ciel = document.createElement('div'); ciel.className = 'carte'; ciel.dataset.coul = 'meteo'; ciel.hidden = true; ciel.innerHTML = '<span class="face seul"><span class="dessin"></span></span>'; table.append(ciel);
 const carteDe = id => id === 'reglages' ? roue : id === 'meteo' ? ciel : cartes[P.findIndex(p => p.id === id)];

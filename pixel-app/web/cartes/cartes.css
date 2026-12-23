@@ -69,6 +69,8 @@ html[data-moment=soir] #table::after{opacity:var(--soir)}
 .bus .devant{opacity:1}.bus.vu .devant{opacity:0}.bus.vu .detail{opacity:1}
 /* les réglages : une petite carte à part, en haut du menu */
 .roue{transition:transform .5s var(--ressort),opacity .2s;z-index:5}
+/* une mise à jour attend (pixel/maj.py) : un point, sans rien dire */
+.roue.neuf::after{content:'';position:absolute;right:-14px;top:-14px;width:52px;height:52px;border-radius:50%;background:var(--encre);border:10px solid var(--ivoire)}
 .face.seul{border-width:16px;border-radius:44px}
 .face.seul .dessin{top:75px;scale:1.45}
 .tour{animation:tour .4s var(--sortie)}

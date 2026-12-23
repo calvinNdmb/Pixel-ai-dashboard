@@ -22,7 +22,9 @@ window.Pont = (() => {
     reveil: { times: ['07:00', '09:00'], days: [], last: '', snooze: 0, ring: 0, version: 0, next: '', clock: '', day: '', error: '', audio: '' },
     wifi: { ok: false, nets: [], ssid: '', signal: 0 }, voix: { ok: false, why: '', on: false, partial: '', level: 0, last: null }, habitudes: { horaires: { reveil: 450, coucher: 1260 } },
     cartes: { theme: null, skin: null, habit: null, acquis: [], son: 60, jeux: { gagne: 0, max: 30 }, bus: null, ecole: null, maj: 0 },
+    maj: { ok: false, etat: '', version: '', date: 0, n: 0, nouv: [], msg: '', afaire: '' },
   };
+  let version = '';      // celle du serveur quand la page s'est ouverte
   let S = { ...VIDE }, prise = null, attente = 500, enLigne = false, ouvert = false, decalage = 0, retour = 0, garde = 0;
   const oreilles = new Set(), textes = {}, app = m => {
     if (m.ouvre && ici === 'telephone' && !window.PIXEL_APP) m = { menu: true };      // une appli d'avant la 1.6 ne sait pas ouvrir un de ses écrans : son menu
@@ -31,6 +33,7 @@ window.Pont = (() => {
   let naitre; const pret = new Promise(ok => { naitre = ok; });
 
   function recu(p, copie) {
+    const neuve = !copie && p.maj?.version; if (neuve) { if (version && neuve !== version) return location.reload(); version = neuve; }      // Pixel s'est mis à jour (pixel/maj.py) : ses fichiers ont changé
     const avant = S; S = { ...VIDE, ...p }; if (p.server_now && !copie) decalage = p.server_now - Date.now();
     const change = new Set(); for (const k in textes) { const t = JSON.stringify(S[k]); if (t !== textes[k]) { textes[k] = t; change.add(k); } }
     if (change.size) for (const o of [...oreilles]) if (o.cles.some(k => change.has(k))) { try { o.fn(S, avant); } catch (e) { console.error('Pont : ' + e.message, e); } }

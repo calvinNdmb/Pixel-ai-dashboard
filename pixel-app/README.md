@@ -997,10 +997,19 @@ Le script fait 5 choses :
 
 ### Mettre à jour un Pi déjà installé
 
+**Depuis son écran :** **Réglages**, puis **Mises à jour**. Pixel compare sa version à la branche `main` de ce dépôt, montre les nouveautés, et **Installer** fait le reste. Il redémarre tout seul en quelques secondes, et les pages ouvertes se rechargent. Le téléphone relié peut le faire aussi.
+
+- Il regarde aussi tout seul, toutes les 6 heures : un point sur la carte à la roue dit qu'il y a du nouveau. Il n'installe jamais rien sans qu'on touche **Installer**. Pour qu'il ne regarde plus tout seul : `auto = false` dans `[maj]` de `config.toml`.
+- Il n'écrase rien de ce qui a été changé à la main sur le Pi. Si un de ces fichiers gêne, il le dit et garde sa version.
+- Une version qui ne se charge pas, ou qui plante trois fois au démarrage, est annulée : celle d'avant revient, et il attend la suivante. Débranché en pleine copie, il remet tout en ordre au démarrage.
+- Rarement, il reste une étape : redémarrer le Pi (il propose le bouton), ou relancer `sh deploy/install.sh`, qui demande le mot de passe.
+
+**À la main**, et la première fois sur un Pi d'avant cette version :
+
 ```bash
 cd ~/Pixel-ai-dashboard
-git pull
-sudo systemctl restart "pixel@$USER" && sudo reboot
+git fetch origin main && git merge --ff-only FETCH_HEAD
+sudo reboot
 ```
 
 Tes réglages, tes pièces et ses souvenirs restent : ils sont dans `~/.config/pixel`, pas dans le dépôt. Le téléphone relié n'a rien à installer pour voir la nouvelle interface, elle vient du Pi. L'appli Android 1.6 ajoute la carte École (ton agenda et ton bus) et la nouvelle interface sans Pi.
@@ -1053,6 +1062,7 @@ Avec ton abonnement Claude, rien n'est facturé en plus : les réponses comptent
 Testé sur ordinateur, avec les tests du dossier `tests/` :
 - **Le micro** (`test_voix.py`, de fausses oreilles et pas de serveur ; `--wav` y ajoute le vrai Vosk sur un enregistrement) : sa tête « À l'écoute », les mots au fur et à mesure, l'arrêt tout seul après le silence, les mots envoyés comme une phrase tapée ; une touche l'arrête (ce qu'il a entendu part quand même) ; rien entendu : il le dit, rien n'est envoyé ; la durée maximale ; sans Vosk, sans modèle, sans micro, coupé dans `config.toml` : il dit pourquoi ; un micro qui lâche en route. Dans Chromium (serveur de démo) : les boutons de droite au-dessus de l'assiette, Réglages ouvre le menu rapide, Agenda son écran, le micro écoute puis joue « fais le poisson ».
 - **La page du tag NFC** (`test_nfc.py`, avec un serveur de démo, comme un téléphone) : la page sans code d'accès (sauf pour un ancien tag qui l'a), le lien de l'appli ; le code sur l'écran de Pixel (6 chiffres, le même tant qu'il est là, jamais par-dessus un cast, refusé d'une touche puis rien pendant un moment, 5 essais, plus de code pour un téléphone après 30 codes faux) ; le bon code (avec ou sans espace) : la session, le code d'accès, la carte retirée, « TÉLÉPHONE RELIÉ » ; les réglages refusés sans session ; un réseau Wi-Fi rejoint depuis la page ; la clé API (une qui n'en est pas une refusée, la bonne gardée dans `claude.env` en 0600, jamais dans une réponse, l'état, la page ni le journal, relue au démarrage) ; une page d'un autre site refusée (son Origin), du JSON seulement. Dans Chromium : la carte du code sur l'écran du Pi, la page en taille téléphone, le code tapé, le Wi-Fi et la clé (fausse puis bonne).
+- **Les mises à jour** (`test_maj.py`, sans serveur ; `test_cartes_maj.js`, avec le vrai serveur et sa page) : à jour, nouveautés, pas d'Internet ; rien d'écrasé de ce qui a été fait à la main ; une version cassée ou une panne de courant : retour à celle d'avant.
 - **Son propre Wi-Fi** (`test_borne.py`, sans serveur) : ouvert et fermé à la demande, ou tout seul sans réseau ; un mauvais puis un bon mot de passe ; rien de laissé derrière ; sans le droit, il le dit. Dans Chromium, `test_cartes_carton.js` : ses cartons, et la page du téléphone sur ce Wi-Fi.
 - **Le Wi-Fi** (`test_wifi.py`, sans serveur, avec un faux NetworkManager) : les lignes de `nmcli` (un `:` dans le nom d'un réseau, les cadenas WPA2, WPA3, WEP, entreprise, un nom vu par plusieurs bornes, les réseaux cachés) ; le réseau où il est, avec ou sans câble, et depuis quand il n'en a plus ; un réseau ouvert, un nouveau avec son mot de passe, un mot de passe refusé (aucun profil gardé), un réseau connu, un réseau connu dont le mot de passe a changé (un mauvais : l'ancien profil reste tel quel ; le bon : il le remplace), entreprise et WEP refusés, un mot de passe trop court refusé avant `nmcli`, un réseau hors de portée, un seul à la fois ; sans la règle polkit, sans `nmcli`, un `nmcli` qui ne répond plus ; le mot de passe jamais dans l'état, le journal ni une notification. Dans Chromium (serveur de démo) : le menu rapide, la ligne de Système et « Pas de Wi-Fi » ouvrent l'écran, un mauvais puis le bon mot de passe tapés au clavier de l'écran (chiffres et signes compris), la fermeture toute seule après la connexion, la barre de commande rendue intacte ; sur le téléphone, le champ masqué et Échap.
 - **Commandes et accès** (`test_pixel.py`) : lampes, scènes, minuteur, écrans, Claude et Codex en démo, refus d'un appareil sans code d'accès. Chaque thème : choix dans Réglages, touches *Thème −* et *Thème +*, commande `thème …`, choix gardé après un redémarrage (avec les 6 thèmes activés). Sans réglage `themes` : Rétro seul, les autres refusés avec un message, pas de touches de thème, pas d'outil de thème pour Claude. Chaque humeur avec `humeur …`.
@@ -1143,6 +1153,8 @@ python3 tests/test_nourrir.py        # son propre serveur de démo sur le port 8
 node tests/test_nourrir.js           # port 8175 (NOURRIR_PORT=… pour un autre) ; --shots DOSSIER pour les captures
 node tests/test_quiz.js              # les quiz sur mesure du Pixel du téléphone (sans Pi), avec une fausse appli
 python3 tests/test_quiz.py           # les quiz sur mesure, le budget, Haiku, les touches du Stream Deck (une fausse API)
+python3 tests/test_maj.py            # ses mises à jour (de vrais dépôts Git, dans un dossier temporaire)
+node tests/test_cartes_maj.js        # la même chose sur le vrai serveur : trouver, installer, recharger la page, revenir en arrière
 python3 tests/test_borne.py          # son propre Wi-Fi (un faux NetworkManager)
 python3 tests/test_touches.py        # une touche par carte, la veille, les six thèmes (un faux Stream Deck ; IMAGE_TOUCHES=fichier.png pour les voir)
 python3 tests/test_ecran_noir.py     # la lumière de l'écran éteinte pour de vrai, sur une fausse dalle : démarrage, réveil, touche, arrêt
@@ -1203,6 +1215,7 @@ Pas encore testé avec le vrai matériel :
 | `pixel/habitudes.py`, `web/habitudes.js` | ses habitudes : son emploi du temps, ses mini-jeux, ses rires, ses peurs, ses phrases ; les jeux et sa nuit sur l'écran, le panneau **Habitudes** du téléphone (`habitudes.css`) ; ses scènes et ses blagues dans `scenes/habitudes.js` |
 | `pixel/souvenirs.py`, `pixel/album.py`, `web/souvenirs.js`, `web/album.js` | ses souvenirs, le carnet d'humeur et l'album photo : le serveur, son écran, le panneau **Souvenirs** du téléphone (`souvenirs.css`) ; ses scènes dans `scenes/souvenirs.js` |
 | `pixel/amis.py`, `pixel/relais.py`, `web/amis.js` | les amis de Pixel : les codes d'ami, les amitiés et les visites ; le relais ntfy et la boîte chiffrée ; l'ami en visite sur l'écran du Pi et le panneau **Ses amis** du téléphone (`amis.css`) ; les scènes à deux, les autocollants dans `scenes/amis.js` ; le labo dans `lab/amis-lab.js` |
+| `pixel/maj.py` | ses mises à jour : la branche `main` par `git`, l'installation, le retour à la version d'avant |
 | `pixel/wifi.py`, `web/wifi.js` | son Wi-Fi : NetworkManager par `nmcli`, l'écran **Wi-Fi** et le rappel « Pas de Wi-Fi » ; la règle polkit `deploy/50-pixel-wifi.rules` |
 | `pixel/borne.py` | son propre Wi-Fi, quand il n'a pas de réseau : un téléphone le rejoint et lui donne celui de la maison ; l'adresse du tag NFC |
 | `pixel/voix.py`, `web/dock.js` | le micro (Vosk, sur le Pi : les mots vont comme une phrase tapée) ; les boutons de droite de son écran (Réglages, Agenda, micro) et ce qu'il entend |

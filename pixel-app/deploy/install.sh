@@ -109,6 +109,8 @@ if [ "${PIXEL_AIRPLAY:-0}" = 1 ]; then
   fi
 fi
 
+rm -f "$HOME/.config/pixel/maj-install"     # une mise à jour (pixel/maj.py) avait demandé de relancer ce script : c'est fait
+
 echo
 echo "C'est installé. Mets ta clé API Anthropic dans /etc/pixel.env (sudo nano /etc/pixel.env),"
 echo "puis redémarre : sudo reboot"

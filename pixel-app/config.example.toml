@@ -61,6 +61,11 @@ port = 3000                 # le port DIAL sur le Wi-Fi de la maison (les télé
 # Sans réseau, Pixel crée son propre Wi-Fi pour qu'un téléphone lui donne celui de la maison (README, « Le Wi-Fi »).
 # borne = false             # seulement quand on le demande dans Réglages
 
+[maj]
+# Les mises à jour (Réglages, « Mises à jour ») : la branche main du dépôt GitHub. Pixel regarde tout seul s'il y a du nouveau,
+# toutes les 6 heures, et n'installe que si on touche « Installer ».
+# auto = false              # il ne regarde que quand on le lui demande
+
 [ecran]
 # « Partager mon écran » : l'écran d'un ordinateur (ou d'un téléphone) en direct sur Pixel, voir docs/CAST.md.
 # https_port = 8443         # une adresse https en plus (https://pixel.local:8443/ecran), avec le certificat que fait install.sh

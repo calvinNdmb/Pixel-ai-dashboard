@@ -51,6 +51,7 @@ from pixel.budget import Budget          # what Claude costs this month, and its
 from pixel import habitudes              # his habits: his day (wake-up, nap, bedtime), games, laughs, fears, his phrases
 from pixel import wifi                   # his Wi-Fi: the networks around him, joining one from his own screen (web/wifi.js)
 from pixel import borne                  # his own Wi-Fi, for a phone to give him the house's when he is on no network
+from pixel import maj                    # his updates, from the main branch of his repository (Réglages, « Mises à jour »)
 from pixel import nfc                    # the NFC tag's page (/nfc): a code on his screen, then the Wi-Fi and Claude's API key
 from pixel import voix                   # his ears: the microphone, words heard on the Pi (Vosk), then a command or Claude
 
@@ -251,6 +252,7 @@ async def serve(args, cfg, datadir, token):
         signal.signal(signum, signal.SIG_DFL)
         os.kill(os.getpid(), signum)
     signal.signal(signal.SIGTERM, stop)
+    mj = optional(hub, "maj", maj.setup, hub, cfg.get("maj", {}), datadir, system.close)     # maj.chercher, maj.installer
     wf = optional(hub, "wifi", wifi.setup, hub, cfg.get("wifi", {}))     # wifi.scan, wifi.connect; NetworkManager through nmcli
     ap = optional(hub, "borne", borne.setup, hub, wf, datadir, qr_rows, port, cfg.get("wifi", {})) if wf else None   # borne.*: his own Wi-Fi
     hub.budget = Budget(datadir / "budget.json", cfg.get("claude", {}))     # [claude] budget_eur: the month's ceiling with an API key
@@ -370,6 +372,8 @@ async def serve(args, cfg, datadir, token):
         jobs.append(hub.every(10, wf.poll))             # is a network up, which Wi-Fi, the networks around him
     if ap:
         jobs.append(hub.every(5, ap.tick))              # no network: his own Wi-Fi opens, and closes when no phone comes
+    if mj:
+        jobs.append(hub.every(maj.EVERY, mj.seul, maj.FIRST))
     log.info("Pixel prêt. Écran : http://localhost:%s/?kiosk=1   Téléphone : %s", port, url)
     hub.s["boot_at"] = 0
     hub.mark()
@@ -400,6 +404,8 @@ def main():
         log.warning("pas de %s : réglages par défaut (copie config.example.toml)", cfg_path)
     datadir = Path(os.path.expanduser(cfg.get("data_dir", "~/.config/pixel")))
     datadir.mkdir(parents=True, exist_ok=True)
+    if not args.demo and maj.reprendre(datadir):         # an update that was cut short, or that does not hold: undone
+        maj.relancer()
     if nfc.load_key(datadir):                            # the API key given on the NFC page comes before /etc/pixel.env's
         log.info("clé API : celle de la page NFC (%s)", datadir / nfc.KEY_FILE)
     token = cfg.get("security", {}).get("token")
